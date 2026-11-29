@@ -31,7 +31,10 @@ func Spending(pr Params, panel *scenario.Panel) SpendingResult {
 	base.Monthly = false
 	base.Source = pr.detailSource(panel, pr.Years)
 
-	e := base.Simulate(pr.NPaths, simWorkers, 7)
+	e, err := base.SimulateContext(pr.computationContext(), pr.NPaths, simWorkers, 7)
+	if err != nil {
+		return SpendingResult{Note: err.Error()}
+	}
 	bands := e.SpendBands(spendPercentiles)
 	s := e.SpendStats()
 

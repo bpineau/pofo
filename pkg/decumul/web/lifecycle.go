@@ -58,9 +58,19 @@ func Lifecycle(pr Params, panel *scenario.Panel) LifecycleResult {
 	// The annuity lives here and nowhere else: this is the only view whose
 	// households can outlive their money, which is the risk it insures.
 	mortal.Annuity = pr.annuity()
-	draws := mortal.Draw(pr.NPaths, simWorkers, 7)
-	e := mortal.SimulateOn(draws, simWorkers)
-	immortal := base.SimulateOn(draws, simWorkers) // same returns, nobody dies
+	ctx := pr.computationContext()
+	draws, err := mortal.DrawContext(ctx, pr.NPaths, simWorkers, 7)
+	if err != nil {
+		return LifecycleResult{}
+	}
+	e, err := mortal.SimulateOnContext(ctx, draws, simWorkers)
+	if err != nil {
+		return LifecycleResult{}
+	}
+	immortal, err := base.SimulateOnContext(ctx, draws, simWorkers) // same returns, nobody dies
+	if err != nil {
+		return LifecycleResult{}
+	}
 
 	lifeSVG := lifeBandSVG(e.LifeBands(1, 2), age, pr, mortal.Annuity)
 
@@ -105,7 +115,11 @@ func Lifecycle(pr Params, panel *scenario.Panel) LifecycleResult {
 	if a := mortal.Annuity; a != nil {
 		plain := mortal
 		plain.Annuity = nil
-		cards = append(cards, annuityCards(e, plain.SimulateOn(draws, simWorkers), pr, a)...)
+		plainRun, err := plain.SimulateOnContext(ctx, draws, simWorkers)
+		if err != nil {
+			return LifecycleResult{}
+		}
+		cards = append(cards, annuityCards(e, plainRun, pr, a)...)
 	}
 	return LifecycleResult{LifeSVG: lifeSVG, RuinYearSVG: ruinSVG, CausesSVG: causesSVG, BequestSVG: bequestSVG,
 		Cards: cards, Annuitised: mortal.Annuity != nil}

@@ -405,7 +405,7 @@ var composerTmpl = template.Must(template.New("composer").Parse(versionedAssets(
 // specToP serializes a spec into the /view p= value grammar
 // ("ID:WEIGHT,..." plus "!name:" and "!key:value" directives, every weight
 // written), the exact
-// inverse of adhocSpec for what the grammar can express.
+// inverse of parseAdhocSpec for what the grammar can express.
 //
 // The spec's typed fields (Sim, RebalanceDays, ...) are all mirrored verbatim
 // in Spec.Meta by portfolio.Parse, so emitting from Meta alone reproduces
@@ -459,7 +459,7 @@ func specToP(spec *portfolio.Spec) (p string, dropped []string) {
 
 // breaksSegment reports whether s cannot ride a "!"-delimited p= segment: it
 // carries the "!" separator itself, or a control character (a URL-decoded
-// newline would inject an extra holding line in adhocSpec's rebuilt text).
+// newline would inject an extra holding line in parseAdhocSpec's rebuilt text).
 func breaksSegment(s string) bool {
 	return strings.ContainsRune(s, '!') ||
 		strings.IndexFunc(s, func(r rune) bool { return r < 0x20 || r == 0x7f }) >= 0

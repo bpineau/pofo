@@ -42,7 +42,11 @@ func PolicyFrontier(pr Params, panel *scenario.Panel) PolicyFrontierResult {
 	// Every policy shares this Source (they differ only in the spending rule),
 	// so the paths are drawn once and replayed for each of the six rules.
 	base := bare()
-	draws := base.Draw(min(pr.NPaths, shapePaths), simWorkers, 7)
+	ctx := pr.computationContext()
+	draws, err := base.DrawContext(ctx, min(pr.NPaths, shapePaths), simWorkers, 7)
+	if err != nil {
+		return PolicyFrontierResult{Note: err.Error()}
+	}
 
 	// The seven rules, their names and their colours live in pkg/replay, so a
 	// rule reads the same here and in the book's historical replays. Note the
@@ -58,7 +62,10 @@ func PolicyFrontier(pr Params, panel *scenario.Panel) PolicyFrontierResult {
 		pol := policies[i]
 		p := base
 		pol.Apply(&p)
-		e := p.SimulateOn(draws, simWorkers)
+		e, err := p.SimulateOnContext(ctx, draws, simWorkers)
+		if err != nil {
+			return
+		}
 		// Lifestyle volatility on the SURVIVING paths only: post-ruin zeros
 		// would inflate the fixed rule's CV with what is really ruin, the
 		// quantity the y axis already carries. The x axis then measures pure

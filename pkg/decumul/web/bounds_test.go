@@ -282,3 +282,41 @@ func TestWebWaitsOnSharedFIRECapacity(t *testing.T) {
 		t.Fatalf("web bypassed shared FIRE capacity: %d", w.Code)
 	}
 }
+
+// Cancel after the request owns the slot. The handler must join the active
+// computation, discard partial results and let another request run.
+func TestActiveSimulationCancellation(t *testing.T) {
+	gate := newSimGate(1)
+	handler := Handler(nil, nil, withSimGate(gate))
+	pr := tinyParams()
+	pr.NPaths = 2500
+	pr.Years = 60
+	pr.Monthly = true
+	body, err := json.Marshal(pr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	req := httptest.NewRequest(http.MethodPost, "/api/sim", bytes.NewReader(body)).WithContext(ctx)
+	done := make(chan struct{})
+	rec := httptest.NewRecorder()
+	go func() { defer close(done); handler.ServeHTTP(rec, req) }()
+	for len(gate) == 0 {
+		select {
+		case <-done:
+			t.Fatal("request finished before admission was observed")
+		default:
+			runtime.Gosched()
+		}
+	}
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("canceled calculation held the compute slot")
+	}
+	if rec.Code != http.StatusGatewayTimeout || len(gate) != 0 {
+		t.Fatalf("canceled run returned %d and holds %d slots", rec.Code, len(gate))
+	}
+}

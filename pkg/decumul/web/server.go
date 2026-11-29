@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -10,6 +11,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/bpineau/pofo/pkg/fire"
 	"github.com/bpineau/pofo/pkg/firebook"
@@ -292,6 +294,7 @@ func Handler(panel *scenario.Panel, labels []string, opts ...Option) http.Handle
 	// a self-contradicting tax book is refused, and the computation waits for
 	// one of the gate's slots so a burst cannot pile simulations on top of one
 	// another.
+	tables := new(riskTables)
 	post := func(path string, compute func(Params) any) {
 		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
 			if r.Method != http.MethodPost {
@@ -325,7 +328,16 @@ func Handler(panel *scenario.Panel, labels []string, opts ...Option) http.Handle
 			// server knows: stamp them before any plan is built. The answer
 			// is encoded before anything is written, so a result JSON cannot
 			// carry (a NaN, an infinity) is a 500, never a truncated 200.
-			out, err := json.Marshal(compute(pr.withCentral(panel)))
+			pr.tables = tables
+			ctx, cancel := context.WithTimeout(r.Context(), time.Minute)
+			defer cancel()
+			pr.ctx = ctx
+			result := compute(pr.withCentral(panel))
+			if pr.ctx.Err() != nil {
+				http.Error(w, "the computation was canceled or timed out", http.StatusGatewayTimeout)
+				return
+			}
+			out, err := json.Marshal(result)
 			if err != nil {
 				log.Printf("error: %s: %v", r.URL.Path, err)
 				http.Error(w, "the result could not be encoded", http.StatusInternalServerError)

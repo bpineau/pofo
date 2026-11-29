@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"sync"
@@ -46,7 +47,69 @@ const riskAnchors = 5
 // the band's centre is invisible next to the +-20 % band itself.
 const riskSolvePaths = 600
 
-var riskTableCache sync.Map // key -> []float64
+// Each mounted panel has its own cache. Keep hot tables across simultaneous
+// sections and keep the retained working set small even across many mounts.
+const maxRiskTables = 32
+
+type riskTables struct {
+	mu        sync.Mutex
+	completed map[string][]float64
+	building  map[string]chan struct{}
+}
+
+// rawRiskTables serves library calls without a mounted panel.
+var rawRiskTables riskTables
+
+func (c *riskTables) get(ctx context.Context, key string, build func() []float64) []float64 {
+	for ctx.Err() == nil {
+		c.mu.Lock()
+		if table, ok := c.completed[key]; ok {
+			c.mu.Unlock()
+			return table
+		}
+		if done, ok := c.building[key]; ok {
+			c.mu.Unlock()
+			select {
+			case <-ctx.Done():
+				return nil
+			case <-done:
+				continue
+			}
+		}
+		if c.building == nil {
+			c.building = make(map[string]chan struct{})
+		}
+		done := make(chan struct{})
+		c.building[key] = done
+		c.mu.Unlock()
+		// Always wake waiters. A canceled builder leaves the next live caller
+		// free to retry using its own deadline.
+		defer func() {
+			c.mu.Lock()
+			delete(c.building, key)
+			close(done)
+			c.mu.Unlock()
+		}()
+		table := build()
+		if ctx.Err() != nil {
+			return nil
+		}
+		c.mu.Lock()
+		if c.completed == nil {
+			c.completed = make(map[string][]float64)
+		}
+		if len(c.completed) >= maxRiskTables {
+			for old := range c.completed {
+				delete(c.completed, old)
+				break
+			}
+		}
+		c.completed[key] = table
+		c.mu.Unlock()
+		return table
+	}
+	return nil
+}
 
 // safeRateTable returns the risk-based guardrail's band centre for each year of
 // the horizon: the withdrawal rate (share of total wealth) that still meets the
@@ -60,23 +123,35 @@ func (pr Params) safeRateTable() []float64 {
 	if target <= 0 {
 		target = 0.05
 	}
-	mu, sigma, df := pr.tableAssumptions()
-	months := 0
-	if pr.panel != nil {
-		months = pr.panel.Periods()
+	// An unknown explicit lens uses detailSource's default. Keep that
+	// equivalence local to the table: other UI paths also use the legacy
+	// model selector and the monthly-capable flag.
+	lens := pr.central()
+	switch lens {
+	case "stress", "broad", "lost", "hist", "boot":
+	default:
+		lens = ""
 	}
-	key := fmt.Sprintf("%d|%.5f|%.5f|%.2f|%.4f|%.4f|%.3f|%.4f|%d|%s|%d|%v",
-		pr.Years, mu, sigma, df, target, pr.TaxRate,
-		pr.BufferYears, pr.BufferReturn, pr.BufferStopYear,
-		pr.central(), months, pr.Weights)
-	if v, ok := riskTableCache.Load(key); ok {
-		return v.([]float64)
+	// Use exact input values. The former rounded key could return another
+	// plan's rate, as could omitting the glidepath from the source identity.
+	cache := pr.tables
+	if cache == nil {
+		cache = &rawRiskTables
 	}
+	key := fmt.Sprintf("%d|%g|%g|%g|%g|%g|%g|%g|%d|%s|%t|%t|%t|%v",
+		pr.Years, pr.Mu, pr.Sigma, pr.Df, target, pr.TaxRate, pr.BufferYears, pr.BufferReturn,
+		pr.BufferStopYear, lens, pr.Glidepath, pr.CapeAdjust, pr.tableSigma > 0, pr.Weights)
+	return cache.get(pr.computationContext(), key, func() []float64 { return pr.buildRateTable(target) })
+}
 
+func (pr Params) buildRateTable(target float64) []float64 {
 	// Solve the anchors, longest horizon first.
 	horizons := make([]int, 0, riskAnchors)
 	rates := make([]float64, 0, riskAnchors)
 	for i := range riskAnchors {
+		if pr.computationContext().Err() != nil {
+			return nil
+		}
 		n := pr.Years - pr.Years*i/riskAnchors
 		if i == riskAnchors-1 {
 			n = max(1, pr.Years/(2*riskAnchors)) // the short end, where the rate runs away
@@ -95,7 +170,7 @@ func (pr Params) safeRateTable() []float64 {
 	for k := range out {
 		out[k] = interpRate(horizons, rates, pr.Years-k)
 	}
-	riskTableCache.Store(key, out)
+
 	return out
 }
 
@@ -121,6 +196,9 @@ func (pr Params) withCentral(panel *scenario.Panel) Params {
 	pr.Weights = normalize(pr.Weights)
 	pr.tableMu, pr.tableSigma, pr.tableDf = centralParams(pr, panel)
 	pr.panel = panel
+	if panel != nil && pr.tables == nil {
+		pr.tables = &riskTables{}
+	}
 	if pr.ABW { // 5 to 10 ms of draws: measured only when a plan amortizes
 		pr.abwRate, pr.abwKnown = pr.abwReturn(), true
 	}
@@ -144,13 +222,17 @@ func (pr Params) safeRateAt(years int, target float64) float64 {
 		Tax:        decumul.CTOFlatTax{Rate: pr.TaxRate},
 		Source:     src,
 	}
-	draws := p.Draw(riskSolvePaths, simWorkers, 11)
-	solved, _ := solveOn(p, target, decumul.WithdrawalAxis(0, unit*0.60), draws)
+	ctx := pr.computationContext()
+	draws, err := p.DrawContext(ctx, riskSolvePaths, simWorkers, 11)
+	if err != nil {
+		return math.NaN()
+	}
+	solved, _ := solveOn(ctx, p, target, decumul.WithdrawalAxis(0, unit*0.60), draws)
 	if solved.Status == decumul.SolveBoundarySatisfies {
 		// With no income and begin-of-year withdrawals, spending more than
 		// the entire initial pot fails on every path before any return. Thus
 		// 101% is a finite failing bracket for every target below 100%.
-		solved, _ = solveOn(p, target, decumul.WithdrawalAxis(0, unit*1.01), draws)
+		solved, _ = solveOn(ctx, p, target, decumul.WithdrawalAxis(0, unit*1.01), draws)
 	}
 	return solved.Solution / unit
 }

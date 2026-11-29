@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/bpineau/pofo/pkg/decumul"
@@ -56,9 +57,16 @@ func SolveMenu(pr Params, panel *scenario.Panel) SolverMenu {
 
 	// Every figure below varies a spending rule, the buffer or a cut, never the
 	// return model, so they all read one set of drawn paths.
-	draws := base.Draw(pr.NPaths, simWorkers, seed)
+	ctx := pr.computationContext()
+	draws, err := base.DrawContext(ctx, pr.NPaths, simWorkers, seed)
+	if err != nil {
+		return SolverMenu{}
+	}
 	menu := SolverMenu{TargetRuin: target}
-	menu.CurrentRuin = base.RuinProbOn(draws, simWorkers)
+	menu.CurrentRuin, err = base.RuinProbOnContext(ctx, draws, simWorkers)
+	if err != nil {
+		return SolverMenu{}
+	}
 	menu.Met = menu.CurrentRuin <= target
 
 	// The safe spend at the target on the fixed rule (no flex/guardrails), the
@@ -73,16 +81,16 @@ func SolveMenu(pr Params, panel *scenario.Panel) SolverMenu {
 	flexBase.Flex.Threshold = 0.20
 	levers := []func(){
 		func() {
-			safeResult, safeNote = solveOn(fixedRule(base), target, decumul.WithdrawalAxis(0, pr.Capital*0.15), draws)
+			safeResult, safeNote = solveOn(ctx, fixedRule(base), target, decumul.WithdrawalAxis(0, pr.Capital*0.15), draws)
 			safe = safeResult.Solution
 		},
 		// Temporary downturn cut (flex): keep the spend, accept a reversible cut.
 		func() {
-			cut, note := solveOn(flexBase, target, decumul.FlexCutAxis(0, 0.60), draws)
+			cut, note := solveOn(ctx, flexBase, target, decumul.FlexCutAxis(0, 0.60), draws)
 			flex = flexOption(cut, note)
 		},
 		// Buffer: keep the spend, hold N years of cash (scan; ruin is non-monotonic).
-		func() { buffer = bufferOption(base, target, draws) },
+		func() { buffer = bufferOption(ctx, base, target, draws) },
 	}
 	if menu.Met {
 		levers = levers[:1]
@@ -130,11 +138,15 @@ func flexOption(cut decumul.SolveResult, note string) SolverOption {
 
 // bufferOption finds the smallest cash buffer (in years) that reaches the target
 // at the current spend, or reports it is not reachable by buffer alone.
-func bufferOption(p decumul.Plan, target float64, draws decumul.Draws) SolverOption {
+func bufferOption(ctx context.Context, p decumul.Plan, target float64, draws decumul.Draws) SolverOption {
 	for _, years := range bufferCandidates {
 		q := p
 		q.Buffer.Years = years
-		if q.RuinProbOn(draws, simWorkers) <= target {
+		ruin, err := q.RuinProbOnContext(ctx, draws, simWorkers)
+		if err != nil {
+			return SolverOption{}
+		}
+		if ruin <= target {
 			return SolverOption{Lever: "Cash buffer", OK: true,
 				Text: fmt.Sprintf("Keep the spend but hold a %.0f-year cash buffer", years)}
 		}

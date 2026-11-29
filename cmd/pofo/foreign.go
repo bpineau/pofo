@@ -11,6 +11,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"sync"
@@ -147,14 +148,18 @@ func (b *foreignBudget) evictLocked(cutoff time.Time) {
 	delete(b.clients, oldestKey)
 }
 
+var errCacheAdmission = errors.New("computation queue unavailable")
+
 // foreignGate is one request's authority over the identifiers it carries that
 // the bundled catalog does not know. A nil gate is the catalog-only policy:
 // nothing outside marketdata.KnownLocal is accepted, which is what every
 // non-web caller and a server started with -serve-foreign-per-hour=0 gets.
 type foreignGate struct {
 	budget *foreignBudget
-	client string               // the requesting address (clientIP)
-	cached func(id string) bool // already quotable offline, hence free; nil = nothing is
+	client string // the requesting address (clientIP)
+	ctx    context.Context
+	admit  func(context.Context) (func(), error) // capacity for one batch of disk cache reads
+	cached func(id string) bool                  // already quotable offline, hence free; nil = nothing is
 }
 
 // accepts reports whether a foreign identifier is a candidate at all: the
@@ -173,9 +178,27 @@ func (g *foreignGate) charge(ids []string) error {
 	if g == nil || g.budget == nil || len(ids) == 0 {
 		return nil
 	}
+	if g.admit != nil {
+		release, err := g.admit(g.ctx)
+		if err != nil {
+			return fmt.Errorf("%w: %w", errCacheAdmission, err)
+		}
+		defer release()
+	}
+	return g.chargeAdmitted(ids)
+}
+
+// chargeAdmitted checks one portfolio under a slot the caller already owns.
+func (g *foreignGate) chargeAdmitted(ids []string) error {
+	if g == nil || g.budget == nil || len(ids) == 0 {
+		return nil
+	}
 	seen := map[string]bool{}
 	n := 0
 	for _, id := range ids {
+		if err := g.ctx.Err(); err != nil {
+			return fmt.Errorf("%w: %w", errCacheAdmission, err)
+		}
 		key := marketdata.CanonicalID(id)
 		if seen[key] {
 			continue
@@ -185,6 +208,9 @@ func (g *foreignGate) charge(ids []string) error {
 			continue
 		}
 		n++
+	}
+	if err := g.ctx.Err(); err != nil {
+		return fmt.Errorf("%w: %w", errCacheAdmission, err)
 	}
 	return g.budget.charge(g.client, n)
 }

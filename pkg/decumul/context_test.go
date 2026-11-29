@@ -75,3 +75,14 @@ func TestCancellationDuringPath(t *testing.T) {
 		cancel()
 	}
 }
+
+func TestSweepCancellationDuringPath(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	tax := &cancelTax{cancel: cancel}
+	p := Plan{Capital: 1e9, NeedAnnual: 10000, Years: 30, Tax: tax, Source: scenario.ParametricSource{Periods: 30}}
+	got, err := p.Sweep1DContext(ctx, BufferYears, []float64{0, 2}, 10, 1, 7)
+	if !errors.Is(err, context.Canceled) || got != nil || tax.calls != 1 {
+		t.Fatalf("got %v after %d tax calls: %v", got, tax.calls, err)
+	}
+}

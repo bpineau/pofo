@@ -81,11 +81,14 @@ basis. Broad-sample is not a simulation of the supplied allocation.
 Server handlers call `fire.Acquire(ctx)` and defer the returned release function
 after successful admission. The web simulator, HTTP API and MCP share this
 process-wide capacity (`max(2, GOMAXPROCS/2)` computations). Pending requests
-wait until admitted or cancelled; the visualizer uses separate capacity.
+wait until admitted or cancelled; the visualizer uses separate capacity. Each
+admitted web simulation has a one-minute compute deadline and honors client
+cancellation.
 
 Call `DrawContext` once, then reuse its `Draws` in `SimulateOnContext`,
 `RuinProbOnContext` and `SolveOnContext`. Worker count does not affect draw
-order or successful results. Cancellation discards partial results; custom
+order or successful results. Use `Sweep1DContext` for a one-dimensional sweep
+with a deadline. Cancellation discards partial results; custom
 sources can supply a context-aware draw method as documented by
 `scenario.DrawContext`.
 

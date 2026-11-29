@@ -69,7 +69,11 @@ func Curves(pr Params, panel *scenario.Panel) CurvesResult {
 		p.Monthly = false
 		p.Years = years
 		p.Source = models[i].source(years)
-		safe, note := solveOn(p, target, decumul.WithdrawalAxis(0, pr.Capital*0.15), p.Draw(paths, simWorkers, seed))
+		draws, err := p.DrawContext(pr.computationContext(), paths, simWorkers, seed)
+		if err != nil {
+			return
+		}
+		safe, note := solveOn(pr.computationContext(), p, target, decumul.WithdrawalAxis(0, pr.Capital*0.15), draws)
 		if note != "" {
 			notes[k] = fmt.Sprintf("%s, %dy: %s", models[i].name, years, note)
 		}
@@ -94,7 +98,11 @@ func Curves(pr Params, panel *scenario.Panel) CurvesResult {
 		p.NeedAnnual = spends[j]
 		p.Source = centralSource(pr, cMu, cSigma, cDf, pr.Years)
 		// Ruin falls as capital rises: the smallest capital meeting the target.
-		cap, note := solveOn(p, target, decumul.CapitalAxis(solveLo, solveHi), p.Draw(paths, simWorkers, seed))
+		draws, err := p.DrawContext(pr.computationContext(), paths, simWorkers, seed)
+		if err != nil {
+			return
+		}
+		cap, note := solveOn(pr.computationContext(), p, target, decumul.CapitalAxis(solveLo, solveHi), draws)
 		if note != "" {
 			notes[len(models)*nh+j] = fmt.Sprintf("Spending %.0f: %s", spends[j], note)
 		}

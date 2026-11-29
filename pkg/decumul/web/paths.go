@@ -65,7 +65,11 @@ func Paths(pr Params, panel *scenario.Panel) PathsResult {
 	concurrently(len(picked), func(i int) {
 		name := picked[i]
 		p, _ := fanPlan(base, sources, name)
-		fan := p.Simulate(pr.NPaths, simWorkers, fanSeed).Fan(fanPercentiles, 8)
+		e, err := p.SimulateContext(pr.computationContext(), pr.NPaths, simWorkers, fanSeed)
+		if err != nil {
+			return
+		}
+		fan := e.Fan(fanPercentiles, 8)
 		svg := darkFan(
 			chart.Options{Title: "Simulated wealth, real € (" + name + ")", Width: 640, Height: 360},
 			"Year", fan.Bands, sampleLines(fan.Samples), pr.lumpMarkers(pr.Years)...)

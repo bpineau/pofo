@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -78,7 +79,7 @@ func Models(pr Params, panel *scenario.Panel) ModelsResult {
 	sources := modelSources(pr, panel)
 	res := ModelsResult{TargetRuin: target, Models: make([]ModelStat, len(sources))}
 	concurrently(len(sources), func(i int) {
-		res.Models[i] = evalModel(base, sources[i], pr.Capital, target, pr.NPaths)
+		res.Models[i] = evalModel(pr.computationContext(), base, sources[i], pr.Capital, target, pr.NPaths)
 	})
 	res.HistoryCoverage, res.HistoryNote = historyCoverage(pr, panel)
 	res.Verdict = verdict(res.Models, pr, target)
@@ -192,14 +193,21 @@ func centralParams(pr Params, panel *scenario.Panel) (mu, sigma, df float64) {
 // guardrails): the conventional definition of a safe withdrawal rate, and the
 // only one that is monotonic in the withdrawal, so the bisection is well
 // defined. The shared seed keeps the figures comparable across models.
-func evalModel(base decumul.Plan, ns namedSource, capital, target float64, nPaths int) ModelStat {
+func evalModel(ctx context.Context, base decumul.Plan, ns namedSource, capital, target float64, nPaths int) ModelStat {
 	const seed = uint64(7)
 	p := base
 	p.Source = ns.source
 
-	draws := p.Draw(nPaths, simWorkers, seed)
-	o := p.SimulateOn(draws, simWorkers).Outcome()
-	solve, note := solveOn(fixedRule(p), target, decumul.WithdrawalAxis(0, capital*0.15), draws)
+	draws, err := p.DrawContext(ctx, nPaths, simWorkers, seed)
+	if err != nil {
+		return ModelStat{}
+	}
+	e, err := p.SimulateOnContext(ctx, draws, simWorkers)
+	if err != nil {
+		return ModelStat{}
+	}
+	o := e.Outcome()
+	solve, note := solveOn(ctx, fixedRule(p), target, decumul.WithdrawalAxis(0, capital*0.15), draws)
 	return ModelStat{
 		Name: ns.name, Help: ns.help + " " + note,
 		Ruin: o.RuinProb, MedianWealth: o.TerminalP50,

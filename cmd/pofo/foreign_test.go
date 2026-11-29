@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/bpineau/pofo/pkg/marketdata"
@@ -19,7 +20,7 @@ import (
 // budget so a test can inspect or exhaust it.
 func testGate(perClient, global int) (*foreignGate, *foreignBudget) {
 	b := newForeignBudget(perClient, global, time.Hour)
-	return &foreignGate{budget: b, client: "203.0.113.7"}, b
+	return &foreignGate{ctx: context.Background(), budget: b, client: "203.0.113.7"}, b
 }
 
 // A client-supplied XFF prefix must not mint a fresh upstream allowance.
@@ -324,4 +325,233 @@ func TestComposerForeignCaps(t *testing.T) {
 	if !strings.Contains(on, "10 new ones per hour outside the catalog") {
 		t.Error("the panel must state the allowance")
 	}
+}
+
+func TestForeignCacheChecksWaitForCapacity(t *testing.T) {
+	s := foreignServer(t, 1, 2)
+	req := httptest.NewRequest(http.MethodGet, "/view", nil)
+	gate := s.foreignGate(req)
+	calls := 0
+	gate.cached = func(string) bool { calls++; return true }
+	// Use one occupied slot and a zero-length waiting room.
+	s.sem = make(chan struct{}, 1)
+	s.sem <- struct{}{}
+	s.workQueue = make(chan struct{})
+	err := gate.charge([]string{"DGRO"})
+	if err == nil || requestStatus(err) != http.StatusServiceUnavailable || calls != 0 {
+		t.Fatalf("busy cache check: %v, calls %d", err, calls)
+	}
+	<-s.sem
+	if err := gate.charge([]string{"DGRO"}); err != nil || calls != 1 || len(s.sem) != 0 {
+		t.Fatalf("admitted cache check: %v, calls %d, held %d", err, calls, len(s.sem))
+	}
+}
+
+// Time spent waiting to check the first portfolio comes out of the same
+// budget as the subsequent portfolios and the render or cold-panel build.
+func TestForeignChecksShareWorkDeadline(t *testing.T) {
+	for _, tc := range []struct {
+		path   string
+		budget time.Duration
+	}{
+		{"/view?p=DGRO&p=SCHG", viewTimeout},
+		{"/firesimulator/p/DGRO/", 90 * time.Second},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				s := foreignServer(t, 5, 10)
+				s.sem = make(chan struct{}, 1)
+				s.sem <- struct{}{}
+				start := time.Now()
+				var deadline time.Time
+				s.render = func(ctx context.Context, _ *options, _ []*portfolio.Spec) ([]byte, error) {
+					deadline, _ = ctx.Deadline()
+					return []byte("ok"), nil
+				}
+				s.buildPanel = func(ctx context.Context, spec *portfolio.Spec) fireBuild {
+					deadline, _ = ctx.Deadline()
+					return fireBuild{panel: &scenario.Panel{}, labels: stubLabels(spec)}
+				}
+				h := s.handler(fireBuild{})
+				req := httptest.NewRequest(http.MethodGet, tc.path, nil)
+				rec := httptest.NewRecorder()
+				go h.ServeHTTP(rec, req)
+				synctest.Wait()
+				time.Sleep(5 * time.Second)
+				<-s.sem
+				synctest.Wait()
+				if rec.Code != http.StatusOK || !deadline.Equal(start.Add(tc.budget)) {
+					t.Fatalf("status %d, work deadline %v after start, want %v", rec.Code, deadline.Sub(start), tc.budget)
+				}
+			})
+		})
+	}
+}
+
+func TestComposedFireAppKeepsClientDeadline(t *testing.T) {
+	s := foreignServer(t, 5, 10)
+	ctx, cancel := context.WithTimeout(t.Context(), 4*time.Minute)
+	defer cancel()
+	want, _ := ctx.Deadline()
+	var got time.Time
+	s.fireBySpec["DGRO"] = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got, _ = r.Context().Deadline()
+		w.WriteHeader(http.StatusNoContent)
+	})
+	req := httptest.NewRequest(http.MethodPost, "/firesimulator/p/DGRO/api/sim", nil).WithContext(ctx)
+	rec := httptest.NewRecorder()
+	s.handler(fireBuild{}).ServeHTTP(rec, req)
+	if rec.Code != http.StatusNoContent || !got.Equal(want) {
+		t.Fatalf("app received status %d, deadline %v, want %v", rec.Code, got, want)
+	}
+}
+
+func TestWarmForeignMountSkipsComparatorAdmission(t *testing.T) {
+	s := foreignServer(t, 2, 4)
+	h := s.handler(fireBuild{})
+	const prefix = "/firesimulator/p/DGRO/"
+	if got := serveGetFrom(t, h, prefix, "192.0.2.1"); got.Code != 200 {
+		t.Fatalf("cold mount: %d", got.Code)
+	}
+	if s.fireBySpec["DGRO"] == nil {
+		t.Fatal("cold build never cached the mount")
+	}
+	s.sem = make(chan struct{}, 1)
+	s.sem <- struct{}{}
+	s.workQueue = make(chan struct{})
+	// A call to Client.Cached would be a nil-receiver error. Serving the
+	// prepared panel needs neither the market-data client nor another slot.
+	s.client = nil
+	const n = 24
+	start := make(chan struct{})
+	statuses := make(chan int, n)
+	for i := range n {
+		go func() {
+			<-start
+			w := httptest.NewRecorder()
+			var req *http.Request
+			switch i % 3 {
+			case 0:
+				req = httptest.NewRequest(http.MethodGet, prefix+"api/meta", nil)
+			case 1:
+				req = httptest.NewRequest(http.MethodGet, prefix+"theme.css", nil)
+			case 2:
+				req = httptest.NewRequest(http.MethodPost, prefix+"api/path", strings.NewReader("{}"))
+			}
+			h.ServeHTTP(w, req)
+			statuses <- w.Code
+		}()
+	}
+	close(start)
+	for range n {
+		if code := <-statuses; code != 200 {
+			t.Errorf("warm mount status %d", code)
+		}
+	}
+	if got := serveGetFrom(t, h, "/firesimulator/p/DGRO", "192.0.2.1"); got.Code != 301 {
+		t.Errorf("warm redirect touched the comparator: %d", got.Code)
+	}
+}
+
+func TestViewValidatesAllPortfoliosBeforeAdmission(t *testing.T) {
+	s := foreignServer(t, 2, 4)
+	h := s.handler(fireBuild{})
+	s.sem = make(chan struct{}, 1)
+	s.sem <- struct{}{}
+	s.workQueue = make(chan struct{})
+	for _, tc := range []struct {
+		path string
+		want int
+	}{
+		{"/view?p=DGRO&p=%5EGSPC", 400}, {"/view?p=DGRO&currency=INVALID", 400}, {"/view", 303},
+		{"/view?p=DGRO&p=SCHG", 503},
+	} {
+		w := serveGetFrom(t, h, tc.path, "192.0.2.1")
+		if w.Code != tc.want {
+			t.Errorf("%s: got %d, want %d", tc.path, w.Code, tc.want)
+		}
+	}
+}
+
+func TestForeignCancellationDuringDiskCheck(t *testing.T) {
+	s := foreignServer(t, 1, 1)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	gate := s.foreignGate(httptest.NewRequest(http.MethodGet, "/view", nil).WithContext(ctx))
+	calls := 0
+	gate.cached = func(string) bool { calls++; cancel(); return false }
+	err := gate.charge([]string{"DGRO", "SCHG"})
+	if !errors.Is(err, context.Canceled) || calls != 1 || len(s.sem) != 0 || len(s.foreign.all.at) != 0 {
+		t.Fatalf("got %v, disk checks %d, held slots %d, charges %d", err, calls, len(s.sem), len(s.foreign.all.at))
+	}
+}
+
+func TestComposedRedirectPreservesForeignAllowance(t *testing.T) {
+	s := foreignServer(t, 1, 1)
+	h := s.handler(fireBuild{})
+	for _, p := range []string{"/firesimulator/p/%5EGSPC", "/firesimulator/p/DGRO:bad"} {
+		if w := serveGetFrom(t, h, p, "192.0.2.1"); w.Code != 400 {
+			t.Fatalf("malformed spec %s returned %d", p, w.Code)
+		}
+	}
+	const path = "/firesimulator/p/DGRO"
+	w := serveGetFrom(t, h, path, "192.0.2.1")
+	if w.Code != 301 || w.Header().Get("Location") != path+"/" || len(s.foreign.all.at) != 0 {
+		t.Fatalf("redirect %d to %q, charges %d", w.Code, w.Header().Get("Location"), len(s.foreign.all.at))
+	}
+	w = serveGetFrom(t, h, w.Header().Get("Location"), "192.0.2.1")
+	if w.Code != 200 || len(s.foreign.all.at) != 1 {
+		t.Fatalf("first build returned %d, charges %d", w.Code, len(s.foreign.all.at))
+	}
+	if w := serveGetFrom(t, h, "/firesimulator/p/SCHG/", "192.0.2.1"); w.Code != 429 {
+		t.Fatalf("second foreign holding returned %d", w.Code)
+	}
+}
+
+func TestViewAdmissionCancellationStatus(t *testing.T) {
+	s := foreignServer(t, 1, 1)
+	h := s.handler(fireBuild{})
+	for _, expired := range []bool{false, true} {
+		var ctx context.Context
+		var cancel context.CancelFunc
+		want := http.StatusServiceUnavailable
+		if expired {
+			ctx, cancel = context.WithTimeout(t.Context(), 0)
+			want = http.StatusGatewayTimeout
+		} else {
+			ctx, cancel = context.WithCancel(t.Context())
+		}
+		cancel()
+		req := httptest.NewRequest(http.MethodGet, "/view?p=DGRO", nil).WithContext(ctx)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		if w.Code != want {
+			t.Fatalf("expired %t: status %d, want %d", expired, w.Code, want)
+		}
+	}
+}
+
+func TestChargeAdmittedEmptyOrDisabled(t *testing.T) {
+	var off *foreignGate
+	for _, g := range []*foreignGate{off, {}} {
+		if err := g.chargeAdmitted([]string{"DGRO"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	g := &foreignGate{budget: newForeignBudget(1, 1, time.Hour)}
+	if err := g.chargeAdmitted(nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// adhocSpec exercises parsing followed by the first-load budget check.
+func adhocSpec(raw string, n int, gate *foreignGate) (*portfolio.Spec, error) {
+	spec, foreign, err := parseAdhocSpec(raw, n, gate)
+	if err != nil {
+		return nil, err
+	}
+	if err := gate.charge(foreign); err != nil {
+		return nil, err
+	}
+	return spec, nil
 }
