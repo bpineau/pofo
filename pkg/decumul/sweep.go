@@ -1,6 +1,7 @@
 package decumul
 
 import (
+	"context"
 	"fmt"
 	"math"
 
@@ -61,6 +62,12 @@ type SweepPoint struct {
 // reusing one seed so the curve is smooth. It returns an error when param does
 // not apply to the plan's Source (see applicable).
 func (p Plan) Sweep1D(param Param, values []float64, nPaths, workers int, seed uint64) ([]SweepPoint, error) {
+	return p.Sweep1DContext(context.Background(), param, values, nPaths, workers, seed)
+}
+
+// Sweep1DContext is Sweep1D with cancellation during draws and path evaluation.
+// A canceled sweep returns no partial points and reports ctx.Err().
+func (p Plan) Sweep1DContext(ctx context.Context, param Param, values []float64, nPaths, workers int, seed uint64) ([]SweepPoint, error) {
 	if err := p.applicable(param); err != nil {
 		return nil, err
 	}
@@ -68,16 +75,27 @@ func (p Plan) Sweep1D(param Param, values []float64, nPaths, workers int, seed u
 	// are identical across values, so draw them once and reuse them.
 	var shared Draws
 	if param != Mu {
-		shared = p.Draw(nPaths, workers, seed)
+		var err error
+		shared, err = p.DrawContext(ctx, nPaths, workers, seed)
+		if err != nil {
+			return nil, err
+		}
 	}
 	out := make([]SweepPoint, len(values))
 	for i, v := range values {
 		q := p.set(param, v)
 		d := shared
 		if d.Returns == nil {
-			d = q.Draw(nPaths, workers, seed)
+			var err error
+			d, err = q.DrawContext(ctx, nPaths, workers, seed)
+			if err != nil {
+				return nil, err
+			}
 		}
-		ruin, p50 := q.ruinAndMedianOn(d, workers)
+		ruin, p50 := q.ruinAndMedianOn(ctx, d, workers)
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		out[i] = SweepPoint{Value: v, RuinProb: ruin, TerminalP50: p50}
 	}
 	return out, nil
@@ -89,15 +107,16 @@ func (p Plan) Sweep1D(param Param, values []float64, nPaths, workers int, seed u
 // and keeps a path's failure and its terminal wealth (the Estate, the very
 // point Outcome reads at the end of the lived window), never its series nor
 // the statistics a sweep throws away.
-func (p Plan) ruinAndMedianOn(d Draws, workers int) (ruin, terminalP50 float64) {
+func (p Plan) ruinAndMedianOn(ctx context.Context, d Draws, workers int) (ruin, terminalP50 float64) {
 	n := len(d.Returns)
 	if n == 0 {
 		return 0, 0
 	}
+	p.runContext = ctx
 	p, lives := p.forRun(d, workers)
 	terminals := make([]float64, n)
 	failed := make([]bool, n)
-	forEachPath(n, workers, func(_ int, lo func(func(int))) {
+	forEachPathContext(ctx, n, workers, func(_ int, lo func(func(int))) {
 		buf := make([]float64, seriesLen(p.Years))
 		lo(func(i int) {
 			clear(buf)
@@ -109,6 +128,9 @@ func (p Plan) ruinAndMedianOn(d Draws, workers int) (ruin, terminalP50 float64) 
 			terminals[i], failed[i] = r.Estate, r.Ruined
 		})
 	})
+	if ctx.Err() != nil {
+		return 0, 0
+	}
 	ruined := 0
 	for _, f := range failed {
 		if f {

@@ -71,8 +71,14 @@ quote sources, under two guards:
 
 An identifier already in the quote cache costs nothing. Such identifiers are
 resolved exactly, with no fuzzy search, so a typo fails instead of quoting an
-unrelated fund. An identifier no source knows answers `404`; a spent budget
-answers `429`.
+unrelated fund. An identifier no source knows answers `404`. An exhausted
+fetch budget returns `429`, a full computation queue returns `503`, and
+`/view` returns `504` if its minute expires while waiting or rendering.
+
+A composed FIRE simulator URL without its trailing slash validates the
+portfolio and redirects. Its first panel build checks the allowance for
+uncached holdings. Setup returns `504` if the panel cannot be prepared within
+90 seconds. Requests served from a prepared panel incur no charge.
 
 The per-visitor key uses `CF-Connecting-IP`, then the final `X-Forwarded-For`
 hop, then the socket peer. Restrict origin access to a trusted proxy that

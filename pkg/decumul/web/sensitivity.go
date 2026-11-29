@@ -35,8 +35,15 @@ func Sensitivity(pr Params, panel *scenario.Panel) SensitivityResult {
 	// Sharing the paths also makes each ruin delta a paired difference, so the
 	// common Monte-Carlo noise cancels out of the bars.
 	paths := min(pr.NPaths, shapePaths)
-	draws := base.Draw(paths, simWorkers, seed)
-	baseRuin := base.RuinProbOn(draws, simWorkers)
+	ctx := pr.computationContext()
+	draws, err := base.DrawContext(ctx, paths, simWorkers, seed)
+	if err != nil {
+		return SensitivityResult{Note: err.Error()}
+	}
+	baseRuin, err := base.RuinProbOnContext(ctx, draws, simWorkers)
+	if err != nil {
+		return SensitivityResult{Note: err.Error()}
+	}
 
 	// Each nudge is a single-lever change. The source's path length (Periods) is
 	// at least Years, so shortening the horizon needs no source rebuild.
@@ -88,7 +95,10 @@ func Sensitivity(pr Params, panel *scenario.Panel) SensitivityResult {
 
 	bars := make([]chart.Bar, len(nudges))
 	concurrently(len(nudges), func(i int) {
-		ruin := nudges[i].apply(base).RuinProbOn(draws, simWorkers)
+		ruin, err := nudges[i].apply(base).RuinProbOnContext(ctx, draws, simWorkers)
+		if err != nil {
+			return
+		}
 		d := (ruin - baseRuin) * 100
 		bars[i] = chart.Bar{Label: nudges[i].label, Value: d, Text: signedPP(d)}
 	})

@@ -98,7 +98,7 @@ func TestShortcutsMatchEnsemble(t *testing.T) {
 					t.Errorf("%s: ruinAbove(%v) = %v, want %v (ruin %v)", c.name, target, got, want, o.RuinProb)
 				}
 			}
-			ruin, p50 := p.ruinAndMedianOn(d, 3)
+			ruin, p50 := p.ruinAndMedianOn(t.Context(), d, 3)
 			if ruin != o.RuinProb || p50 != o.TerminalP50 {
 				t.Errorf("%s: ruinAndMedianOn = %v, %v, want %v, %v", c.name, ruin, p50, o.RuinProb, o.TerminalP50)
 			}
@@ -138,7 +138,7 @@ func TestRuinProbOnEmpty(t *testing.T) {
 	if !p.ruinAbove(Draws{}, 4, -1) || p.ruinAbove(Draws{}, 4, 0) {
 		t.Error("ruinAbove(empty) must read a zero ruin")
 	}
-	if r, m := p.ruinAndMedianOn(Draws{}, 4); r != 0 || m != 0 {
+	if r, m := p.ruinAndMedianOn(t.Context(), Draws{}, 4); r != 0 || m != 0 {
 		t.Errorf("ruinAndMedianOn(empty) = %v, %v, want 0, 0", r, m)
 	}
 }

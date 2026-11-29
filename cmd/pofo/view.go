@@ -43,6 +43,7 @@ const (
 // global overrides to layer on the server's default options.
 type viewRequest struct {
 	specs      []*portfolio.Spec
+	foreign    [][]string // foreign holdings per portfolio, checked under the render slot
 	start, end time.Time
 	rebalance  *int
 	currency   *string // nil = no override; non-nil, "" = keep native currencies
@@ -124,11 +125,14 @@ func parseViewQuery(q url.Values, base *options, gate *foreignGate) (*viewReques
 		vr.fireHrefs[spec.Name] = fireBase + "/e/" + name + "/"
 	}
 	for i, raw := range ps {
-		spec, err := adhocSpec(raw, i+1, gate)
+		spec, foreign, err := parseAdhocSpec(raw, i+1, gate)
 		if err != nil {
 			return nil, err
 		}
 		add(spec)
+		if len(foreign) > 0 {
+			vr.foreign = append(vr.foreign, foreign)
+		}
 		// The page's global sim=on is the report's reading of every column:
 		// the linked simulator must study the same history, so the toggle
 		// travels into the spec it is mounted on.
@@ -170,7 +174,7 @@ func columnBudget(specs []*portfolio.Spec) error {
 	return nil
 }
 
-// adhocSpec parses one p= value: "ID[:WEIGHT],ID[:WEIGHT][!meta:value]...".
+// parseAdhocSpec parses one p= value: "ID[:WEIGHT],ID[:WEIGHT][!meta:value]...".
 // The '!' meta delimiter keeps a shareable link hand-typable (a raw ';'
 // is invalid in a Go query string). It rebuilds the portfolio file text
 // and feeds portfolio.Parse. Control characters (notably a URL-decoded
@@ -189,15 +193,14 @@ func columnBudget(specs []*portfolio.Spec) error {
 // Identifiers the bundled catalog knows (marketdata.KnownLocal) are always
 // accepted. The rest go through the gate: nil (the CLI, and a server with the
 // feature off) rejects them all, otherwise they must look like an ISIN or a
-// ticker (marketdata.PlausibleID) and fit the requesting client's hourly
-// fetch allowance, charged once per portfolio for the identifiers that are
-// not already cached. See foreign.go.
-func adhocSpec(raw string, n int, gate *foreignGate) (*portfolio.Spec, error) {
+// ticker (marketdata.PlausibleID). It returns the foreign holdings separately
+// so callers can check the fetch allowance after full validation and admission.
+func parseAdhocSpec(raw string, n int, gate *foreignGate) (*portfolio.Spec, []string, error) {
 	if len(raw) > maxViewSpecLen {
-		return nil, fmt.Errorf("p parameter too long (%d bytes, max %d)", len(raw), maxViewSpecLen)
+		return nil, nil, fmt.Errorf("p parameter too long (%d bytes, max %d)", len(raw), maxViewSpecLen)
 	}
 	if strings.IndexFunc(raw, func(r rune) bool { return r < 0x20 || r == 0x7f }) >= 0 {
-		return nil, fmt.Errorf("control characters in p parameter")
+		return nil, nil, fmt.Errorf("control characters in p parameter")
 	}
 	segments := strings.Split(raw, "!")
 	name := ""
@@ -217,7 +220,7 @@ func adhocSpec(raw string, n int, gate *foreignGate) (*portfolio.Spec, error) {
 	}
 	pairs := strings.Split(segments[0], ",")
 	if len(pairs) > maxViewHoldings {
-		return nil, fmt.Errorf("at most %d holdings per portfolio", maxViewHoldings)
+		return nil, nil, fmt.Errorf("at most %d holdings per portfolio", maxViewHoldings)
 	}
 	type holding struct{ id, weight string }
 	var holdings []holding
@@ -227,20 +230,20 @@ func adhocSpec(raw string, n int, gate *foreignGate) (*portfolio.Spec, error) {
 		id, weight, _ := strings.Cut(strings.TrimSpace(pair), ":")
 		id, weight = strings.TrimSpace(id), strings.TrimSpace(weight)
 		if id == "" {
-			return nil, fmt.Errorf("malformed holding %q, want ID or ID:WEIGHT (decimal point, no comma)", pair)
+			return nil, nil, fmt.Errorf("malformed holding %q, want ID or ID:WEIGHT (decimal point, no comma)", pair)
 		}
 		if weight == "" {
 			unweighted++
 		} else {
 			w, err := strconv.ParseFloat(weight, 64)
 			if err != nil {
-				return nil, fmt.Errorf("malformed holding %q, want ID or ID:WEIGHT (decimal point, no comma)", pair)
+				return nil, nil, fmt.Errorf("malformed holding %q, want ID or ID:WEIGHT (decimal point, no comma)", pair)
 			}
 			written += w
 		}
 		if !marketdata.KnownLocal(id) {
 			if !gate.accepts(id) {
-				return nil, fmt.Errorf("identifier not in the local catalog: %s", id)
+				return nil, nil, fmt.Errorf("identifier not in the local catalog: %s", id)
 			}
 			foreign = append(foreign, id)
 		}
@@ -248,7 +251,7 @@ func adhocSpec(raw string, n int, gate *foreignGate) (*portfolio.Spec, error) {
 	}
 	if unweighted > 0 {
 		if written >= 100 {
-			return nil, fmt.Errorf("%d holding(s) without a weight, but the written weights already reach %g %%", unweighted, written)
+			return nil, nil, fmt.Errorf("%d holding(s) without a weight, but the written weights already reach %g %%", unweighted, written)
 		}
 		share := strconv.FormatFloat((100-written)/float64(unweighted), 'f', -1, 64)
 		for i := range holdings {
@@ -266,16 +269,11 @@ func adhocSpec(raw string, n int, gate *foreignGate) (*portfolio.Spec, error) {
 			name = holdings[0].id
 		}
 	}
-	// One charge per portfolio, after the whole line-up is known: a p= that
-	// does not fit the allowance is rejected whole, never half-fetched.
-	if err := gate.charge(foreign); err != nil {
-		return nil, err
-	}
 	spec, err := portfolio.Parse(name, strings.NewReader(text.String()))
 	if err != nil {
-		return nil, fmt.Errorf("portfolio %s: %w", name, err)
+		return nil, nil, fmt.Errorf("portfolio %s: %w", name, err)
 	}
-	return spec, nil
+	return spec, foreign, nil
 }
 
 // parseViewGlobals fills the option overrides from the query's global

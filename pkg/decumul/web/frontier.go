@@ -44,7 +44,11 @@ func Frontier(pr Params, panel *scenario.Panel) FrontierResult {
 		// withdrawal rate instead of re-sampling eleven times.
 		mp := base
 		mp.Source = ns.source
-		draws := mp.Draw(paths, simWorkers, 7)
+		ctx := pr.computationContext()
+		draws, err := mp.DrawContext(ctx, paths, simWorkers, 7)
+		if err != nil {
+			return
+		}
 		xs := make([]float64, len(frontierWRs))
 		ys := make([]float64, len(frontierWRs))
 		for j, wr := range frontierWRs {
@@ -58,7 +62,11 @@ func Frontier(pr Params, panel *scenario.Panel) FrontierResult {
 				p.Guard = decumul.Guardrails{Upper: wr * 1.2, Lower: wr * 0.8, Cut: 0.10, Raise: 0.10}
 			}
 			xs[j] = wr * 100
-			ys[j] = p.RuinProbOn(draws, simWorkers) * 100
+			ruin, err := p.RuinProbOnContext(ctx, draws, simWorkers)
+			if err != nil {
+				return
+			}
+			ys[j] = ruin * 100
 		}
 		series[i] = chart.XYSeries{Name: ns.name, Xs: xs, Ys: ys, Color: pal[i]}
 	})

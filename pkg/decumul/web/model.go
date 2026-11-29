@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"math/rand/v2"
@@ -80,6 +81,8 @@ type Params struct {
 	// server-side context, never part of the posted state.
 	tableMu, tableSigma, tableDf float64
 	panel                        *scenario.Panel
+	ctx                          context.Context
+	tables                       *riskTables
 	Model                        string  `json:"model"`          // "parametric" (default), "bootstrap", "cohorts"
 	TargetRuin                   float64 `json:"targetRuin"`     // solve target (fraction), used by planning solves
 	Monthly                      bool    `json:"monthly"`        // step the kernel monthly (salary-like withdrawals)
@@ -383,6 +386,14 @@ func (pr Params) envelopes() []decumul.Envelope {
 	return out
 }
 
+// computationContext falls back to an uncanceled run for library calls.
+func (pr Params) computationContext() context.Context {
+	if pr.ctx != nil {
+		return pr.ctx
+	}
+	return context.Background()
+}
+
 // central resolves the selected strip column, mapping the legacy params
 // (the old regime checkbox and the bootstrap/cohorts model selector) onto
 // the unified selection so old shared URLs keep meaning the same thing.
@@ -511,17 +522,21 @@ func computeFrom(pr Params, p decumul.Plan) Result {
 	// once.
 	var sweep []decumul.SweepPoint
 	var e decumul.Ensemble
-	var err error
+	var sweepErr, simErr error
+	ctx := pr.computationContext()
 	concurrently(2, func(i int) {
 		if i == 0 {
-			sweep, err = p.Sweep1D(decumul.BufferYears, bufVals, pr.NPaths, simWorkers, seed)
+			sweep, sweepErr = p.Sweep1DContext(ctx, decumul.BufferYears, bufVals, pr.NPaths, simWorkers, seed)
 			return
 		}
 		// headline outcome and recovery distribution at the selected buffer.
-		e = p.Simulate(pr.NPaths, simWorkers, seed)
+		e, simErr = p.SimulateContext(ctx, pr.NPaths, simWorkers, seed)
 	})
-	if err != nil {
-		return Result{Note: err.Error()}
+	if sweepErr != nil {
+		return Result{Note: sweepErr.Error()}
+	}
+	if simErr != nil {
+		return Result{Note: simErr.Error()}
 	}
 	o := e.Outcome()
 	// The drawdown-shape detail stats are computed on the SURVIVING paths:

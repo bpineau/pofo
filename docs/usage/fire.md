@@ -182,7 +182,7 @@ to 27 % and lowers the spending at 5 % ruin from 43 500 to 41 500 a year
 (`decumul.ExampleCashflow_drift`).
 
 For request-scoped work use `DrawContext`, `SimulateContext`,
-`SimulateOnContext` and `RuinProbOnContext`: cancellation stops draws and
+`SimulateOnContext`, `RuinProbOnContext` and `Sweep1DContext`. Cancellation stops draws and
 path steps and returns no partial result. `scenario.DrawContext` checks
 built-in sources between periods; custom sources can provide their own
 context-aware draw method. Otherwise an in-progress custom draw must finish

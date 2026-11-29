@@ -40,8 +40,9 @@ import (
 // then os.Rename), where each write carries the complete JSON so the worst concurrent
 // outcome is a redundant, self-consistent overwrite, never a torn file.
 const (
-	viewTimeout  = 60 * time.Second
-	viewParallel = 2
+	viewTimeout      = 60 * time.Second
+	viewParallel     = 2
+	firePanelTimeout = 90 * time.Second
 )
 
 // Static assets are content-fingerprinted: their <link>/<script> URLs carry a
@@ -440,23 +441,36 @@ func clientIP(r *http.Request) string {
 }
 
 // foreignGate returns this request's authority over identifiers outside the
-// bundled catalog: nil when the feature is off, so adhocSpec keeps rejecting
+// bundled catalog: nil when the feature is off, so parseAdhocSpec keeps rejecting
 // them, otherwise a gate charging the requesting client and skipping whatever
 // the quote cache can already serve for free.
 func (s *server) foreignGate(r *http.Request) *foreignGate {
 	if s.foreign == nil {
 		return nil
 	}
-	return &foreignGate{budget: s.foreign, client: clientIP(r), cached: s.client.Cached}
+	return &foreignGate{
+		budget: s.foreign, client: clientIP(r), cached: s.client.Cached,
+		ctx: r.Context(), admit: s.acquireWork,
+	}
 }
 
 // requestStatus grades a rejected request: an exhausted fetch budget is a 429
-// (the same URL works later), anything else a 400 (it never will).
+// (the same URL works later), a busy queue is a 503 and malformed inputs a 400.
 func requestStatus(err error) int {
+	if errors.Is(err, errCacheAdmission) {
+		return admissionStatus(err)
+	}
 	if errors.Is(err, errForeignBudget) {
 		return http.StatusTooManyRequests
 	}
 	return http.StatusBadRequest
+}
+
+func admissionStatus(err error) int {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return http.StatusGatewayTimeout
+	}
+	return http.StatusServiceUnavailable
 }
 
 // renderStatus grades a comparison that could not be computed, and returns
@@ -563,9 +577,8 @@ func (s *server) fire(w http.ResponseWriter, r *http.Request) {
 
 // fireComposed serves the simulator for an ad-hoc composed portfolio. It
 // works on the escaped path so a percent-encoded "/" cannot cross the
-// segment boundary, and validates the spec (grammar, byte cap, identifier
-// gate and fetch budget, all via adhocSpec) before any redirect or panel
-// build.
+// segment boundary. Redirects validate the spec and leave its fetch allowance
+// for the first request that actually needs to build a panel.
 func (s *server) fireComposed(w http.ResponseWriter, r *http.Request, enc string) {
 	seg, tail, slash := strings.Cut(enc, "/")
 	raw, err := url.PathUnescape(seg)
@@ -573,7 +586,24 @@ func (s *server) fireComposed(w http.ResponseWriter, r *http.Request, enc string
 		s.errorPage(w, http.StatusBadRequest, "malformed portfolio spec")
 		return
 	}
-	spec, err := adhocSpec(raw, 1, s.foreignGate(r))
+	// A warm mount already validated this exact spec and owns its panel.
+	// Assets and simulation sections on the same page can go straight to it.
+	if slash {
+		if h := s.cachedFireSpec(raw); h != nil {
+			serveComposedApp(w, r, h, tail)
+			return
+		}
+	}
+	// Checking foreign holdings, waiting for a build slot and loading the
+	// panel share one setup deadline. The mounted app receives the original
+	// request and sets its own deadline for an admitted simulation.
+	setup, cancel := context.WithTimeout(r.Context(), firePanelTimeout)
+	defer cancel()
+	gate := s.foreignGate(r.WithContext(setup))
+	spec, ids, err := parseAdhocSpec(raw, 1, gate)
+	if err == nil && slash {
+		err = gate.charge(ids)
+	}
 	if err != nil {
 		log.Printf("error: fire %s: %v", raw, err)
 		s.errorPageBack(w, requestStatus(err), err.Error(), "/visualizer?"+url.Values{"p": {raw}}.Encode())
@@ -583,10 +613,20 @@ func (s *server) fireComposed(w http.ResponseWriter, r *http.Request, enc string
 		http.Redirect(w, r, fireBase+"/p/"+seg+"/", http.StatusMovedPermanently)
 		return
 	}
-	h := s.fireForSpec(r.Context(), raw, spec)
-	if h == nil { // client gone while queued for a build slot
+	h := s.fireForSpec(setup, raw, spec)
+	if errors.Is(setup.Err(), context.DeadlineExceeded) {
+		s.errorPage(w, http.StatusGatewayTimeout, "the portfolio setup timed out")
 		return
 	}
+	if h == nil {
+		s.errorPage(w, http.StatusServiceUnavailable, "computation queue unavailable")
+		return
+	}
+	cancel() // release the setup timer before entering the app
+	serveComposedApp(w, r, h, tail)
+}
+
+func serveComposedApp(w http.ResponseWriter, r *http.Request, h http.Handler, tail string) {
 	// Serve the app under its mount: hand it the sub-path past the segment
 	// (StripPrefix cannot be used verbatim, the escaped prefix would have
 	// to match the decoded Path).
@@ -624,16 +664,19 @@ func panelIncomplete(panel *scenario.Panel, labels []string, buildCtx context.Co
 	return panel == nil || buildCtx.Err() != nil || len(labels) < holdings
 }
 
+func (s *server) cachedFireSpec(key string) http.Handler {
+	s.fireMu.Lock()
+	defer s.fireMu.Unlock()
+	return s.fireBySpec[key]
+}
+
 // fireForSpec returns the FIRE app for one composed spec, building and
 // caching it on first use. Same locking pattern as fireForExample: the
 // fetch-heavy build runs unlocked, a rare double build is harmless, the
 // first writer wins. Builds share the /view render semaphore so a burst of
 // distinct specs cannot stack unbounded quote fetches.
 func (s *server) fireForSpec(ctx context.Context, key string, spec *portfolio.Spec) http.Handler {
-	s.fireMu.Lock()
-	h, ok := s.fireBySpec[key]
-	s.fireMu.Unlock()
-	if ok {
+	if h := s.cachedFireSpec(key); h != nil {
 		return h
 	}
 	release, err := s.acquireWork(ctx)
@@ -643,17 +686,12 @@ func (s *server) fireForSpec(ctx context.Context, key string, spec *portfolio.Sp
 	defer release()
 	// Re-check under the lock now that we hold a build slot: a double-clicked
 	// cold link would otherwise build twice and occupy both shared slots.
-	s.fireMu.Lock()
-	h, ok = s.fireBySpec[key]
-	s.fireMu.Unlock()
-	if ok {
+	if h := s.cachedFireSpec(key); h != nil {
 		return h
 	}
-	buildCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
-	defer cancel()
-	b := s.buildPanel(buildCtx, spec)
-	h = web.Handler(b.panel, b.labels, append(fireOptions("custom portfolio"), b.options()...)...)
-	if panelIncomplete(b.panel, b.labels, buildCtx, len(spec.Holdings)) {
+	b := s.buildPanel(ctx, spec)
+	h := web.Handler(b.panel, b.labels, append(fireOptions("custom portfolio"), b.options()...)...)
+	if panelIncomplete(b.panel, b.labels, ctx, len(spec.Holdings)) {
 		// The build is degraded or partial: serve this request but do NOT
 		// cache it, so a transient failure is not frozen into a permanently
 		// degraded or wrong-composition simulator. A later visit rebuilds;
@@ -713,7 +751,7 @@ func (s *server) fireForExample(ctx context.Context, name string) http.Handler {
 	if ok {
 		return h
 	}
-	buildCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	buildCtx, cancel := context.WithTimeout(ctx, firePanelTimeout)
 	defer cancel()
 	b := s.buildPanel(buildCtx, spec)
 	h = web.Handler(b.panel, b.labels, append(fireOptions(name), b.options()...)...)
@@ -743,7 +781,10 @@ func (s *server) view(w http.ResponseWriter, r *http.Request) {
 	// with this very query (the hub rebuilds its cards from its query string),
 	// so a typo is one edit away instead of a blank page to retype.
 	back := "/visualizer?" + r.URL.RawQuery
-	vr, err := parseViewQuery(r.URL.Query(), s.opt, s.foreignGate(r))
+	ctx, cancel := context.WithTimeout(r.Context(), viewTimeout)
+	defer cancel()
+	gate := s.foreignGate(r.WithContext(ctx))
+	vr, err := parseViewQuery(r.URL.Query(), s.opt, gate)
 	if err != nil {
 		log.Printf("error: view %s: %v", r.URL.RawQuery, err)
 		s.errorPageBack(w, requestStatus(err), err.Error(), back)
@@ -753,20 +794,24 @@ func (s *server) view(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/visualizer", http.StatusSeeOther)
 		return
 	}
+	release, err := s.acquireWork(ctx)
+	if err != nil {
+		s.errorPageBack(w, admissionStatus(err), "computation queue unavailable", back)
+		return
+	}
+	defer release()
+	for _, ids := range vr.foreign {
+		if err := gate.chargeAdmitted(ids); err != nil {
+			s.errorPageBack(w, requestStatus(err), err.Error(), back)
+			return
+		}
+	}
 	// Remember explicit, valid global preferences (currency, rebalance,
 	// sim) so the hub can pre-fill its defaults row. Rendering itself never
 	// reads the cookie: a /view URL is a pure function of its query string.
 	if p, changed := readPrefs(r).merge(r.URL.Query()); changed {
 		http.SetCookie(w, p.cookie())
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), viewTimeout)
-	defer cancel()
-	release, err := s.acquireWork(ctx)
-	if err != nil {
-		s.errorPageBack(w, http.StatusServiceUnavailable, "computation queue unavailable", back)
-		return
-	}
-	defer release()
 	page, err := s.render(ctx, vr.serverOptions(s.opt), vr.specs)
 	if err != nil {
 		if ctx.Err() != nil {
