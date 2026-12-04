@@ -45,7 +45,7 @@ func main() {
 	only := flag.String("only", "", "scan only the identifiers containing this text")
 	flag.Parse()
 
-	now := time.Now().UTC()
+	today := time.Now().UTC().Truncate(24 * time.Hour)
 	tw := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
 	fmt.Fprintln(tw, "id\tkind\tper yr\tfirst\tlast\tpoints\tgaps\tspikes\tflags")
 	var details []string
@@ -73,8 +73,8 @@ func main() {
 		last := s.Last().Date
 		switch {
 		case s.Ends.IsZero():
-			if age := now.Sub(last).Hours() / 24; age > float64(*stale) {
-				flags = append(flags, fmt.Sprintf("stale %.0f d", age))
+			if age := int(today.Sub(last) / (24 * time.Hour)); age > *stale {
+				flags = append(flags, fmt.Sprintf("stale %d d", age))
 			}
 		case !last.Equal(s.Ends):
 			flags = append(flags, "declared end "+s.Ends.Format(time.DateOnly)+" not met")
@@ -96,7 +96,7 @@ func main() {
 			metrics.PeriodsPerYear(s.Dates()), s.First().Date.Format(time.DateOnly),
 			lastCol, s.Len(), len(gaps), len(spikes), strings.Join(flags, ", "))
 		for _, g := range gaps {
-			details = append(details, fmt.Sprintf("%s: no quote from %s to %s (%.0f days, the pace allows %.0f)",
+			details = append(details, fmt.Sprintf("%s: no quote from %s to %s (%.0f days, the pace allows %g)",
 				id, g.From.Format(time.DateOnly), g.To.Format(time.DateOnly), g.Days, g.Limit))
 		}
 		for _, sp := range spikes {
