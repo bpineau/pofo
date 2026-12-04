@@ -58,8 +58,8 @@ func TestTrendCorrMatchesTheRecord(t *testing.T) {
 	if got, want := len(corr), len(trendCorrPoints); got != want {
 		t.Fatalf("the record closes %d twelve-month windows, the plate freezes %d", got, want)
 	}
-	if last := months[len(months)-1]; last != 2026*12+int(time.November)-1 || !strings.Contains(figTrendCorrelation(), "à novembre 2026") {
-		t.Errorf("the last recorded window (month key %d) must match the November 2026 caption", last)
+	if last := months[len(months)-1]; last != 2026*12+int(time.November)-1 {
+		t.Errorf("the last recorded window (month key %d) must be November 2026, the last complete month the plate freezes", last)
 	}
 	if months[0] != trendCorrStart {
 		t.Fatalf("the first plotted window closes at month key %d, the plate assumes %d (January 2001)", months[0], trendCorrStart)
@@ -157,7 +157,7 @@ func TestTrendCorrPlateRespectsTheHouseRules(t *testing.T) {
 			t.Errorf("the plate uses %q, banned in the book's figures", banned)
 		}
 	}
-	for _, want := range []string{"MANAGED FUTURES", "moyenne", "corrélation positive", "corrélation négative", "Simplify CTA"} {
+	for _, want := range []string{"MANAGED FUTURES", "moyenne", "acheteur d'actions", "vendeur d'actions", "programmes réels"} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate no longer carries %q", want)
 		}

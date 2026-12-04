@@ -135,27 +135,21 @@ func TestTriangleRangesAreTheOnesThePlatePrints(t *testing.T) {
 func TestTriangleFootnoteNumbers(t *testing.T) {
 	p := triReturns(t)
 	svg := figTriangleCorrelations()
-	if got := metrics.Corr(p.R[0], p.R[len(triRows)]); math.Round(got*100) != 79 || !strings.Contains(svg, "de 0,79 avec le MSCI World") {
+	if got := metrics.Corr(p.R[0], p.R[len(triRows)]); math.Round(got*100) != 79 || !strings.Contains(svg, "reste à 0,79 du fonds monde") {
 		t.Errorf("small value against the world fund reads %+.4f, the plate prints 0,79", got)
 	}
 
-	// The final period is shorter than a decade.
-	for _, interval := range []struct {
-		first, last int
-		want        float64
-		label       string
-	}{
-		{2001, 2010, -0.23, "en 2001-2010"},
-		{2011, 2020, -0.42, "en 2011-2020"},
-		{2021, 2026, 0.58, "de 2021 à septembre 2026"},
-	} {
-		sub := p.Between(time.Date(interval.first, 1, 1, 0, 0, 0, 0, time.UTC),
-			time.Date(interval.last, 12, 31, 0, 0, 0, 0, time.UTC))
-		quoted := fmt.Sprintf("%s %s", triSigned(interval.want), interval.label)
-		if got := metrics.Corr(sub.R[0], sub.R[4]); math.Round(got*100)/100 != interval.want || !strings.Contains(svg, quoted) {
-			t.Errorf("world stocks and long Treasuries, %d-%d: measured %+.4f, plate %+.2f",
-				interval.first, interval.last, got, interval.want)
-		}
+	// World equities against long Treasuries, slice by slice (the last one runs
+	// from 2021 to the end of the window): the plate prints the extremes.
+	lo, hi := 1.0, -1.0
+	for _, d := range [][2]int{{2001, 2010}, {2011, 2020}, {2021, 2026}} {
+		sub := p.Between(time.Date(d[0], 1, 1, 0, 0, 0, 0, time.UTC),
+			time.Date(d[1], 12, 31, 0, 0, 0, 0, time.UTC))
+		v := math.Round(metrics.Corr(sub.R[0], sub.R[4])*100) / 100
+		lo, hi = math.Min(lo, v), math.Max(hi, v)
+	}
+	if quoted := fmt.Sprintf("de %s à %s", triSigned(lo), triSigned(hi)); lo != -0.42 || hi != 0.58 || !strings.Contains(svg, quoted) {
+		t.Errorf("the slices run from %+.2f to %+.2f, the plate prints −0,42 to +0,58", lo, hi)
 	}
 }
 
@@ -173,7 +167,7 @@ func TestTrianglePlateRespectsTheHouseRules(t *testing.T) {
 	}
 	for _, want := range []string{
 		"DIVERSIFICATION", "fonds monde", "obligations longues", "trend",
-		"Simplify CTA", "Ken French", "corrélation des rendements mensuels",
+		"programmes réels", "Ken French", "corrélation des rendements mensuels",
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate no longer carries %q", want)

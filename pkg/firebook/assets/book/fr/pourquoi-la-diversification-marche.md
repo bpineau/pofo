@@ -16,10 +16,10 @@ Prenez deux actifs de même rendement attendu (disons 5 %) et de même volatilit
 Deux actifs de même rendement attendu et de même volatilité (20 %), mélangés à 50/50 : la volatilité du panier ne dépend que de leur corrélation. Le rendement moyen, lui, ne bouge pas d'un millimètre.
 :::
 
-Dans la figure ci-dessous, les quatre placements en actions ont des corrélations comprises entre 0,85 et 1,00. Celle du S&P 500 avec le marché américain dans son ensemble atteint 0,9955. Détenir les deux apporte donc peu de diversification. Avec quatre briques bien choisies (actions mondiales, obligations longues, or, trend au sens du suivi de tendance), les corrélations des six paires vont de −0,12 à +0,23 ([[actifs-defensifs]], [[portefeuilles-tous-temps]]). Le bénéfice marginal s'effondre vite. Passer de 1 à 4 briques décorrélées transforme le portefeuille. Passer de 8 à 20 ne change presque rien et multiplie les frais et les risques d'erreur.
+D'où une première conclusion pratique, qui vaut audit. La diversification ne se compte pas en nombre de lignes, elle se compte en corrélations basses. Trente fonds actions ne font qu'un seul actif, avec des corrélations de 0,85 à 1,00 entre eux, et la trentaine de noms ne dilue à peu près rien. Deux fonds actions américains sont même, à l'arrondi près, le même actif. À l'inverse, quatre briques bien choisies (actions mondiales, obligations longues, or, trend au sens du suivi de tendance) affichent des corrélations croisées entre −0,12 et +0,23, dont deux négatives. Elles font plus de travail que les trente fonds ([[actifs-defensifs]], [[portefeuilles-tous-temps]]). Le bénéfice marginal s'effondre vite. Passer de 1 à 4 briques décorrélées transforme le portefeuille. Passer de 8 à 20 ne change presque rien et multiplie les frais et les risques d'erreur.
 
 ::: figure triangle-correlations
-Rendements mensuels en dollars de janvier 2001 à septembre 2026. On retient pour chaque mois la dernière séance commune aux sept séries du graphique et au portefeuille américain de petites capitalisations value cité en note. La série de suivi de tendance utilise les cours de l'ETF Simplify CTA depuis son lancement en mars 2022. Avant cette date, elle utilise un indice de programmes de trend ajusté à la volatilité et aux frais du fonds.
+Corrélations des rendements mensuels de sept séries en dollars, sur une seule fenêtre commune de janvier 2001 à septembre 2026 : quatre fonds actions (monde, S&P 500, marché américain toutes tailles, développés hors US), puis les trois autres briques (Treasuries 20 ans et plus, or au comptant, suivi de tendance). La jambe trend est faite des rendements nets de programmes réels de suivi de tendance (le SG Trend Index), ramenés à la volatilité et aux frais du fonds, puis du fonds lui-même depuis mars 2022.
 :::
 
 ## Le supplément caché : le rebalancing premium
@@ -54,7 +54,7 @@ Le même raisonnement éclaire un point de vocabulaire qui trompe beaucoup, la d
 
 ## L'essentiel à retenir
 
-- Le mélange d'actifs décorrélés réduit la volatilité sans réduire le rendement moyen. C'est un théorème, pas une opinion. Pour savoir ce que diversifie un fonds de plus, regardez sa corrélation avec les placements déjà en portefeuille.
+- Le mélange d'actifs décorrélés réduit la volatilité sans réduire le rendement moyen. C'est un théorème, pas une opinion. Le seul levier est la corrélation, pas le nombre de lignes (trente fonds actions = un actif).
 - Moins de variance à rendement moyen égal, c'est plus de rendement géométrique. Le rebalancing premium (0,2 à 0,5 point par an, davantage avec des briques volatiles et décorrélées comme l'or) est la moitié oubliée du free lunch, récoltée par un rééquilibrage discipliné.
 - En décumulation, l'effet est démultiplié. La diversification travaille la queue gauche et le risque de séquence, donc le SWR, même quand elle abaisse la médiane. On diversifie pour le percentile 5.
 - Limites honnêtes. Les corrélations montent vers 1 dans les paniques courtes, où seuls la duration, le cash, l'or et le trend survivent selon le régime. Et la diworsification, des lignes corrélées empilées, imite le panier sans en avoir le mécanisme.
@@ -67,6 +67,6 @@ Le même raisonnement éclaire un point de vocabulaire qui trompe beaucoup, la d
 - Harry Markowitz, « Portfolio Selection » (1952) : l'article fondateur, étonnamment lisible.
 - Booth & Fama, « Diversification Returns and Asset Contributions » (1992) : la formalisation du supplément de diversification.
 - William Bernstein, « The Rebalancing Bonus » (Efficient Frontier) : le chiffrage accessible du premium et de ses conditions.
-- Kenneth R. French, [Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html). Les séries quotidiennes des marchés développés hors États-Unis et du portefeuille américain Small Value entrent dans le calcul des corrélations.
+- Kenneth R. French, [Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html) : les séries des marchés développés hors US et du small value américain de la figure.
 - Portfolio Charts (portfoliocharts.com) : les corrélations et le comportement par régime de dizaines de portefeuilles types, visualisés.
 - Dans ce livre : [[primes-de-risque]] (ce que chaque brique rapporte), [[rendements-arithmetiques-geometriques]] (le volatility drag, moteur du premium), [[portefeuilles-tous-temps]] (la diversification poussée au bout), [[sequence-des-rendements]] (le risque que tout cela travaille).

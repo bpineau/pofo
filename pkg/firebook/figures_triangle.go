@@ -5,9 +5,12 @@ import (
 	"strings"
 )
 
-// The correlation triangle of the diversification article puts four equity
-// exposures first so their six strongly correlated pairs form a block.
-// The remaining rows show what adding bonds, gold and trend changes.
+// The correlation triangle of the diversification article. Its subject is the
+// article's blunt claim, "trente fonds actions ne font qu'un seul actif": a
+// half matrix over seven series, four equity funds first, then the three
+// non-equity bricks, so the saturated block of equity pairs and the pale zone
+// of everything else are read in one look, without a single number being
+// needed to make the point.
 //
 // Form: a lower triangle, no decorative diagonal (the diagonal cell carries
 // the column's index, the head of its own column), horizontal labels on both
@@ -33,7 +36,7 @@ type triSeries struct {
 //	DEVEXUS-DAILY developed markets ex-US, Ken French's daily market return
 //	TLT           Treasuries 20 years and over
 //	XAUUSD        gold spot, USD
-//	CTA           Simplify CTA, extended with a net trend index adjusted for risk and fees
+//	CTA           a diversified trend programme, real managers' net returns
 //
 // Every series is measured in USD, so no currency effect enters a correlation.
 var triRows = []triSeries{
@@ -47,19 +50,23 @@ var triRows = []triSeries{
 }
 
 // triCorr is the lower triangle of the correlation matrix of the MONTHLY
-// returns over the same dates for all seven rows and the small-value footnote.
-// December 2000 to September 2026 gives 309 monthly returns starting in January
-// 2001. Row i holds the correlations of series i with series 0 to i-1.
+// returns of those seven series, over ONE common window: the month ends every
+// series quotes (and the small-value series of the footnote), from December 2000 to September 2026, that is 309 monthly returns
+// from January 2001 to September 2026. Row i holds the correlations of series i with
+// series 0 to i-1.
 //
 // Reproduce: read each identifier with marketdata.ReadSimdataFS on
-// datasets.Simdata() (datasets.Refdata() for DEVEXUS-DAILY and USSCV-USD).
-// Take a Daily panel of all eight series, then a Monthly panel of those shared
-// closes before measuring each Pearson correlation. figures_triangle_test.go
-// uses this recipe and catches drift in the matrix and its footnote.
+// datasets.Simdata() (datasets.Refdata() for DEVEXUS-DAILY and USSCV-USD); put
+// all eight in a Daily panel, then its shared closes in a Monthly panel, and
+// take the Pearson correlation of every pair. figures_triangle_test.go
+// recomputes the whole triangle and its footnote from pkg/datasets and fails
+// if the plate and the data disagree.
 //
 // The window starts in January 2001, the same start as the rolling-correlation
-// plate of the managed-futures article. Both use a net trend index adjusted
-// for volatility and fees before Simplify CTA began trading in March 2022.
+// plate of the managed-futures article. Over it the trend leg is made of REAL
+// managers' returns throughout: the SG Trend Index (each programme net of its
+// own fees) scaled to the fund's volatility and fees, then the fund itself from
+// its March 2022 launch; the plate says so.
 //
 // Two cells are worth reading exactly, since the plate rounds to two decimals:
 // S&P 500 against the whole US market is 0,9955, and MSCI World against the
@@ -199,7 +206,7 @@ func figTriangleCorrelations() string {
 	cellY := func(i int) float64 { return triGridT + float64(i)*triCellH }
 
 	var b strings.Builder
-	b.WriteString(plateHead("diversification", "Quatre placements en actions, six corrélations d'au moins 0,85"))
+	b.WriteString(plateHead("diversification", "Quatre fonds actions ne font qu'un seul actif"))
 	b.WriteString(sTxt(24, 64, 10.2, figMuted, "start", "400",
 		"corrélation des rendements mensuels, janvier 2001 à septembre 2026, une seule fenêtre commune de 309 mois"))
 
@@ -291,9 +298,9 @@ func figTriangleCorrelations() string {
 
 	for i, s := range []string{
 		"Sept séries en dollars : MSCI World, S&amp;P 500, marché américain toutes tailles, développés hors US (Ken French),",
-		"Treasuries à 20 ans et plus, or au comptant, indice de trend net ajusté au risque et aux frais de Simplify CTA, puis ETF depuis mars 2022.",
-		"Sur les mêmes dates, les petites capitalisations value américaines de Ken French ont une corrélation de 0,79 avec le MSCI World.",
-		"Actions monde et Treasuries longs : −0,23 en 2001-2010, −0,42 en 2011-2020 et +0,58 de 2021 à septembre 2026.",
+		"Treasuries 20 ans et plus, or au comptant, trend (rendements nets de programmes réels, SG Trend Index, puis le fonds depuis mars 2022).",
+		"Prendre des actions vraiment différentes n'y change rien : le small value américain reste à 0,79 du fonds monde.",
+		"Ces corrélations sont des moyennes de période : par tranches de dix ans (la dernière depuis 2021), actions monde / obligations longues vont de −0,42 à +0,58.",
 	} {
 		b.WriteString(sTxt(24, 392+float64(i)*14, 9.5, figMuted, "start", "400", s))
 	}
