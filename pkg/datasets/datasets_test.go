@@ -93,11 +93,19 @@ func TestCatalogEURetailConsistent(t *testing.T) {
 	}
 }
 
-// Each bundled record cites a reference month. Its nonempty breakdowns
-// allocate the full portfolio in whole percentages.
+// Each bundled record cites a reference month, except a spot or
+// continuous-futures series (no ISIN, a live quote source), which carries
+// nothing a page could date and stays undated. Nonempty breakdowns allocate
+// the full portfolio in whole percentages.
 func TestCatalogBreakdownsDated(t *testing.T) {
 	thisMonth := time.Now().UTC().Format("2006-01")
 	for _, a := range Catalog() {
+		if a.ISIN == "" && a.Source != "index" && a.Source != "airfund" {
+			if a.AsOf != "" {
+				t.Errorf("%s: a spot or continuous-futures series stays undated, got as_of %s", a.ID, a.AsOf)
+			}
+			continue
+		}
 		m, err := time.Parse("2006-01", a.AsOf)
 		if err != nil || m.Format("2006-01") != a.AsOf {
 			t.Errorf("%s: as_of %q is not a YYYY-MM month", a.ID, a.AsOf)

@@ -8,8 +8,8 @@ descriptive fields from the same file. To add or change a bundled asset, edit
 this file only.
 
 The descriptive data was collected from issuer factsheets/KIIDs, justETF,
-Morningstar and index providers. Every bundled record cites a reference month
-in `as_of` and lists its sources.
+Morningstar and index providers. Every bundled record lists its sources and, but for a spot or
+continuous-futures series, cites a reference month in `as_of`.
 Country and sector weights are rounded to whole percentages. The notes explain
 estimates and identify inputs from different months.
 
@@ -51,7 +51,7 @@ Descriptive fields (consumed by `pkg/suggest`):
 | `notes` | one line on the asset's portfolio role / the market regime it serves |
 | `confidence` | `high`, `medium`, `low`: confidence in the breakdowns |
 | `sources` | reference URLs: the pages the current values were actually read from |
-| `as_of` | required reference month (`YYYY-MM`) for every bundled record. For holdings, use the earliest month among the current geography, sectors, currency allocation and measured duration. When there are no applicable breakdowns, use the dated document verifying the fund or share class (fees, inception, distribution and any measured duration). For a live product page with no publication date, use the month it was read. For the gold and WTI price series use the last observed quote checked at refresh. Put field-specific dates and estimation methods in `notes`. Nonempty geography and sector allocations each sum to exactly 100. |
+| `as_of` | reference month (`YYYY-MM`), required on every bundled record except a spot or continuous-futures series (`XAUUSD`, `CL=F`), which carries nothing a page could date and stays undated for good. For holdings, use the earliest month among the current geography, sectors, currency allocation and measured duration. When there are no applicable breakdowns, use the dated document verifying the fund or share class (fees, inception, distribution and any measured duration). For a live product page with no publication date, use the month it was read. Put field-specific dates and estimation methods in `notes`. Nonempty geography and sector allocations each sum to exactly 100. |
 
 ## Controlled vocabularies
 

@@ -97,8 +97,7 @@
       "https://www.cftc.gov/PressRoom/PressReleases/8315-20",
       "https://finance.yahoo.com/quote/CL%3DF/history/"
     ],
-    "since": null,
-    "as_of": "2026-12"
+    "since": null
   },
   {
     "id": "CTA",
@@ -8212,8 +8211,7 @@
       "https://www.gold.org/goldhub/data/gold-prices",
       "https://finance.yahoo.com/quote/GC%3DF/history/"
     ],
-    "since": null,
-    "as_of": "2026-12"
+    "since": null
   },
   {
     "id": "XS3022291473",
