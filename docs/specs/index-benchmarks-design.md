@@ -69,6 +69,8 @@ sleeve could be tested through the 1987 crash, 1990 or the 1994 bond rout.
 refdata, 1986-12, already net of each constituent manager's fees) with the
 daily texture of the net pure-trend composite (`TREND-PURE-NET-USD`, 2000-01),
 exactly as `MSCIWORLD` is monthly before its daily shape donor opens in 1972.
+Both BTOP50 reconstructions stop at the last settled month with daily coverage.
+A newer monthly observation remains available in `TREND-NET-USD`.
 `BTOP50E` is the same index hedged into EUR by the standard identity (local
 total return less USD cash plus euro cash, the euro leg on the deep chain that
 reaches the German money market), because every trend line a European

@@ -166,6 +166,10 @@ func TestWarmupIDsAllPinned(t *testing.T) {
 			if res.Xid == "" {
 				t.Errorf("%s: missing FT xid", id)
 			}
+		case "imgp":
+			if !IsISIN(id) || res.Currency == "" {
+				t.Errorf("%s: iMGP requires the share class ISIN and currency", id)
+			}
 		case "airfund":
 			// An FCPE NAV feed: share code, widget id, and the embedded
 			// snapshot the live source falls back on offline.

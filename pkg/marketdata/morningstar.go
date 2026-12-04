@@ -38,11 +38,16 @@ const morningstarIDSuffix = "]2]1]"
 // The NAVs are a PRICE return: what a distributing share class pays out is
 // missing from them, exactly as it is from the FT NAVs (see the package
 // documentation). The currency the API does not disclose either, so Currency
-// stays as recorded in the resolution, which morningstarSearch does fill.
+// is requested explicitly from the resolution. The chart's default display currency
+// can differ from the listing currency.
 func (c *Client) fetchMorningstar(ctx context.Context, id string, res resolution, from time.Time) (*Series, error) {
 	u := fmt.Sprintf("%s/api/rest.svc/timeseries_price/%s?id=%s&idtype=Morningstar&frequency=daily&startDate=%s&outputType=COMPACTJSON",
 		c.MorningstarBase, morningstarToken,
 		url.QueryEscape(res.Symbol+morningstarIDSuffix), from.Format("2006-01-02"))
+	currency, _, _ := majorUnit(res.Currency)
+	if currency != "" {
+		u += "&currencyId=" + url.QueryEscape(currency)
+	}
 	body, err := c.get(ctx, u)
 	if err != nil {
 		return nil, err
@@ -59,7 +64,7 @@ func (c *Client) fetchMorningstar(ctx context.Context, id string, res resolution
 	if name == "" {
 		name = id
 	}
-	s := &Series{Symbol: id, Name: name, Currency: res.Currency, Source: "morningstar"}
+	s := &Series{Symbol: id, Name: name, Currency: currency, Source: "morningstar"}
 	for _, row := range rows {
 		if len(row) < 2 || row[1] <= 0 {
 			continue
@@ -73,7 +78,6 @@ func (c *Client) fetchMorningstar(ctx context.Context, id string, res resolution
 		}
 		s.Points = append(s.Points, Point{Date: day, Close: row[1]})
 	}
-	normalizeUnits(s)
 	return s, nil
 }
 

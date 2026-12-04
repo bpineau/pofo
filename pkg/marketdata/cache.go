@@ -23,7 +23,9 @@ import (
 //	   (crossSessionDay). An older cross file has no fingerprint (its winter
 //	   is simply a day late), so every cross below 2 is distrusted; they are
 //	   a handful of files.
-const cacheFormat = 2
+//	3: Morningstar charts request the currency they report. Older files from
+//	   this provider could silently contain values in a different currency.
+const cacheFormat = 3
 
 // cacheFile is the JSON document stored in the cache directory, one per
 // series view (a raw view lives under its own "SYMBOL~raw" identity).
@@ -123,6 +125,11 @@ func (c *Client) loadCacheEntryMode(symbol string, from time.Time, offline bool)
 	}
 	var cf cacheFile
 	if err := json.Unmarshal(data, &cf); err != nil || len(cf.Dates) == 0 || len(cf.Dates) != len(cf.Closes) {
+		return nil, cacheFile{}, false
+	}
+	// An old Morningstar file has no evidence of the currency of its numbers.
+	// Even a stale or offline fallback must not book them in the labelled currency.
+	if cf.Source == "morningstar" && cf.Version < 3 {
 		return nil, cacheFile{}, false
 	}
 	reqFrom, err := time.ParseInLocation("2006-01-02", cf.RequestedFrom, time.UTC)

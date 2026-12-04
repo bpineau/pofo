@@ -39,6 +39,7 @@ type Client struct {
 	JustETFBase     string // justETF profiles (TERs)
 	BoursoramaBase  string // Boursorama search (Morningstar id fallback)
 	MorningstarBase string // Morningstar screener and NAV histories
+	IMGPBase        string // iM Global Partner official share-class NAVs
 	EurostatBase    string // Eurostat API (^HICP-<geo>)
 	FredBase        string // FRED CSV download (^CPI-US, dollar rates)
 	DBnomicsBase    string // DBnomics API (ECB policy and money-market rates)
@@ -108,6 +109,7 @@ func NewClient(cacheDir string) *Client {
 		JustETFBase:     "https://www.justetf.com",
 		BoursoramaBase:  "https://www.boursorama.com",
 		MorningstarBase: "https://lt.morningstar.com",
+		IMGPBase:        "https://www.imgp.com",
 		EurostatBase:    "https://ec.europa.eu",
 		FredBase:        "https://fred.stlouisfed.org",
 		DBnomicsBase:    "https://api.db.nomics.world",
@@ -791,6 +793,8 @@ func (c *Client) historyForResolution(ctx context.Context, isin string, res reso
 		s, err = c.cachedHistory(ctx, "stooq", isin, from, raw, func() (*Series, error) {
 			return c.fetchStooq(ctx, res.Symbol, from)
 		})
+	case "imgp":
+		s, err = c.cachedHistory(ctx, "imgp", isin, from, raw, func() (*Series, error) { return c.fetchIMGP(ctx, isin, res, from) })
 	case "airfund":
 		// A NAV is its own raw price, as for the fund sources above.
 		s, err = c.cachedHistory(ctx, "airfund", isin, from, raw, func() (*Series, error) {
@@ -875,6 +879,7 @@ func (c *Client) historyView(ctx context.Context, symbol string, from time.Time,
 	if err != nil {
 		return nil, err
 	}
+	repairNasdaqETFUnits(s) // also repair files downloaded before the split adjustment
 	extendFXBack(symbol, s) // splice the bundled long history behind EUR/GBP/JPY/CHF crosses
 	c.memoize(key, s)
 	return s, nil

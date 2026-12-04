@@ -142,8 +142,8 @@
 // serves a null bar now and then, which would otherwise forward-fill the
 // day before's rate onto every asset of that currency), CBOE
 // (fallback for ^VIX, full official history since 1990), Financial
-// Times and Morningstar (NAVs of European funds), and the airfund.io delivery
-// API (the official daily NAV behind a French employee-savings fund's page,
+// Times and Morningstar (NAVs of European funds), iM Global Partner (issuer
+// NAVs), and the airfund.io delivery API (the official daily NAV behind a French employee-savings fund's page,
 // catalog source "airfund": such a fund has no ISIN and no listing, and its
 // bundled refdata NAV snapshot answers offline). Downloads are cached on
 // disk (one file per instrument, in a format private to this package); a
