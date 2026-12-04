@@ -65,8 +65,8 @@ var knownGaps = map[string]struct {
 		"2009-02-24 to 2009-03-31 (35 days each)."},
 	"simdata/IE00B3Q8M574": {15, "2025-05-12 to 2025-05-27, one weekly NAV of the fund itself not " +
 		"published. Measured 2026-09-27."},
-	"simdata/LI0049587301": {28, "the fund's own weekly-to-fortnightly NAV skips a date around Easter " +
-		"and year-end (seven steps, 2019 to 2025). Measured 2026-09-27."},
+	"simdata/LI0049587301": {25, "the longest gap in the fund's published EUR NAVs is 2019-03-29 " +
+		"to 2019-04-23, spanning Easter. Measured 2026-12-04."},
 	"simdata/LI0115208543": {16, "the fund's own weekly NAV skips the Christmas week (2016, 2022, " +
 		"2023). Measured 2026-09-27."},
 	"simdata/LU1832174962": {32, "the donor's own NAV (LU0131510165): monthly steps among " +
