@@ -8,6 +8,7 @@ import (
 
 	"github.com/bpineau/pofo/pkg/datasets"
 	"github.com/bpineau/pofo/pkg/marketdata"
+	"github.com/bpineau/pofo/pkg/metrics"
 )
 
 // trendCorrWindow is the rolling window the plate uses: 252 common trading days,
@@ -30,69 +31,35 @@ func trendCorrRecord(t *testing.T) (months []int, corr []float64) {
 		}
 		return s
 	}
-	equity := map[time.Time]float64{}
-	for _, p := range read("SP500").Points {
-		equity[p.Date] = p.Close
+	p, err := marketdata.NewPanel(marketdata.Daily, read("CTA"), read("SP500"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	var dates []time.Time
-	var trendLvl, eqLvl []float64
-	for _, p := range read("CTA").Points {
-		c, ok := equity[p.Date]
-		if !ok || c <= 0 || p.Close <= 0 {
-			continue
+	for i := trendCorrWindow - 1; i < p.Len()-1; i++ {
+		end := p.Ends[i]
+		if p.Ends[i+1].Month() == end.Month() {
+			continue // wait for the next month to confirm the final common close
 		}
-		dates = append(dates, p.Date)
-		trendLvl = append(trendLvl, p.Close)
-		eqLvl = append(eqLvl, c)
-	}
-	if len(dates) < trendCorrWindow {
-		t.Fatalf("only %d days quoted by both CTA and SP500", len(dates))
-	}
-	rt := make([]float64, len(dates))
-	re := make([]float64, len(dates))
-	for i := 1; i < len(dates); i++ {
-		rt[i] = trendLvl[i]/trendLvl[i-1] - 1
-		re[i] = eqLvl[i]/eqLvl[i-1] - 1
-	}
-	for i := trendCorrWindow; i < len(dates)-1; i++ {
-		if dates[i+1].Month() == dates[i].Month() {
-			continue // not a month end
-		}
-		k := dates[i].Year()*12 + int(dates[i].Month()) - 1
+		k := end.Year()*12 + int(end.Month()) - 1
 		if k < trendCorrStart {
 			continue
 		}
 		months = append(months, k)
-		corr = append(corr, pearson(rt[i-trendCorrWindow+1:i+1], re[i-trendCorrWindow+1:i+1]))
+		from := i - trendCorrWindow + 1
+		corr = append(corr, metrics.Corr(p.R[0][from:i+1], p.R[1][from:i+1]))
 	}
 	return months, corr
 }
 
-// pearson is the correlation of two equally long return samples.
-func pearson(a, b []float64) float64 {
-	n := float64(len(a))
-	var ma, mb float64
-	for i := range a {
-		ma += a[i]
-		mb += b[i]
-	}
-	ma, mb = ma/n, mb/n
-	var sab, sa, sb float64
-	for i := range a {
-		da, db := a[i]-ma, b[i]-mb
-		sab += da * db
-		sa += da * da
-		sb += db * db
-	}
-	return sab / math.Sqrt(sa*sb)
-}
-
-// The plate's 310 monthly readings are frozen literals; recompute every one of
+// The plate's monthly readings are frozen literals; recompute every one of
 // them from pkg/datasets and fail on any drift.
 func TestTrendCorrMatchesTheRecord(t *testing.T) {
 	months, corr := trendCorrRecord(t)
 	if got, want := len(corr), len(trendCorrPoints); got != want {
 		t.Fatalf("the record closes %d twelve-month windows, the plate freezes %d", got, want)
+	}
+	if last := months[len(months)-1]; last != 2026*12+int(time.November)-1 || !strings.Contains(figTrendCorrelation(), "à novembre 2026") {
+		t.Errorf("the last recorded window (month key %d) must match the November 2026 caption", last)
 	}
 	if months[0] != trendCorrStart {
 		t.Fatalf("the first plotted window closes at month key %d, the plate assumes %d (January 2001)", months[0], trendCorrStart)
@@ -103,7 +70,7 @@ func TestTrendCorrMatchesTheRecord(t *testing.T) {
 		}
 	}
 	for i, want := range trendCorrPoints {
-		if math.Abs(corr[i]-want) > 0.005 {
+		if math.Round(corr[i]*100)/100 != want {
 			t.Errorf("window %d (month key %d): the record reads %.4f, the plate freezes %.2f", i, months[i], corr[i], want)
 		}
 	}
@@ -151,37 +118,30 @@ func TestTrendCorrExtremesAreTheRealOnes(t *testing.T) {
 }
 
 // The plate's two headline numbers, the period mean and the share of months
-// outside the flat band, must be what the record says once rounded the way the
-// plate prints them.
+// outside the flat band, must match the unrounded record.
 func TestTrendCorrHeadlineNumbers(t *testing.T) {
 	_, corr := trendCorrRecord(t)
-	var sum, outside float64
+	outside := 0
 	for _, v := range corr {
-		sum += v
 		if math.Abs(v) > trendCorrBand {
 			outside++
 		}
 	}
-	mean := sum / float64(len(corr))
+	mean := metrics.Mean(corr)
 	if got, want := math.Round(mean*100), math.Round(trendCorrMean()*100); got != want {
 		t.Errorf("the record's mean rounds to %+.2f, the plate prints %+.2f", got/100, want/100)
 	}
-	// The plate freezes hundredths, so a month sitting on the band edge can
-	// fall either side of it: one point of slack on the share, no more.
-	share := outside / float64(len(corr)) * 100
-	if got, want := math.Round(share), math.Round(trendCorrOutside()); math.Abs(got-want) > 1 {
-		t.Errorf("the record leaves %.0f %% of the months outside ±%.1f, the plate prints %.0f %%", got, trendCorrBand, want)
+	// Use the full-precision readings to determine which side of the band each
+	// month is on, including those that round to its boundary on the curve.
+	if outside != trendCorrOutsideMonths {
+		t.Errorf("the record has %d months outside ±%.1f, the plate prints %d", outside, trendCorrBand, trendCorrOutsideMonths)
 	}
-	// The article's own two examples must hold in the record it is drawn from:
-	// short equities at the end of 2008, long equities at the end of 2021. The
-	// bar sits at a third rather than a half: the trend leg is real fund NAVs
-	// throughout, and a real programme is never as cleanly positioned as a
-	// reconstruction that holds one signal.
-	if v := trendCorrPoints[(2008-2001)*12+11]; v > -0.3 {
-		t.Errorf("end of 2008 reads %+.2f: the article claims a clearly negative correlation", v)
+	// Both dated examples in the article should match the plotted readings.
+	if v := trendCorrPoints[(2008-2001)*12+11]; v != -0.42 {
+		t.Errorf("end of 2008 reads %+.2f: the article claims −0.42", v)
 	}
-	if v := trendCorrPoints[(2021-2001)*12+11]; v < 0.5 {
-		t.Errorf("end of 2021 reads %+.2f: the article claims a clearly positive correlation", v)
+	if v := trendCorrPoints[(2021-2001)*12+11]; v != 0.50 {
+		t.Errorf("end of 2021 reads %+.2f: the article claims +0.50", v)
 	}
 }
 
@@ -197,7 +157,7 @@ func TestTrendCorrPlateRespectsTheHouseRules(t *testing.T) {
 			t.Errorf("the plate uses %q, banned in the book's figures", banned)
 		}
 	}
-	for _, want := range []string{"MANAGED FUTURES", "moyenne", "acheteur d'actions", "vendeur d'actions", "valeurs liquidatives réelles"} {
+	for _, want := range []string{"MANAGED FUTURES", "moyenne", "corrélation positive", "corrélation négative", "Simplify CTA"} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate no longer carries %q", want)
 		}

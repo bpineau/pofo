@@ -1,13 +1,12 @@
 package firebook
 
 import (
-	"bufio"
 	"math"
 	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/bpineau/pofo/pkg/datasets"
+	"github.com/bpineau/pofo/pkg/fire"
 )
 
 // TestBriquesEsperanceArithmetic redoes, for every row of the plate, the
@@ -116,24 +115,12 @@ func briqueParseTotal(t *testing.T, row, s string) (lo, hi float64) {
 }
 
 // TestEscalierMorningstarCAPE rebuilds the plate's conditioning band from the
-// bundled Shiller series: each edition of "The State of Retirement Income" is
-// arrested on 30 September, so the band carries the CAPE of that September.
+// bundled Shiller series, using the September observation of each vintage.
 func TestEscalierMorningstarCAPE(t *testing.T) {
 	frozenAgainstData(t)
 	cape := map[string]float64{}
-	sc := bufio.NewScanner(strings.NewReader(string(datasets.CAPE())))
-	for sc.Scan() {
-		l := strings.TrimSpace(sc.Text())
-		if l == "" || strings.HasPrefix(l, "#") || strings.HasPrefix(l, "date") {
-			continue
-		}
-		f := strings.Split(l, ",")
-		if len(f) < 2 {
-			continue
-		}
-		if v, err := strconv.ParseFloat(f[1], 64); err == nil && v > 0 {
-			cape[f[0]] = v
-		}
+	for _, p := range fire.CAPEHistory() {
+		cape[p.Date] = p.Value
 	}
 	if len(cape) < 1500 {
 		t.Fatalf("bundled CAPE holds only %d months", len(cape))
@@ -169,7 +156,7 @@ func TestEscalierMorningstarSteps(t *testing.T) {
 		}
 	}
 	svg := figEscalierMorningstar()
-	for _, s := range []string{"3,3 %", "3,8 %", "4,0 %", "3,7 %", "3,9 %", "37,6", "28,2", "38,6", "2021", "2025"} {
+	for _, s := range []string{"3,3 %", "3,8 %", "4,0 %", "3,7 %", "3,9 %", "37,6", "28,2", "29,8", "35,7", "38,6", "2021", "2025"} {
 		if !strings.Contains(svg, s) {
 			t.Errorf("plate does not print %q", s)
 		}
