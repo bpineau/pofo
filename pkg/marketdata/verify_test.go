@@ -24,7 +24,7 @@ func TestVerify(t *testing.T) {
 	s.Points[10].Close = 200                                      // +90 % vs day 9, then -45 %
 	s.Points[20].Close = 0                                        // error
 	s.Points = append(s.Points, Point{Date: day(60), Close: 130}) // 31-day gap
-	issues := Verify(s, day(80))                                  // 20 days after the last quote
+	issues := Verify(s, day(80).Add(18*time.Hour))                // 20 calendar days after the last quote
 	var moves, gaps, zeros, stale int
 	for _, is := range issues {
 		switch {
@@ -39,6 +39,9 @@ func TestVerify(t *testing.T) {
 			}
 		case strings.Contains(is.Message, "days old"):
 			stale++
+			if is.Message != "last quote is 20 days old" {
+				t.Errorf("quote age depends on time of day: %s", is.Message)
+			}
 		}
 	}
 	if moves < 2 || gaps != 1 || zeros != 1 || stale != 1 {
@@ -47,6 +50,22 @@ func TestVerify(t *testing.T) {
 
 	if issues := Verify(&Series{Symbol: "E"}, now); len(issues) != 1 || issues[0].Severity != "error" {
 		t.Fatalf("empty series: %v", issues)
+	}
+}
+
+func TestVerifyGapDisplaysFractionalLimit(t *testing.T) {
+	d := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+	s := &Series{Symbol: "X"}
+	for i := range 24 {
+		d = d.AddDate(0, 0, 21)
+		if i == 12 {
+			d = d.AddDate(0, 0, 11)
+		}
+		s.Points = append(s.Points, Point{Date: d, Close: 100 + float64(i)})
+	}
+	issues := Verify(s, d)
+	if len(issues) != 1 || !strings.Contains(issues[0].Message, "beyond the 31.5") {
+		t.Fatalf("32-day gap at a 31.5-day limit: %v", issues)
 	}
 }
 

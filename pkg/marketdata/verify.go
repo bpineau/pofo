@@ -29,7 +29,7 @@ func (i Issue) String() string {
 // prices, suspiciously large daily moves (missed split or bad point),
 // calendar gaps (FindGaps), one-session round trips no instrument makes
 // (FindSpikes), long flat stretches (stale feed) and a stale last quote.
-// now anchors the staleness check (pass time.Now() outside tests). A series
+// The calendar date of now anchors the staleness check (pass time.Now() outside tests). A series
 // that declares where it stops by design (Series.Ends) is never stale; it is
 // reported when its last quote is not the declared date instead.
 //
@@ -129,7 +129,7 @@ func verify(s *Series, now time.Time, moveLimit float64) []Issue {
 		}
 	}
 	for _, g := range FindGaps(s) {
-		warn(g.To, "no quotes for %.0f days (since %s), beyond the %.0f its pace allows",
+		warn(g.To, "no quotes for %.0f days (since %s), beyond the %g its pace allows",
 			g.Days, g.From.Format("2006-01-02"), g.Limit)
 	}
 	for _, sp := range FindSpikes(s) {
@@ -141,7 +141,7 @@ func verify(s *Series, now time.Time, moveLimit float64) []Issue {
 	last := s.Last().Date
 	if s.Ends.IsZero() {
 		staleLimit := math.Max(maxStaleDays, 3*cadence[len(cadence)-1])
-		if age := now.Sub(last).Hours() / 24; age > staleLimit {
+		if age := dayUTC(now).Sub(dayUTC(last)).Hours() / 24; age > staleLimit {
 			warn(last, "last quote is %.0f days old", age)
 		}
 	} else if !last.Equal(s.Ends) {
