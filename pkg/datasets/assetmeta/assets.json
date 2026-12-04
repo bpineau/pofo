@@ -236,7 +236,7 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/251931/ishares-stoxx-europe-600-ucits-etf-de-fund"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2004-02-13"
   },
   {
@@ -262,9 +262,9 @@
       "Communication Services": 6,
       "Consumer Discretionary": 6,
       "Consumer Staples": 1,
-      "Financials": 23,
+      "Financials": 22,
       "Health Care": 7,
-      "Industrials": 32,
+      "Industrials": 33,
       "Information Technology": 14,
       "Materials": 5,
       "Real Estate": 1,
@@ -277,7 +277,7 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/251464/ishares-dax-ucits-etf-de-fund"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2000-12-27"
   },
   {
@@ -323,26 +323,26 @@
     "benchmark_index": "MSCI EM Asia Custom Capped Index",
     "strategy": "physical-replication",
     "geography": {
-      "China": 30,
-      "India": 19,
+      "China": 28,
+      "India": 18,
       "Malaysia": 1,
       "Other emerging": 1,
-      "South Korea": 17,
-      "Taiwan": 31,
+      "South Korea": 19,
+      "Taiwan": 32,
       "Thailand": 1
     },
     "sectors": {
       "Communication Services": 6,
-      "Consumer Discretionary": 10,
+      "Consumer Discretionary": 9,
       "Consumer Staples": 3,
       "Energy": 3,
-      "Financials": 19,
+      "Financials": 18,
       "Health Care": 4,
       "Industrials": 8,
-      "Information Technology": 40,
+      "Information Technology": 43,
       "Materials": 4,
       "Real Estate": 1,
-      "Utilities": 2
+      "Utilities": 1
     },
     "distribution": "distributing",
     "leverage": 1,
@@ -352,7 +352,7 @@
       "https://www.ishares.com/us/products/239629/ishares-msci-emerging-markets-asia-etf",
       "https://www.ishares.com/ch/professionals/en/products/239629/ishares-msci-emerging-markets-asia-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2012-02-08"
   },
   {
@@ -419,36 +419,38 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "distributing",
     "leverage": 1,
-    "notes": "Oldest Amundi MSCI World swap ETF (2006, WLD); France-domiciled; unfunded swap; annual distribution",
+    "notes": "Oldest Amundi MSCI World swap ETF (2006, WLD); France-domiciled; unfunded swap; annual distribution. Country and sector weights use iShares MSCI World ETF holdings as a proxy for the index.",
     "confidence": "high",
     "sources": [
       "https://www.amundietf.co.uk/en/professional/products/equity/amundi-msci-world-swap-ii-ucits-etf-dist/fr0010315770",
       "https://www.justetf.com/en/etf-profile.html?isin=FR0010315770",
       "https://www.ishares.com/us/products/239696/ishares-msci-world-etf",
-      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
+      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
+      "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2005-12-30"
   },
   {
@@ -521,14 +523,14 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "notes": "EUR cash-equivalent; popular French liquidity sleeve / dry powder. Share class created, and first NAV, 2007-09-13 (Amundi monthly factsheet, 2026-08-31); Yahoo's line starts 2009-06. The factsheet prints no duration, so the 0.05 (an overnight rate's is a day) is not a read figure",
+    "notes": "EUR cash-equivalent. Amundi dates the share class and its first NAV to 2007-09-13. Yahoo's line starts in 2009-06. The October 2026 factsheet reports the overnight benchmark and omits effective duration.",
     "confidence": "high",
     "sources": [
       "https://www.amundietf.fr/pdfDocuments/monthly-factsheet/FR0010510800/FRA/FRA/INSTITUTIONNEL/ETF",
       "https://www.justetf.com/en/etf-profile.html?isin=FR0010510800"
     ],
     "since": "2007-09-13",
-    "duration": 0.05
+    "as_of": "2026-10"
   },
   {
     "id": "FR0010755611",
@@ -635,10 +637,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -654,7 +656,7 @@
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2013-11-12"
   },
   {
@@ -723,10 +725,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -742,7 +744,7 @@
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2014-06-25"
   },
   {
@@ -948,35 +950,37 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "accumulating",
     "leverage": 1,
-    "notes": "PEA-eligible synthetic ETF (Amundi PEA Monde, DCAM); France domicile; launched March 2025",
+    "notes": "PEA-eligible synthetic ETF (Amundi PEA Monde, DCAM); France domicile; launched March 2025. Country and sector weights use iShares MSCI World ETF holdings as a proxy for the index.",
     "confidence": "high",
     "sources": [
       "https://www.justetf.com/en/etf-profile.html?isin=FR001400U5Q4",
       "https://www.ishares.com/us/products/239696/ishares-msci-world-etf",
-      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
+      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
+      "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2025-03-04"
   },
   {
@@ -1260,21 +1264,21 @@
       "US": 71
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "accumulating",
     "leverage": 1.5,
-    "notes": "Efficient 90/60 portfolio in a single fund; replicates a leveraged 60/40 blend; diversifies in rate-rally and equity-bull regimes. The bond leg is a FOUR-currency govt-futures basket, not a US ladder: ~80% US (2y/10y/30y equal notional) / 11% German (Bund/Buxl/Schatz) / 6% Japanese (mini 10y JGB) / 3% British (Long Gilt), per the audited Schedule of Investments of 31/12/2025, blended effective duration ~7y; collateral is US T-bills with FX forwards rolling the non-USD balances away. The equity leg uses MSCI World sectors and market currencies from IWDA's holdings. FX weights include 90% equity notional and 10% USD collateral. Geography scales the equity regions in FT's 2026-11-20 holdings table to the equity leg. Backcast design: docs/specs/ntsg-global-efficient-core-design.md.",
+    "notes": "Efficient 90/60 portfolio in a single fund; replicates a leveraged 60/40 blend; diversifies in rate-rally and equity-bull regimes. The bond leg is a FOUR-currency govt-futures basket, not a US ladder: ~80% US (2y/10y/30y equal notional) / 11% German (Bund/Buxl/Schatz) / 6% Japanese (mini 10y JGB) / 3% British (Long Gilt), per the audited Schedule of Investments of 31/12/2025, blended effective duration ~7y; collateral is US T-bills with FX forwards rolling the non-USD balances away. The equity leg uses MSCI World sectors and market currencies from IWDA's holdings. FX weights include 90% equity notional and 10% USD collateral. Geography scales the equity regions in FT's 2026-12-01 holdings table to the equity leg. Backcast design: docs/specs/ntsg-global-efficient-core-design.md. Equity benchmark holdings are dated 2026-12-03.",
     "confidence": "high",
     "sources": [
       "https://markets.ft.com/data/etfs/tearsheet/holdings?s=NTSG:LSE:USD",
@@ -1294,9 +1298,9 @@
       "AUD": 2,
       "CAD": 3,
       "CHF": 2,
+      "DKK": 1,
       "EUR": 7,
       "GBP": 3,
-      "HKD": 1,
       "JPY": 5,
       "SEK": 1,
       "USD": 76
@@ -1323,8 +1327,8 @@
       "Austria": 1,
       "Belgium": 4,
       "Finland": 3,
-      "France": 28,
-      "Germany": 26,
+      "France": 29,
+      "Germany": 25,
       "Ireland": 1,
       "Italy": 9,
       "Netherlands": 15,
@@ -1336,9 +1340,9 @@
       "Consumer Discretionary": 8,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 27,
+      "Financials": 26,
       "Health Care": 7,
-      "Industrials": 19,
+      "Industrials": 20,
       "Information Technology": 14,
       "Materials": 4,
       "Real Estate": 1,
@@ -1346,7 +1350,7 @@
     },
     "distribution": "accumulating",
     "leverage": 1.5,
-    "notes": "Eurozone sibling of NTSX/NTSG; euro-native 90/60 leveraged 60/40 in a single fund; launched 2025-09; backcast to ~1986 via bundled euro-area refdata; geography and sectors = the MSCI EMU equity leg's, read off iShares' Core MSCI EMU holdings (see as_of); duration = euro govt-futures ladder ~7y; fiat exposure ~100% EUR so no currency_exposure override needed",
+    "notes": "Eurozone sibling of NTSX/NTSG; euro-native 90/60 leveraged 60/40 in a single fund; launched 2025-09; backcast to ~1986 via bundled euro-area refdata; geography and sectors = the MSCI EMU equity leg's, read off iShares' Core MSCI EMU holdings (2026-12-03); duration = euro govt-futures ladder ~7y; fiat exposure ~100% EUR so no currency_exposure override needed",
     "confidence": "high",
     "sources": [
       "https://www.wisdomtree.eu/en-gb/etfs/efficient-core/ntsz-wisdomtree-eurozone-efficient-core-ucits-etf---eur-acc",
@@ -1381,16 +1385,15 @@
     "benchmark_index": "MSCI World Utilities Advanced Select 20 35 Capped Index",
     "strategy": "physical-replication",
     "geography": {
-      "Australia": 2,
-      "Canada": 3,
+      "Canada": 6,
       "Denmark": 3,
       "France": 1,
-      "Italy": 9,
+      "Italy": 5,
       "New Zealand": 1,
-      "Other developed": 2,
+      "Other developed": 4,
       "Other eurozone": 3,
       "Portugal": 3,
-      "Spain": 19,
+      "Spain": 20,
       "UK": 13,
       "US": 41
     },
@@ -1404,7 +1407,7 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/340744/ishares-msci-world-utilities-sector-advanced-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2025-05-09"
   },
   {
@@ -1465,10 +1468,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -1476,7 +1479,7 @@
     },
     "distribution": "accumulating",
     "leverage": 1.5,
-    "notes": "Capital-efficient 90/60 structure delivering equity+bond diversification in one position; bonds cushion equity drawdowns. Geography and sectors are the S&P 500 equity leg's, per the stacked-fund convention (see the SP500 record for their sources)",
+    "notes": "Capital-efficient 90/60 structure delivering equity+bond diversification in one position; bonds cushion equity drawdowns. Geography and sectors are the S&P 500 equity leg's, per the stacked-fund convention (see the SP500 record for their sources) Equity countries are dated 2026-10-30 and index sectors 2026-12-03.",
     "confidence": "high",
     "sources": [
       "https://www.wisdomtree.eu/en-gb/etfs/efficient-core/ntsx-wisdomtree-us-efficient-core-ucits-etf---usd-acc",
@@ -1518,24 +1521,25 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "accumulating",
     "leverage": 2,
@@ -1545,7 +1549,7 @@
       "https://www.wintonucits.com/portable-alpha",
       "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2025-03-27",
     "exposures": {
       "equity": 1.0,
@@ -1553,12 +1557,11 @@
     },
     "currency_exposure": {
       "AUD": 2,
-      "CAD": 3,
+      "CAD": 4,
       "CHF": 2,
       "Dynamic": 100,
       "EUR": 8,
       "GBP": 4,
-      "HKD": 1,
       "JPY": 6,
       "SEK": 1,
       "USD": 73
@@ -1606,12 +1609,12 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "notes": "EUR near-cash liquidity sleeve earning IG credit spreads with negligible duration; EUR-denominated near-cash: currency_exposure = 100% EUR (every holding is euro-denominated, geography is issuer domicile, not FX). Geography by issuer country from the holdings file (2026-11-24, market-value weighted, countries under 1% folded into regional buckets); effective duration from the issuer's product page",
+    "notes": "EUR near-cash liquidity sleeve earning IG credit spreads with negligible duration; EUR-denominated near-cash: currency_exposure = 100% EUR (every holding is euro-denominated, geography is issuer domicile, not FX). Geography by issuer country from the holdings file (2026-12-03, market-value weighted, countries under 1% folded into regional buckets); effective duration from the issuer's product page",
     "confidence": "high",
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/327355/ishares-ultrashort-bond-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2022-04-27",
     "duration": 0.37,
     "currency_exposure": {
@@ -1647,11 +1650,11 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE000WIQIPT2",
       "https://www.ishares.com/ch/professionals/en/products/326936/ishares-tips-0-5-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2022-04-06",
     "currency_hedged": true,
     "hedged_to": "EUR",
-    "duration": 2.33
+    "duration": 2.31
   },
   {
     "id": "IE000XZSV718",
@@ -1677,10 +1680,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -1696,7 +1699,7 @@
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2023-10-31"
   },
   {
@@ -1716,17 +1719,17 @@
     "strategy": "physical-replication",
     "geography": {
       "Ireland": 1,
-      "Other": 1,
-      "US": 98
+      "Other": 2,
+      "US": 97
     },
     "sectors": {
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -1742,7 +1745,7 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
       "https://www.ishares.com/ch/professionals/en/products/251900/ishares-sp-500-ucits-etf-inc-fund"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2003-05-19"
   },
   {
@@ -1817,14 +1820,14 @@
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1.0,
-    "notes": "Flagship UCITS USD IG corporate ETF; credit-spread exposure at investment-grade quality; currency_exposure = 100% USD (USD-denominated bonds incl. foreign issuers). Geography by issuer country from the holdings file (2026-11-24, market-value weighted, cash left out, countries under 1% folded into regional buckets)",
+    "notes": "Flagship UCITS USD IG corporate ETF; credit-spread exposure at investment-grade quality; currency_exposure = 100% USD (USD-denominated bonds incl. foreign issuers). Geography by issuer country from the holdings file (2026-12-03, market-value weighted, cash left out, countries under 1% folded into regional buckets)",
     "confidence": "high",
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/251832/ishares-corporate-bond-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2003-05-16",
-    "duration": 7.57,
+    "duration": 7.56,
     "currency_exposure": {
       "USD": 100
     }
@@ -1848,23 +1851,23 @@
     "benchmark_index": "Bloomberg Euro Government Inflation-Linked Bond Index",
     "strategy": "physical-replication",
     "geography": {
-      "France": 41,
-      "Italy": 34,
-      "Spain": 16,
-      "Germany": 9
+      "France": 42,
+      "Germany": 9,
+      "Italy": 36,
+      "Spain": 13
     },
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "notes": "EUR inflation hedge; pairs with nominal euro govts; European stagflation protection; FT xid is the Amsterdam EUR listing (IBCI:AEX:EUR), daily history from the 2005 inception (Yahoo only starts 2009). All-maturity, so effective duration 7.14 years for a 7.55-year average maturity and a 1.35% real yield (iShares factsheet, 30/06/2026; 6.96 on the product page at 2026-11-24): holding it rather than the 1-10 segment (CHSN) is a real-rate bet, not a longer inflation hedge. Geography by issuer from the holdings file (market-value weighted): four issuers only.",
+    "notes": "EUR inflation hedge; pairs with nominal euro govts; European stagflation protection; FT xid is the Amsterdam EUR listing (IBCI:AEX:EUR), daily history from the 2005 inception (Yahoo only starts 2009). All-maturity, so effective duration 7.14 years for a 7.55-year average maturity and a 1.35% real yield (iShares factsheet, 30/06/2026; 7.24 on the product page at 2026-12-02): holding it rather than the 1-10 segment (CHSN) is a real-rate bet, not a longer inflation hedge. Geography by issuer from the holdings file (market-value weighted): four issuers only.",
     "confidence": "high",
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/251739/ishares-euro-inflation-linked-government-bond-ucits-etf",
       "https://www.ishares.com/uk/individual/en/literature/fact-sheet/ibci-ishares-inflation-linked-govt-bond-ucits-etf-fund-fact-sheet-en-gb.pdf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2005-11-18",
-    "duration": 6.96
+    "duration": 7.24
   },
   {
     "id": "IE00B0M63284",
@@ -1891,8 +1894,8 @@
       "Netherlands": 2,
       "Other eurozone": 1,
       "Spain": 6,
-      "Sweden": 12,
-      "Switzerland": 22
+      "Sweden": 13,
+      "Switzerland": 21
     },
     "sectors": {
       "Real Estate": 100
@@ -1904,7 +1907,7 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/251808/ishares-european-property-yield-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2005-11-04"
   },
   {
@@ -1932,10 +1935,10 @@
       "Germany": 1,
       "Hong Kong": 4,
       "Japan": 7,
-      "Other Europe": 1,
       "Other developed": 1,
       "Other eurozone": 1,
       "Singapore": 3,
+      "Sweden": 1,
       "Switzerland": 2,
       "UK": 4,
       "US": 67
@@ -1951,7 +1954,7 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B1FZS350",
       "https://www.ishares.com/ch/professionals/en/products/251801/ishares-developed-markets-property-yield-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2006-10-20"
   },
   {
@@ -1973,24 +1976,23 @@
     "strategy": "physical-replication",
     "geography": {
       "Australia": 1,
-      "Brazil": 1,
+      "Brazil": 2,
       "Canada": 13,
       "China": 1,
-      "Hong Kong": 2,
+      "Hong Kong": 1,
       "India": 2,
       "Italy": 1,
       "Japan": 4,
-      "Other developed": 1,
       "Other emerging": 3,
       "Other eurozone": 1,
       "Spain": 2,
       "UK": 4,
-      "US": 64
+      "US": 65
     },
     "sectors": {
       "Communication Services": 2,
-      "Energy": 16,
-      "Industrials": 23,
+      "Energy": 17,
+      "Industrials": 22,
       "Real Estate": 4,
       "Utilities": 55
     },
@@ -2001,7 +2003,7 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/251809/ishares-global-infrastructure-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2006-10-20"
   },
   {
@@ -2022,23 +2024,23 @@
     "benchmark_index": "Bloomberg Euro Government Bond 30 Year Term Index",
     "strategy": "physical-replication",
     "geography": {
-      "France": 23,
-      "Germany": 30,
+      "France": 24,
+      "Germany": 29,
       "Italy": 21,
-      "Netherlands": 11,
-      "Spain": 15
+      "Netherlands": 10,
+      "Spain": 16
     },
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1.0,
-    "notes": "Long-duration EUR sovereign; convexity in deflation; barbell partner to broad EUR govt. A 'Term' index holds only the five largest euro issuers, which is the whole geography (holdings file 2026-11-24, market-value weighted)",
+    "notes": "Long-duration EUR sovereign; convexity in deflation; barbell partner to broad EUR govt. A 'Term' index holds only the five largest euro issuers, which is the whole geography (holdings file 2026-12-03, market-value weighted)",
     "confidence": "high",
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/251735/ishares-euro-government-bond-1530yr-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2006-12-08",
-    "duration": 15.84
+    "duration": 15.81
   },
   {
     "id": "IE00B1FZSC47",
@@ -2069,9 +2071,9 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B1FZSC47",
       "https://www.ishares.com/ch/professionals/en/products/251714/ishares-tips-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2006-12-08",
-    "duration": 6.44
+    "duration": 6.4
   },
   {
     "id": "IE00B1XNHC34",
@@ -2090,24 +2092,26 @@
     "strategy": "physical-replication",
     "geography": {
       "Brazil": 9,
-      "China": 20,
+      "China": 18,
       "Denmark": 5,
       "Germany": 2,
-      "India": 6,
+      "India": 5,
       "Japan": 3,
+      "Other Europe": 1,
       "Other developed": 6,
-      "Other emerging": 2,
+      "Other emerging": 1,
       "Other eurozone": 1,
       "Portugal": 3,
-      "South Korea": 1,
-      "Spain": 9,
-      "US": 33
+      "South Korea": 2,
+      "Spain": 8,
+      "Taiwan": 1,
+      "US": 35
     },
     "sectors": {
-      "Energy": 1,
-      "Industrials": 28,
-      "Information Technology": 18,
-      "Utilities": 53
+      "Energy": 2,
+      "Industrials": 30,
+      "Information Technology": 17,
+      "Utilities": 51
     },
     "distribution": "distributing",
     "leverage": 1,
@@ -2116,7 +2120,7 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/251911/ishares-global-clean-energy-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2007-07-06"
   },
   {
@@ -2141,11 +2145,11 @@
       "Bahrain": 3,
       "Brazil": 4,
       "Chile": 3,
-      "China": 3,
+      "China": 4,
       "Colombia": 4,
       "Dominican Republic": 4,
       "Egypt": 3,
-      "Hungary": 4,
+      "Hungary": 3,
       "Indonesia": 4,
       "Malaysia": 2,
       "Mexico": 6,
@@ -2165,14 +2169,14 @@
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1.0,
-    "notes": "Benchmark EM hard-currency sovereign ETF; high carry; benefits in EM risk-on / commodity booms; USD hard-currency EM sovereigns: currency_exposure = 100% USD despite EM issuer geography. Geography by issuer country from the holdings file (2026-11-24, market-value weighted, countries under 2% folded into Other emerging, which also holds the Gulf issuers not named)",
+    "notes": "Benchmark EM hard-currency sovereign ETF; high carry; benefits in EM risk-on / commodity booms; USD hard-currency EM sovereigns: currency_exposure = 100% USD despite EM issuer geography. Geography by issuer country from the holdings file (2026-12-03, market-value weighted, countries under 2% folded into Other emerging, which also holds the Gulf issuers not named)",
     "confidence": "high",
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/251824/ishares-jp-morgan-emerging-markets-bond-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2008-02-15",
-    "duration": 6.28,
+    "duration": 6.27,
     "currency_exposure": {
       "USD": 100
     }
@@ -2197,7 +2201,7 @@
       "Canada": 1,
       "Finland": 2,
       "France": 20,
-      "Germany": 19,
+      "Germany": 18,
       "Ireland": 1,
       "Italy": 13,
       "Netherlands": 5,
@@ -2205,7 +2209,7 @@
       "Other Europe": 3,
       "Other developed": 1,
       "Other emerging": 2,
-      "Other eurozone": 1,
+      "Other eurozone": 2,
       "Portugal": 1,
       "Spain": 9,
       "UK": 2,
@@ -2214,14 +2218,14 @@
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1,
-    "notes": "EUR-denominated investment-grade aggregate bonds (SEAG) with ESG/SRI screening; core EUR rate exposure with green bond tilt; currency_exposure = 100% EUR (every holding is euro-denominated, checked on the holdings file). Geography by issuer country from the holdings file (2026-11-24, market-value weighted, countries under 1% folded into regional buckets, supranational issuers in Other)",
+    "notes": "EUR-denominated investment-grade aggregate bonds (SEAG) with ESG/SRI screening; core EUR rate exposure with green bond tilt; currency_exposure = 100% EUR (every holding is euro-denominated, checked on the holdings file). Geography by issuer country from the holdings file (2026-12-03, market-value weighted, countries under 1% folded into regional buckets, supranational issuers in Other)",
     "confidence": "high",
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/251725/ishares-euro-aggregate-bond-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2009-03-06",
-    "duration": 5.94,
+    "duration": 6,
     "currency_exposure": {
       "EUR": 100
     }
@@ -2268,14 +2272,14 @@
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1.0,
-    "notes": "Broad EUR IG corporate credit; income with moderate spread and rate duration. Geography by issuer country from the holdings file (2026-11-24, market-value weighted, countries under 1% folded into regional buckets); every bond is euro-denominated, hence the EUR 100 exposure, without which a fifth of US issuers would read as dollars",
+    "notes": "Broad EUR IG corporate credit; income with moderate spread and rate duration. Geography by issuer country from the holdings file (2026-12-03, market-value weighted, countries under 1% folded into regional buckets); every bond is euro-denominated, hence the EUR 100 exposure, without which a fifth of US issuers would read as dollars",
     "confidence": "high",
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/251726/ishares-euro-corporate-bond-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2009-03-06",
-    "duration": 4.34,
+    "duration": 4.38,
     "currency_exposure": {
       "EUR": 100
     }
@@ -2356,23 +2360,23 @@
     "benchmark_index": "Bloomberg Euro Government Bond 1-3 Year Index",
     "strategy": "physical-replication",
     "geography": {
-      "France": 26,
-      "Germany": 32,
+      "France": 25,
+      "Germany": 33,
       "Italy": 28,
       "Spain": 14
     },
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "notes": "Short-duration EUR sovereign; low-volatility defensive sleeve near cash. iShares names its benchmark 'BBG EU Term 1-3 Year Index': a term index of the four largest euro issuers, which is the whole geography (holdings file 2026-11-24, market-value weighted). TER 0.10% on the issuer's page and screener (was pinned at 0.15)",
+    "notes": "Short-duration EUR sovereign; low-volatility defensive sleeve near cash. iShares names its benchmark 'BBG EU Term 1-3 Year Index': a term index of the four largest euro issuers, which is the whole geography (holdings file 2026-12-03, market-value weighted). TER 0.10% on the issuer's page and screener (was pinned at 0.15)",
     "confidence": "high",
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/253455/ishares-euro-government-bond-13-ucits-etf-acc-fund",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B3VTMJ91"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2009-06-02",
-    "duration": 1.81
+    "duration": 1.8
   },
   {
     "id": "IE00B3VVMM84",
@@ -2453,7 +2457,7 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/280510/ishares-sp-500-information-technology-sector-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2015-11-20"
   },
   {
@@ -2479,10 +2483,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -2497,7 +2501,7 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B3XXRP09",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2012-05-22"
   },
   {
@@ -2523,10 +2527,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -2542,7 +2546,7 @@
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2010-05-20"
   },
   {
@@ -2625,7 +2629,8 @@
       "India": 2,
       "Japan": 5,
       "Netherlands": 1,
-      "Other developed": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
       "Other emerging": 2,
       "Other eurozone": 2,
       "South Korea": 2,
@@ -2637,11 +2642,11 @@
     "sectors": {
       "Communication Services": 7,
       "Consumer Discretionary": 9,
-      "Consumer Staples": 6,
+      "Consumer Staples": 5,
       "Energy": 4,
       "Financials": 17,
       "Health Care": 10,
-      "Industrials": 10,
+      "Industrials": 11,
       "Information Technology": 29,
       "Materials": 3,
       "Real Estate": 2,
@@ -2656,7 +2661,7 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B44Z5B48",
       "https://www.ishares.com/us/products/239600/ishares-msci-acwi-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2011-05-13"
   },
   {
@@ -2682,19 +2687,19 @@
       "Germany": 13,
       "Italy": 5,
       "Netherlands": 8,
-      "Other Europe": 1,
-      "Other eurozone": 1,
+      "Norway": 1,
+      "Other eurozone": 2,
       "Spain": 6,
       "Sweden": 5,
-      "Switzerland": 16,
+      "Switzerland": 15,
       "UK": 23
     },
     "sectors": {
       "Communication Services": 3,
       "Consumer Discretionary": 6,
       "Consumer Staples": 9,
-      "Energy": 5,
-      "Financials": 25,
+      "Energy": 6,
+      "Financials": 24,
       "Health Care": 15,
       "Industrials": 18,
       "Information Technology": 8,
@@ -2709,7 +2714,7 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/251861/ishares-msci-europe-ucits-etf-acc-fund"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2009-09-25"
   },
   {
@@ -2733,24 +2738,25 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "accumulating",
     "leverage": 1,
@@ -2762,7 +2768,7 @@
       "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
       "https://www.msci.com/documents/10199/178e6643-6ae6-47b9-82be-e1fc565ededb"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2009-09-25"
   },
   {
@@ -2786,24 +2792,25 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "accumulating",
     "leverage": 1,
@@ -2814,7 +2821,7 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B4L5Y983",
       "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "1972-03-31"
   },
   {
@@ -2895,14 +2902,13 @@
       "Austria": 4,
       "Belgium": 5,
       "Finland": 2,
-      "France": 23,
+      "France": 24,
       "Germany": 20,
       "Greece": 1,
       "Ireland": 1,
-      "Italy": 22,
+      "Italy": 21,
       "Netherlands": 4,
-      "Other emerging": 1,
-      "Other eurozone": 1,
+      "Other eurozone": 2,
       "Portugal": 2,
       "Spain": 14
     },
@@ -2915,9 +2921,9 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B4WXJJ64",
       "https://www.ishares.com/ch/professionals/en/products/251740/ishares-euro-government-bond-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2009-04-17",
-    "duration": 6.77
+    "duration": 6.8
   },
   {
     "id": "IE00B4X9L533",
@@ -2940,36 +2946,38 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "distributing",
     "leverage": 1,
-    "notes": "HSBC physical MSCI World; quarterly distributing; optimised sampling; no emerging market exposure",
+    "notes": "HSBC physical MSCI World; quarterly distributing; optimised sampling; no emerging market exposure. Country and sector weights use iShares MSCI World ETF holdings as a proxy for the index.",
     "confidence": "high",
     "sources": [
       "https://www.justetf.com/uk/etf-profile.html?isin=IE00B4X9L533",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B4X9L533",
       "https://www.ishares.com/us/products/239696/ishares-msci-world-etf",
-      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
+      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
+      "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2010-08-19"
   },
   {
@@ -2999,13 +3007,12 @@
       "Communication Services": 2,
       "Consumer Discretionary": 6,
       "Consumer Staples": 3,
-      "Energy": 2,
-      "Financials": 46,
-      "Health Care": 5,
+      "Energy": 3,
+      "Financials": 47,
+      "Health Care": 4,
       "Industrials": 10,
-      "Information Technology": 1,
-      "Materials": 14,
-      "Real Estate": 7,
+      "Materials": 15,
+      "Real Estate": 6,
       "Utilities": 4
     },
     "distribution": "accumulating",
@@ -3015,7 +3022,7 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/253735/ishares-msci-pacific-ex-japan-ucits-etf-acc-fund"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2010-01-12"
   },
   {
@@ -3035,7 +3042,7 @@
     "geography": {
       "Belgium": 1,
       "Denmark": 4,
-      "Finland": 2,
+      "Finland": 3,
       "France": 18,
       "Germany": 11,
       "Italy": 2,
@@ -3045,19 +3052,19 @@
       "Spain": 3,
       "Sweden": 4,
       "Switzerland": 24,
-      "UK": 13
+      "UK": 12
     },
     "sectors": {
       "Communication Services": 4,
       "Consumer Discretionary": 6,
       "Consumer Staples": 10,
-      "Financials": 27,
+      "Financials": 26,
       "Health Care": 14,
-      "Industrials": 18,
+      "Industrials": 19,
       "Information Technology": 9,
-      "Materials": 7,
+      "Materials": 6,
       "Real Estate": 1,
-      "Utilities": 4
+      "Utilities": 5
     },
     "distribution": "accumulating",
     "leverage": 1,
@@ -3066,7 +3073,7 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/251767/ishares-msci-europe-sri-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2011-02-25"
   },
   {
@@ -3084,18 +3091,19 @@
     "benchmark_index": "Nasdaq-100",
     "strategy": "physical-replication",
     "geography": {
-      "Other developed": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
       "Other eurozone": 1,
       "US": 97
     },
     "sectors": {
       "Communication Services": 15,
       "Consumer Discretionary": 12,
-      "Consumer Staples": 8,
+      "Consumer Staples": 7,
       "Energy": 1,
       "Health Care": 5,
       "Industrials": 4,
-      "Information Technology": 53,
+      "Information Technology": 54,
       "Materials": 1,
       "Utilities": 1
     },
@@ -3106,7 +3114,7 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/253741/ishares-nasdaq-100-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2010-01-26"
   },
   {
@@ -3159,10 +3167,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -3175,9 +3183,10 @@
     "sources": [
       "https://www.ishares.com/uk/individual/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
-      "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy"
+      "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2010-05-19"
   },
   {
@@ -3198,13 +3207,13 @@
     "benchmark_index": "J.P. Morgan GBI-EM Global Diversified 10% Cap 1% Floor Index",
     "strategy": "physical-replication",
     "geography": {
-      "Brazil": 7,
+      "Brazil": 8,
       "Chile": 1,
       "China": 10,
       "Colombia": 5,
       "Czech Republic": 4,
       "Hungary": 3,
-      "India": 11,
+      "India": 10,
       "Indonesia": 9,
       "Malaysia": 10,
       "Mexico": 10,
@@ -3219,32 +3228,32 @@
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1.0,
-    "notes": "Local-currency EM bonds with FX carry; diversifies vs USD EM bonds. Geography by issuer country and currency_exposure by market currency, both from the fund's holdings file (2026-11-24, market-value weighted, cash and forwards left out). BLTN and BRGV are USD-traded funds holding Brazilian government bonds. Their local bond exposure is allocated to Brazil and BRL.",
+    "notes": "Local-currency EM bonds with FX carry; diversifies vs USD EM bonds. Geography by issuer country and currency_exposure by market currency, both from the fund's holdings file (2026-12-03, market-value weighted, cash and forwards left out). BLTN and BRGV are USD-traded funds holding Brazilian government bonds. Their local bond exposure is allocated to Brazil and BRL.",
     "confidence": "high",
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/251724/ishares-emerging-markets-local-government-bond-ucits-etf",
       "https://www.blackrock.com/uk/individual/en/products/344494/ishares-brazil-ltn-brl-govt-bond-ucits-etf-de-bltn",
       "https://www.blackrock.com/uk/individual/en/products/351444/ishares-brazil-brl-govt-bond-ucits-etf-de-brgv"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2011-06-20",
-    "duration": 5.21,
+    "duration": 5.23,
     "currency_exposure": {
-      "BRL": 7,
+      "BRL": 8,
       "CLP": 1,
       "CNY": 10,
       "COP": 5,
       "CZK": 4,
       "HUF": 3,
       "IDR": 9,
-      "INR": 11,
+      "INR": 10,
       "MXN": 10,
       "MYR": 10,
       "PEN": 2,
-      "PLN": 8,
+      "PLN": 9,
       "RON": 3,
       "THB": 8,
-      "TRY": 2,
+      "TRY": 1,
       "ZAR": 7
     }
   },
@@ -3266,7 +3275,7 @@
     "benchmark_index": "iBoxx EUR Liquid High Yield Index",
     "strategy": "physical-replication",
     "geography": {
-      "Czech Republic": 2,
+      "Czech Republic": 1,
       "France": 19,
       "Germany": 11,
       "Greece": 1,
@@ -3274,6 +3283,7 @@
       "Japan": 2,
       "Luxembourg": 5,
       "Netherlands": 4,
+      "Other": 1,
       "Other Europe": 2,
       "Other emerging": 2,
       "Other eurozone": 5,
@@ -3286,14 +3296,14 @@
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1.0,
-    "notes": "Largest, most liquid EUR HY ETF; risk-on credit-spread play. Geography by issuer country from the holdings file (2026-11-24, market-value weighted, countries under 1% folded into regional buckets); every bond is euro-denominated. Effective duration is the one reported on the product page",
+    "notes": "Largest, most liquid EUR HY ETF; risk-on credit-spread play. Geography by issuer country from the holdings file (2026-12-03, market-value weighted, countries under 1% folded into regional buckets); every bond is euro-denominated. Effective duration is the one reported on the product page",
     "confidence": "high",
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/251843/ishares-euro-high-yield-corporate-bond-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2010-09-03",
-    "duration": 2.5,
+    "duration": 2.49,
     "currency_exposure": {
       "EUR": 100
     }
@@ -3351,10 +3361,11 @@
       "China": 2,
       "France": 2,
       "Germany": 2,
-      "India": 2,
+      "Ireland": 2,
       "Japan": 5,
       "Netherlands": 1,
-      "Other developed": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
       "Other emerging": 2,
       "Other eurozone": 2,
       "South Korea": 2,
@@ -3366,15 +3377,15 @@
     "sectors": {
       "Communication Services": 7,
       "Consumer Discretionary": 9,
-      "Consumer Staples": 6,
+      "Consumer Staples": 5,
       "Energy": 4,
-      "Financials": 17,
+      "Financials": 19,
       "Health Care": 10,
       "Industrials": 10,
       "Information Technology": 29,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 3
+      "Utilities": 2
     },
     "distribution": "accumulating",
     "leverage": 1,
@@ -3385,7 +3396,7 @@
       "https://www.ishares.com/us/products/239600/ishares-msci-acwi-etf",
       "https://www.ishares.com/ch/professionals/en/products/251850/ishares-msci-acwi-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2011-10-13"
   },
   {
@@ -3409,14 +3420,14 @@
       "US": 100
     },
     "sectors": {
-      "Communication Services": 4,
+      "Communication Services": 5,
       "Consumer Discretionary": 6,
-      "Consumer Staples": 11,
+      "Consumer Staples": 10,
       "Energy": 8,
       "Financials": 16,
-      "Health Care": 16,
+      "Health Care": 15,
       "Industrials": 6,
-      "Information Technology": 30,
+      "Information Technology": 31,
       "Materials": 2,
       "Utilities": 1
     },
@@ -3427,7 +3438,7 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/251383/ishares-sp-500-minimum-volatility-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2012-11-30",
     "factors": [
       "low-vol"
@@ -3456,10 +3467,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -3475,7 +3486,7 @@
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2012-04-03"
   },
   {
@@ -3502,8 +3513,9 @@
       "Germany": 1,
       "Hong Kong": 1,
       "Japan": 11,
+      "Other Europe": 1,
       "Other developed": 1,
-      "Other eurozone": 4,
+      "Other eurozone": 3,
       "Singapore": 1,
       "Spain": 1,
       "Switzerland": 3,
@@ -3512,13 +3524,13 @@
     },
     "sectors": {
       "Communication Services": 9,
-      "Consumer Discretionary": 6,
+      "Consumer Discretionary": 5,
       "Consumer Staples": 11,
-      "Energy": 5,
+      "Energy": 6,
       "Financials": 14,
-      "Health Care": 15,
+      "Health Care": 14,
       "Industrials": 8,
-      "Information Technology": 23,
+      "Information Technology": 24,
       "Real Estate": 1,
       "Utilities": 8
     },
@@ -3530,7 +3542,7 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B8FHGS14",
       "https://www.ishares.com/ch/professionals/en/products/251382/ishares-msci-world-minimum-volatility-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2012-11-30",
     "factors": [
       "low-vol"
@@ -3801,14 +3813,14 @@
       "Canada": 4,
       "China": 12,
       "France": 5,
-      "Germany": 4,
+      "Germany": 5,
       "Italy": 3,
       "Japan": 8,
       "Netherlands": 1,
       "Other": 3,
       "Other Europe": 2,
       "Other developed": 1,
-      "Other emerging": 5,
+      "Other emerging": 4,
       "Other eurozone": 3,
       "South Korea": 1,
       "Spain": 2,
@@ -3824,11 +3836,11 @@
       "https://www.ishares.com/uk/individual/en/products/291770/ishares-core-global-aggregate-bond-ucits-etf",
       "https://www.ishares.com/ch/professionals/en/products/291770/ishares-core-global-aggregate-bond-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2017-11-21",
     "currency_hedged": true,
     "hedged_to": "EUR",
-    "duration": 5.99
+    "duration": 6.04
   },
   {
     "id": "IE00BDFL4P12",
@@ -3889,9 +3901,9 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE00BDQYWQ65",
       "https://www.ishares.com/ch/professionals/en/products/287202/ishares-tips-0-5-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2017-04-20",
-    "duration": 2.33
+    "duration": 2.31
   },
   {
     "id": "IE00BDT6FP91",
@@ -3993,8 +4005,8 @@
     "geography": {
       "Canada": 4,
       "Japan": 1,
+      "Other": 1,
       "Other developed": 1,
-      "Other emerging": 1,
       "Other eurozone": 2,
       "UK": 2,
       "US": 89
@@ -4002,16 +4014,16 @@
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1.0,
-    "notes": "Access to deep USD HY market without FX risk; complements EUR HY. Geography by issuer country from the fund's holdings file (2026-11-24, market-value weighted, countries under 1% folded into regional buckets). Effective duration is the one reported on the product page. Share class launched 2018-03-05 in a fund launched 2011-09-13",
+    "notes": "Access to deep USD HY market without FX risk; complements EUR HY. Geography by issuer country from the fund's holdings file (2026-12-03, market-value weighted, countries under 1% folded into regional buckets). Effective duration is the one reported on the product page. Share class launched 2018-03-05 in a fund launched 2011-09-13",
     "confidence": "high",
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/291745/ishares-high-yield-corp-bond-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2018-03-05",
     "currency_hedged": true,
     "hedged_to": "EUR",
-    "duration": 3.22
+    "duration": 3.21
   },
   {
     "id": "IE00BF4RFH31",
@@ -4032,25 +4044,26 @@
       "Canada": 4,
       "France": 1,
       "Germany": 1,
-      "Japan": 13,
-      "Other developed": 4,
+      "Japan": 12,
+      "Other Europe": 2,
+      "Other developed": 3,
       "Other eurozone": 3,
       "Sweden": 2,
-      "Switzerland": 2,
+      "Switzerland": 1,
       "UK": 4,
-      "US": 62
+      "US": 63
     },
     "sectors": {
       "Communication Services": 3,
-      "Consumer Discretionary": 11,
+      "Consumer Discretionary": 10,
       "Consumer Staples": 4,
       "Energy": 5,
-      "Financials": 15,
+      "Financials": 14,
       "Health Care": 12,
-      "Industrials": 19,
+      "Industrials": 20,
       "Information Technology": 12,
       "Materials": 8,
-      "Real Estate": 8,
+      "Real Estate": 9,
       "Utilities": 3
     },
     "distribution": "accumulating",
@@ -4061,7 +4074,7 @@
       "https://www.blackrock.com/lu/individual/products/296576/ishares-msci-world-small-cap-ucits-etf",
       "https://www.ishares.com/ch/professionals/en/products/296576/ishares-msci-world-small-cap-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2018-03-27",
     "factors": [
       "size"
@@ -4090,10 +4103,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -4108,7 +4121,7 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE00BFMXXD54",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2019-03-19"
   },
   {
@@ -4132,36 +4145,38 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "accumulating",
     "leverage": 1,
-    "notes": "State Street SPDR physical MSCI World; optimised sampling; no emerging market exposure",
+    "notes": "State Street SPDR physical MSCI World; optimised sampling; no emerging market exposure. Country and sector weights use iShares MSCI World ETF holdings as a proxy for the index.",
     "confidence": "high",
     "sources": [
       "https://www.ssga.com/it/en_gb/intermediary/etfs/state-street-spdr-msci-world-ucits-etf-sppw-gy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00BFY0GT14",
       "https://www.ishares.com/us/products/239696/ishares-msci-world-etf",
-      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
+      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
+      "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2019-06-04"
   },
   {
@@ -4184,34 +4199,33 @@
     "geography": {
       "Australia": 4,
       "Canada": 11,
-      "Denmark": 1,
-      "France": 4,
-      "Germany": 3,
+      "France": 3,
+      "Germany": 4,
       "Japan": 3,
       "Netherlands": 4,
-      "Other": 1,
-      "Other Europe": 2,
+      "Norway": 1,
+      "Other Europe": 1,
       "Other developed": 1,
       "Other eurozone": 1,
       "Spain": 2,
       "Sweden": 3,
       "UK": 6,
-      "US": 53,
+      "US": 55,
       "United Arab Emirates": 1
     },
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "notes": "UCITS analog of the US JPST; USD cash sleeve, accumulating. Geography is the issuers' countries from JPMorgan's product data (2026-09-30, regional breakdown by market value, under 1% folded into buckets); every line of the daily holdings file (2026-09-25) is USD-denominated, hence the USD 100 exposure, without which the new split would read CAD and GBP. Average duration 0.6 years (same data, 2026-09-30); ongoing charge 0.18%, share class launched 2019-04-03 in a fund launched 2018-02-15",
+    "notes": "Accumulating USD ultra-short bond fund. Issuer countries and average duration come from JPMorgan's 2026-10-31 product data. Countries below 1% are grouped. All 427 positions in the 2026-12-03 holdings file are USD-denominated.",
     "confidence": "high",
     "sources": [
       "https://am.jpmorgan.com/FundsMarketingHandler/product-data?cusip=IE00BG8BCY43&dataType=fund&documentType=FS&country=gb&role=adv&locale=en-GB",
       "https://am.jpmorgan.com/FundsMarketingHandler/excel?type=dailyETFHoldings&cusip=IE00BG8BCY43&country=gb&role=adv&locale=en-GB",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00BG8BCY43"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2019-04-03",
-    "duration": 0.6,
+    "duration": 0.5,
     "currency_exposure": {
       "USD": 100
     }
@@ -4259,7 +4273,7 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE00BGCSB447",
       "https://www.ishares.com/ch/professionals/en/products/297891/ishares-ultrashort-bond-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2018-07-03",
     "duration": 0.37
   },
@@ -4288,9 +4302,9 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/307243/ishares-treasury-bond-0-1yr-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2019-02-20",
-    "duration": 0.33
+    "duration": 0.35
   },
   {
     "id": "IE00BGV5VN51",
@@ -4355,36 +4369,38 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "accumulating",
     "leverage": 1,
-    "notes": "Large, liquid MSCI World physical ETF (Xtrackers); optimised sampling; no emerging market exposure",
+    "notes": "Large, liquid MSCI World physical ETF (Xtrackers); optimised sampling; no emerging market exposure. Country and sector weights use iShares MSCI World ETF holdings as a proxy for the index.",
     "confidence": "high",
     "sources": [
       "https://etf.dws.com/en-gb/IE00BJ0KDQ92-msci-world-ucits-etf-1c/",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00BJ0KDQ92",
       "https://www.ishares.com/us/products/239696/ishares-msci-world-etf",
-      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
+      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
+      "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2014-06-17"
   },
   {
@@ -4407,17 +4423,18 @@
     "geography": {
       "Australia": 5,
       "Canada": 10,
+      "Finland": 1,
       "France": 3,
       "Germany": 3,
       "Hong Kong": 1,
       "Italy": 3,
-      "Japan": 6,
+      "Japan": 7,
       "Netherlands": 2,
-      "Other developed": 2,
-      "Other eurozone": 3,
+      "Other Europe": 1,
+      "Other eurozone": 2,
       "Singapore": 2,
-      "Spain": 2,
-      "Switzerland": 4,
+      "Spain": 3,
+      "Switzerland": 3,
       "UK": 6,
       "US": 48
     },
@@ -4431,7 +4448,7 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/308836/ishares-msci-world-financials-sector-advanced-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2021-05-18"
   },
   {
@@ -4452,15 +4469,15 @@
     "benchmark_index": "MSCI World Energy Index",
     "strategy": "physical-replication",
     "geography": {
-      "Australia": 1,
-      "Canada": 13,
+      "Australia": 2,
+      "Canada": 14,
       "France": 5,
-      "Italy": 2,
+      "Italy": 1,
       "Japan": 1,
       "Norway": 1,
       "Other eurozone": 2,
       "UK": 11,
-      "US": 64
+      "US": 63
     },
     "sectors": {
       "Energy": 100
@@ -4472,7 +4489,7 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/308904/ishares-msci-world-energy-sector-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2019-10-17"
   },
   {
@@ -4493,16 +4510,16 @@
     "benchmark_index": "MSCI World Consumer Staples Advanced Select 20 35 Capped Index",
     "strategy": "physical-replication",
     "geography": {
-      "Canada": 3,
+      "Canada": 2,
       "France": 9,
       "Germany": 2,
-      "Japan": 4,
+      "Ireland": 1,
+      "Japan": 3,
       "Norway": 1,
-      "Other developed": 1,
       "Other eurozone": 2,
       "Switzerland": 6,
       "UK": 17,
-      "US": 55
+      "US": 57
     },
     "sectors": {
       "Consumer Staples": 100
@@ -4514,7 +4531,7 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/308902/ishares-msci-world-consumer-staples-sector-advanced-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2019-10-17"
   },
   {
@@ -4758,7 +4775,7 @@
     "strategy": "physical-replication",
     "geography": {
       "Brazil": 3,
-      "China": 19,
+      "China": 18,
       "India": 15,
       "Malaysia": 1,
       "Mexico": 2,
@@ -4767,7 +4784,7 @@
       "Poland": 1,
       "Saudi Arabia": 3,
       "South Africa": 3,
-      "South Korea": 18,
+      "South Korea": 19,
       "Taiwan": 27,
       "Thailand": 1,
       "United Arab Emirates": 2
@@ -4777,10 +4794,10 @@
       "Consumer Discretionary": 8,
       "Consumer Staples": 3,
       "Energy": 3,
-      "Financials": 21,
+      "Financials": 20,
       "Health Care": 4,
       "Industrials": 8,
-      "Information Technology": 37,
+      "Information Technology": 38,
       "Materials": 6,
       "Real Estate": 2,
       "Utilities": 2
@@ -4795,7 +4812,7 @@
       "https://www.ishares.com/us/products/244050/ishares-core-msci-emerging-markets-etf",
       "https://www.ishares.com/ch/professionals/en/products/264659/ishares-msci-emerging-markets-imi-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2014-05-30"
   },
   {
@@ -5126,24 +5143,25 @@
     "strategy": "physical-replication",
     "geography": {
       "Australia": 2,
-      "Canada": 2,
+      "Canada": 3,
       "France": 2,
       "Germany": 1,
-      "Japan": 3,
-      "Netherlands": 3,
-      "Other developed": 2,
+      "Japan": 4,
+      "Netherlands": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
       "Other eurozone": 1,
       "Spain": 2,
-      "Switzerland": 4,
-      "UK": 4,
-      "US": 74
+      "Switzerland": 3,
+      "UK": 5,
+      "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
+      "Financials": 16,
       "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
@@ -5159,7 +5177,7 @@
       "https://www.ishares.com/uk/individual/en/products/270054/ishares-msci-world-quality-factor-ucits-etf",
       "https://www.ishares.com/ch/professionals/en/products/270054/ishares-msci-world-quality-factor-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2014-10-03",
     "factors": [
       "quality"
@@ -5185,29 +5203,28 @@
       "Canada": 8,
       "France": 2,
       "Germany": 1,
-      "Italy": 1,
-      "Japan": 11,
+      "Japan": 10,
       "Netherlands": 3,
-      "Other developed": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
       "Other eurozone": 1,
       "Singapore": 1,
-      "Spain": 3,
+      "Spain": 2,
       "Switzerland": 4,
-      "UK": 4,
-      "US": 58
+      "UK": 2,
+      "US": 63
     },
     "sectors": {
-      "Communication Services": 5,
       "Consumer Discretionary": 3,
-      "Consumer Staples": 2,
-      "Energy": 12,
+      "Consumer Staples": 4,
+      "Energy": 14,
       "Financials": 18,
-      "Health Care": 10,
-      "Industrials": 11,
+      "Health Care": 19,
+      "Industrials": 6,
       "Information Technology": 32,
-      "Materials": 3,
-      "Real Estate": 2,
-      "Utilities": 2
+      "Materials": 2,
+      "Real Estate": 1,
+      "Utilities": 1
     },
     "distribution": "accumulating",
     "leverage": 1,
@@ -5217,7 +5234,7 @@
       "https://www.blackrock.com/lu/intermediaries/products/270051/ishares-msci-world-momentum-factor-ucits-etf",
       "https://www.ishares.com/ch/professionals/en/products/270051/ishares-msci-world-momentum-factor-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2014-10-03",
     "factors": [
       "momentum"
@@ -5240,28 +5257,28 @@
     "strategy": "physical-replication",
     "geography": {
       "Canada": 2,
-      "France": 6,
+      "France": 7,
       "Germany": 5,
       "Hong Kong": 2,
       "Italy": 2,
-      "Japan": 21,
-      "Netherlands": 2,
-      "Other developed": 2,
+      "Japan": 20,
+      "Netherlands": 1,
+      "Other Europe": 2,
+      "Other developed": 1,
       "Other eurozone": 1,
       "Spain": 2,
-      "Sweden": 1,
-      "UK": 8,
+      "UK": 9,
       "US": 46
     },
     "sectors": {
-      "Communication Services": 9,
+      "Communication Services": 7,
       "Consumer Discretionary": 9,
-      "Consumer Staples": 5,
+      "Consumer Staples": 6,
       "Energy": 4,
       "Financials": 16,
       "Health Care": 10,
       "Industrials": 11,
-      "Information Technology": 28,
+      "Information Technology": 29,
       "Materials": 3,
       "Real Estate": 2,
       "Utilities": 3
@@ -5274,7 +5291,7 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE00BP3QZB59",
       "https://www.ishares.com/ch/professionals/en/products/270048/ishares-msci-world-value-factor-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2014-10-03",
     "factors": [
       "value"
@@ -5300,16 +5317,16 @@
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1,
-    "notes": "Long-duration US Treasuries (IDTL, 20+yr); deflation/recession hedge and rate-cut beneficiary. The DISTRIBUTING twin of DTLA (IE00BFM6TC58): same fund, same book, same 0.07% and the same effective duration, 14.83 years for a 25.74-year average maturity (iShares, see as_of); a taxable account pays income tax on its coupons every year, which is why the accumulating class is the one held. Fund and share class launched 20/01/2015, an earlier 2020 date in this record being wrong.",
+    "notes": "Long-duration US Treasuries (IDTL, 20+yr); deflation/recession hedge and rate-cut beneficiary. The DISTRIBUTING twin of DTLA (IE00BFM6TC58): same fund, same book, same 0.07% and the same effective duration, 14.86 years for a 26.06-year average maturity (iShares, see as_of); a taxable account pays income tax on its coupons every year, which is why the accumulating class is the one held. Fund and share class launched 20/01/2015, an earlier 2020 date in this record being wrong.",
     "confidence": "high",
     "sources": [
       "https://www.ishares.com/uk/individual/en/products/284433/",
       "https://www.ishares.com/uk/individual/en/literature/fact-sheet/idtl-ishares-treasury-bond-20yr-ucits-etf-fund-fact-sheet-en-gb.pdf",
       "https://www.ishares.com/ch/professionals/en/products/272124/ishares-usd-treasury-bond-20-yr-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2015-01-20",
-    "duration": 14.83
+    "duration": 14.86
   },
   {
     "id": "DTLA",
@@ -5331,13 +5348,13 @@
     "strategy": "physical-replication",
     "geography": null,
     "sectors": null,
-    "duration": 14.83,
+    "duration": 14.86,
     "distribution": "accumulating",
     "leverage": 1.0,
     "currency_exposure": {
       "USD": 100
     },
-    "notes": "The ACCUMULATING share class of the long US Treasury UCITS range, and the only long-Treasury wrapper here that is both accumulating and quoted with adjusted closes: the distributing twin IDTL (IE00BSKRJZ44) forces annual coupon taxation on a taxable account, and the EUR-hedged class DTLE (IE00BD8PGZ49) is distributing AND quoted by FT as a price-only NAV (see DTLETR). Unhedged, so a euro holder gets the crisis-USD kicker on top of the flight-to-quality rally, which is the case for holding it rather than a euro long-bond line; the corollary is that the hedge carry is not paid either. Deflation and recession sleeve. Effective duration 14.83 years for a 25.74-year average maturity (iShares, see as_of; 15.34 at 30/06/2026): the segment's convexity is bought at a duration that shortens as yields rise, so re-read it at each refresh rather than assuming the 17 of a lower-rate year.",
+    "notes": "The ACCUMULATING share class of the long US Treasury UCITS range, and the only long-Treasury wrapper here that is both accumulating and quoted with adjusted closes: the distributing twin IDTL (IE00BSKRJZ44) forces annual coupon taxation on a taxable account, and the EUR-hedged class DTLE (IE00BD8PGZ49) is distributing AND quoted by FT as a price-only NAV (see DTLETR). Unhedged, so a euro holder gets the crisis-USD kicker on top of the flight-to-quality rally, which is the case for holding it rather than a euro long-bond line; the corollary is that the hedge carry is not paid either. Deflation and recession sleeve. Effective duration 14.86 years for a 26.06-year average maturity (iShares, 2026-12-02; 15.34 at 30/06/2026): the segment's convexity is bought at a duration that shortens as yields rise, so re-read it at each refresh rather than assuming the 17 of a lower-rate year.",
     "confidence": "high",
     "sources": [
       "https://www.ishares.com/uk/individual/en/products/291772/",
@@ -5469,24 +5486,24 @@
       "China": 20,
       "India": 14,
       "Mexico": 2,
-      "Other emerging": 6,
+      "Other emerging": 5,
       "Other eurozone": 1,
       "Poland": 1,
-      "Saudi Arabia": 3,
+      "Saudi Arabia": 2,
       "South Africa": 3,
-      "South Korea": 18,
+      "South Korea": 19,
       "Taiwan": 27,
-      "United Arab Emirates": 1
+      "United Arab Emirates": 2
     },
     "sectors": {
       "Communication Services": 6,
       "Consumer Discretionary": 8,
       "Consumer Staples": 3,
       "Energy": 4,
-      "Financials": 22,
+      "Financials": 21,
       "Health Care": 3,
       "Industrials": 6,
-      "Information Technology": 39,
+      "Information Technology": 40,
       "Materials": 6,
       "Real Estate": 1,
       "Utilities": 2
@@ -5500,7 +5517,7 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE00BTJRMP35",
       "https://www.ishares.com/us/products/239637/ishares-msci-emerging-markets-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2017-05-25"
   },
   {
@@ -5522,33 +5539,32 @@
     "strategy": "physical-replication",
     "geography": {
       "Australia": 1,
-      "Canada": 2,
+      "Canada": 1,
       "Denmark": 1,
-      "France": 4,
-      "Germany": 7,
+      "France": 6,
+      "Germany": 6,
       "Italy": 2,
-      "Japan": 8,
+      "Japan": 9,
       "Netherlands": 1,
-      "Other developed": 1,
+      "Other Europe": 1,
+      "Other developed": 2,
       "Other eurozone": 2,
-      "Singapore": 1,
-      "Spain": 3,
+      "Spain": 2,
       "Sweden": 2,
       "Switzerland": 7,
-      "UK": 6,
-      "US": 52
+      "UK": 4,
+      "US": 53
     },
     "sectors": {
-      "Communication Services": 5,
-      "Consumer Discretionary": 6,
-      "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 17,
-      "Health Care": 15,
-      "Industrials": 12,
-      "Information Technology": 32,
+      "Communication Services": 4,
+      "Consumer Discretionary": 7,
+      "Consumer Staples": 3,
+      "Energy": 4,
+      "Financials": 18,
+      "Health Care": 16,
+      "Industrials": 11,
+      "Information Technology": 33,
       "Materials": 1,
-      "Real Estate": 1,
       "Utilities": 3
     },
     "distribution": "distributing",
@@ -5559,7 +5575,7 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE00BYYHSQ67",
       "https://www.ishares.com/ch/professionals/en/products/288147/ishares-msci-world-quality-dividend-advanced-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2017-06-12",
     "factors": [
       "quality",
@@ -5594,9 +5610,9 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/239456/ishares-710-year-treasury-bond-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2002-07-22",
-    "duration": 6.78
+    "duration": 6.92
   },
   {
     "id": "IVV",
@@ -5614,17 +5630,17 @@
     "strategy": "physical-replication",
     "geography": {
       "Ireland": 1,
-      "Other": 1,
-      "US": 98
+      "Other": 2,
+      "US": 97
     },
     "sectors": {
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -5641,7 +5657,7 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
       "https://www.ishares.com/ch/professionals/en/products/239726/ishares-core-sp-500-etf"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2000-05-15"
   },
   {
@@ -5908,9 +5924,9 @@
       "Communication Services": 6,
       "Consumer Discretionary": 6,
       "Consumer Staples": 1,
-      "Financials": 23,
+      "Financials": 22,
       "Health Care": 7,
-      "Industrials": 32,
+      "Industrials": 33,
       "Information Technology": 14,
       "Materials": 5,
       "Real Estate": 1,
@@ -5925,7 +5941,7 @@
       "https://www.ishares.com/ch/professionals/en/products/251464/ishares-dax-ucits-etf-de-fund",
       "https://www.justetf.com/en/etf-profile.html?isin=LU0274211480"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2007-01-10"
   },
   {
@@ -5944,21 +5960,19 @@
     "strategy": "active",
     "geography": {
       "Canada": 3,
-      "Other": 2,
+      "Other": 1,
       "Other Europe": 2,
-      "Other developed": 8,
-      "Other emerging": 2,
+      "Other developed": 7,
+      "Other emerging": 1,
       "Other eurozone": 23,
-      "UK": 1,
-      "US": 59
+      "US": 63
     },
     "sectors": {
-      "Consumer Discretionary": 2,
-      "Industrials": 17,
-      "Information Technology": 59,
-      "Materials": 3,
-      "Other": 2,
-      "Utilities": 17
+      "Consumer Discretionary": 1,
+      "Industrials": 19,
+      "Information Technology": 56,
+      "Materials": 4,
+      "Utilities": 20
     },
     "distribution": "accumulating",
     "leverage": 1,
@@ -5969,7 +5983,7 @@
       "https://markets.ft.com/data/funds/tearsheet/summary?s=LU0280435461:EUR",
       "https://markets.ft.com/data/funds/tearsheet/holdings?s=LU0280435461:EUR"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2007-12-05"
   },
   {
@@ -6085,7 +6099,7 @@
       "https://www.ishares.com/ch/professionals/en/products/251931/ishares-stoxx-europe-600-ucits-etf-de-fund",
       "https://www.justetf.com/en/etf-profile.html?isin=LU0328475792"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2009-01-20"
   },
   {
@@ -6111,10 +6125,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -6130,7 +6144,7 @@
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2010-09-27"
   },
   {
@@ -6414,36 +6428,38 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "accumulating",
     "leverage": 1,
-    "notes": "Synthetic MSCI World tracker in EUR (CW8); swap counterparty BNP Paribas; popular PEA-eligible; broad developed-market core",
+    "notes": "Synthetic MSCI World tracker in EUR (CW8); swap counterparty BNP Paribas; popular PEA-eligible; broad developed-market core. Country and sector weights use iShares MSCI World ETF holdings as a proxy for the index.",
     "confidence": "high",
     "sources": [
       "https://www.amundietf.lu/en/professional/products/equity/amundi-msci-world-swap-ucits-etf-eur-acc/lu1681043599",
       "https://www.justetf.com/en/etf-profile.html?isin=LU1681043599",
       "https://www.ishares.com/us/products/239696/ishares-msci-world-etf",
-      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
+      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
+      "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2017-07-18"
   },
   {
@@ -6465,24 +6481,24 @@
       "China": 20,
       "India": 14,
       "Mexico": 2,
-      "Other emerging": 6,
+      "Other emerging": 5,
       "Other eurozone": 1,
       "Poland": 1,
-      "Saudi Arabia": 3,
+      "Saudi Arabia": 2,
       "South Africa": 3,
-      "South Korea": 18,
+      "South Korea": 19,
       "Taiwan": 27,
-      "United Arab Emirates": 1
+      "United Arab Emirates": 2
     },
     "sectors": {
       "Communication Services": 6,
       "Consumer Discretionary": 8,
       "Consumer Staples": 3,
       "Energy": 4,
-      "Financials": 22,
+      "Financials": 21,
       "Health Care": 3,
       "Industrials": 6,
-      "Information Technology": 39,
+      "Information Technology": 40,
       "Materials": 6,
       "Real Estate": 1,
       "Utilities": 2
@@ -6496,7 +6512,7 @@
       "https://www.justetf.com/en/etf-profile.html?isin=LU1681045370",
       "https://www.ishares.com/us/products/239637/ishares-msci-emerging-markets-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2017-07-18"
   },
   {
@@ -6580,36 +6596,38 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "distributing",
     "leverage": 1,
-    "notes": "Synthetic (unfunded swap, BNP Paribas); EUR-denominated distributing MSCI World; Luxembourg domicile",
+    "notes": "Synthetic (unfunded swap, BNP Paribas); EUR-denominated distributing MSCI World; Luxembourg domicile. Country and sector weights use iShares MSCI World ETF holdings as a proxy for the index.",
     "confidence": "high",
     "sources": [
       "https://www.amundietf.co.uk/en/professional/products/equity/amundi-msci-world-swap-ucits-etf-eur-dist/lu2655993207",
       "https://www.justetf.com/en/etf-profile.html?isin=LU2655993207",
       "https://www.ishares.com/us/products/239696/ishares-msci-world-etf",
-      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
+      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
+      "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2024-03-15"
   },
   {
@@ -6797,10 +6815,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -6808,7 +6826,7 @@
     },
     "distribution": "distributing",
     "leverage": 1.5,
-    "notes": "US version of NTSX (US ticker); capital-efficient 90/60 US equity/Treasury overlay (~1.5x a 60/40); US-only; duration = 2/5/10/30y Treasury-futures ladder effective ~7y. Geography and sectors are the S&P 500 equity leg's, per the stacked-fund convention (see the SP500 record for their sources)",
+    "notes": "US version of NTSX (US ticker); capital-efficient 90/60 US equity/Treasury overlay (~1.5x a 60/40); US-only; duration = 2/5/10/30y Treasury-futures ladder effective ~7y. Geography and sectors are the S&P 500 equity leg's, per the stacked-fund convention (see the SP500 record for their sources) Equity countries are dated 2026-10-30 and index sectors 2026-12-03.",
     "confidence": "high",
     "sources": [
       "https://www.wisdomtree.com/investments/etfs/capital-efficient/ntsx",
@@ -7060,10 +7078,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -7078,7 +7096,7 @@
       "https://www.returnstackedetfs.com/rsst-return-stacked-us-stocks-managed-futures/",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2023-09-06",
     "exposures": {
       "equity": 1.0,
@@ -7118,9 +7136,9 @@
       "https://www.justetf.com/en/etf-profile.html?isin=US4642874576",
       "https://www.ishares.com/ch/professionals/en/products/239452/ishares-13-year-treasury-bond-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2002-07-22",
-    "duration": 1.77
+    "duration": 1.83
   },
   {
     "id": "SPEA",
@@ -7139,17 +7157,17 @@
     "strategy": "synthetic-swap",
     "geography": {
       "Ireland": 1,
-      "Other": 1,
-      "US": 98
+      "Other": 2,
+      "US": 97
     },
     "sectors": {
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -7157,7 +7175,7 @@
     },
     "distribution": "accumulating",
     "leverage": 1,
-    "notes": "PEA-eligible synthetic (unfunded swap) wrapper on S&P 500; EUR share class; iShares; launched May 2025",
+    "notes": "PEA-eligible synthetic (unfunded swap) wrapper on S&P 500; EUR share class; iShares; launched May 2025. Country weights use issuer domiciles from the physical CSPX tracker, and sector weights use State Street's published S&P 500 index breakdown.",
     "confidence": "high",
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/342916/ishares-s-p-500-swap-pea-ucits-etf",
@@ -7165,7 +7183,7 @@
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2025-05-29"
   },
   {
@@ -7196,9 +7214,9 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/239454/ishares-20-year-treasury-bond-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2002-07-22",
-    "duration": 14.82
+    "duration": 14.88
   },
   {
     "id": "URTH",
@@ -7221,24 +7239,25 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "distributing",
     "leverage": 1,
@@ -7249,7 +7268,7 @@
       "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
       "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2012-01-10"
   },
   {
@@ -7306,10 +7325,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -7325,7 +7344,7 @@
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2010-09-07"
   },
   {
@@ -7405,24 +7424,25 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "accumulating",
     "leverage": 1,
@@ -7432,9 +7452,10 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE0002XZSHO1",
       "https://www.msci.com/documents/10199/178e6643-6ae6-47b9-82be-e1fc565ededb",
       "https://www.ishares.com/us/products/239696/ishares-msci-world-etf",
-      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
+      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
+      "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2024-03-26"
   },
   {
@@ -7505,10 +7526,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -7523,7 +7544,7 @@
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2025-08-05"
   },
   {
@@ -7552,10 +7573,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -7570,7 +7591,7 @@
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2022-06-08"
   },
   {
@@ -7598,35 +7619,37 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "accumulating",
     "leverage": 1,
-    "notes": "Low-cost (0.12%) full-physical MSCI World; Amundi; Irish domicile; launched Jan 2024",
+    "notes": "Low-cost (0.12%) full-physical MSCI World; Amundi; Irish domicile; launched Jan 2024. Country and sector weights use iShares MSCI World ETF holdings as a proxy for the index.",
     "confidence": "high",
     "sources": [
       "https://www.justetf.com/en/etf-profile.html?isin=IE000BI8OT95",
       "https://www.ishares.com/us/products/239696/ishares-msci-world-etf",
-      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
+      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
+      "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2024-01-17"
   },
   {
@@ -7654,35 +7677,37 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "accumulating",
     "leverage": 1,
-    "notes": "Cheapest physical MSCI World (0.06%); UBS; Irish domicile; full replication; launched 2019",
+    "notes": "Cheapest physical MSCI World (0.06%); UBS; Irish domicile; full replication; launched 2019. Country and sector weights use iShares MSCI World ETF holdings as a proxy for the index.",
     "confidence": "high",
     "sources": [
       "https://www.justetf.com/en/etf-profile.html?isin=IE00BD4TXV59",
       "https://www.ishares.com/us/products/239696/ishares-msci-world-etf",
-      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
+      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
+      "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2019-06-07"
   },
   {
@@ -7710,35 +7735,37 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "accumulating",
     "leverage": 1,
-    "notes": "Accumulating share class of HSBC MSCI World (0.15%); Irish domicile; physical sampling; launched 2022",
+    "notes": "Accumulating share class of HSBC MSCI World (0.15%); Irish domicile; physical sampling; launched 2022. Country and sector weights use iShares MSCI World ETF holdings as a proxy for the index.",
     "confidence": "high",
     "sources": [
       "https://www.justetf.com/en/etf-profile.html?isin=IE000UQND7H4",
       "https://www.ishares.com/us/products/239696/ishares-msci-world-etf",
-      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
+      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
+      "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2022-06-28"
   },
   {
@@ -7764,24 +7791,25 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "n/a",
     "leverage": 1,
@@ -7791,9 +7819,10 @@
       "https://www.msci.com/end-of-day-history?index=990100",
       "https://www.msci.com/documents/10199/178e6643-6ae6-47b9-82be-e1fc565ededb",
       "https://www.ishares.com/us/products/239696/ishares-msci-world-etf",
-      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
+      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
+      "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "1969-12-01"
   },
   {
@@ -7815,7 +7844,7 @@
     "strategy": "index",
     "geography": null,
     "sectors": null,
-    "duration": 14.83,
+    "duration": 14.86,
     "distribution": "n/a",
     "leverage": 1.0,
     "currency_exposure": {
@@ -7825,7 +7854,8 @@
     "confidence": "medium",
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/290713/ishares-treasury-bond-20%20yr-ucits-etf",
-      "https://fred.stlouisfed.org/series/DGS20"
+      "https://fred.stlouisfed.org/series/DGS20",
+      "https://www.ishares.com/ch/professionals/en/products/290713/ishares-treasury-bond-20+yr-ucits-etf"
     ],
     "as_of": "2026-09"
   },
@@ -7854,24 +7884,25 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "accumulating",
     "leverage": 1.0,
@@ -7886,9 +7917,10 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE00BK1PV551",
       "https://www.msci.com/documents/10199/178e6643-6ae6-47b9-82be-e1fc565ededb",
       "https://www.ishares.com/us/products/239696/ishares-msci-world-etf",
-      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
+      "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
+      "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf"
     ],
-    "as_of": "2026-11"
+    "as_of": "2026-12"
   },
   {
     "id": "ERES_DATADOG",
@@ -7951,10 +7983,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -7969,7 +8001,7 @@
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "1871-01-01"
   },
   {
@@ -8085,10 +8117,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -8104,7 +8136,7 @@
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2022-03-17",
     "exposures": {
       "equity": 0.9,
@@ -8511,16 +8543,15 @@
     "benchmark_index": "MarketVector Global Gold Miners",
     "strategy": "physical-replication",
     "geography": {
-      "Canada": 56,
-      "Other": 6,
-      "Other developed": 9,
+      "Canada": 57,
+      "Other": 5,
+      "Other developed": 10,
       "Other emerging": 4,
       "UK": 2,
-      "US": 23
+      "US": 22
     },
     "sectors": {
-      "Materials": 99,
-      "Other": 1
+      "Materials": 100
     },
     "distribution": "accumulating",
     "leverage": 1.0,
@@ -8531,7 +8562,7 @@
       "https://www.vaneck.com/ie/en/investments/gold-miners-etf/downloads/holdings/",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00BQQP9F84"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2015-03-25"
   },
   {
@@ -8655,25 +8686,26 @@
       "Denmark": 1,
       "France": 2,
       "Germany": 1,
-      "Italy": 3,
-      "Japan": 8,
+      "Italy": 2,
+      "Japan": 9,
       "Netherlands": 2,
-      "Other developed": 4,
+      "Other Europe": 2,
+      "Other developed": 3,
       "Other eurozone": 2,
       "Spain": 2,
       "Sweden": 2,
-      "UK": 2,
+      "UK": 1,
       "US": 66
     },
     "sectors": {
       "Communication Services": 9,
       "Consumer Discretionary": 10,
-      "Consumer Staples": 7,
+      "Consumer Staples": 6,
       "Energy": 4,
       "Financials": 19,
       "Health Care": 10,
       "Industrials": 8,
-      "Information Technology": 28,
+      "Information Technology": 29,
       "Materials": 2,
       "Real Estate": 1,
       "Utilities": 2
@@ -8691,7 +8723,7 @@
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/277246/ishares-factorselect-msci-world-ucits-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2015-09-04"
   },
   {
@@ -8714,12 +8746,13 @@
     "strategy": "fundamentally-weighted",
     "geography": {
       "Canada": 2,
-      "Japan": 5,
+      "Japan": 6,
+      "Other": 1,
       "Other Europe": 10,
       "Other developed": 2,
-      "Other eurozone": 15,
+      "Other eurozone": 14,
       "UK": 5,
-      "US": 61
+      "US": 60
     },
     "sectors": {
       "Communication Services": 4,
@@ -8728,8 +8761,8 @@
       "Energy": 2,
       "Financials": 9,
       "Health Care": 21,
-      "Industrials": 18,
-      "Information Technology": 20,
+      "Industrials": 19,
+      "Information Technology": 19,
       "Materials": 3,
       "Other": 1
     },
@@ -8815,16 +8848,16 @@
     "geography": {
       "Canada": 3,
       "Japan": 6,
-      "Other": 1,
+      "Other": 2,
       "Other Europe": 4,
       "Other developed": 3,
       "Other eurozone": 8,
-      "UK": 4,
+      "UK": 3,
       "US": 71
     },
     "sectors": {
-      "Communication Services": 6,
-      "Consumer Discretionary": 10,
+      "Communication Services": 7,
+      "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 6,
       "Financials": 16,
@@ -8884,10 +8917,10 @@
       "Consumer Discretionary": 11,
       "Consumer Staples": 8,
       "Energy": 8,
-      "Financials": 24,
+      "Financials": 23,
       "Health Care": 9,
       "Industrials": 16,
-      "Information Technology": 9,
+      "Information Technology": 10,
       "Materials": 9,
       "Other": 3
     },
@@ -8904,7 +8937,7 @@
       "https://markets.ft.com/data/etfs/tearsheet/holdings?s=DDGT:LSE:USD",
       "https://www.justetf.com/en/etf-profile.html?isin=IE000S67ID55"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2025-11-12"
   },
   {
@@ -8923,17 +8956,17 @@
     "strategy": "physical-replication",
     "geography": {
       "Ireland": 1,
-      "Other": 1,
-      "US": 98
+      "Other": 2,
+      "US": 97
     },
     "sectors": {
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -8947,7 +8980,7 @@
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "1993-01-22"
   },
   {
@@ -8996,7 +9029,7 @@
   {
     "id": "VTI",
     "isin": "US9229087690",
-    "name": "Vanguard Total Stock Market ETF",
+    "name": "Vanguard Morningstar Total Stock Market ETF",
     "ucits": false,
     "eu_retail": false,
     "source": "yahoo",
@@ -9004,8 +9037,8 @@
     "currency": "USD",
     "fees": 0.03,
     "asset_class": "equity",
-    "underlying": "CRSP US Total Market Index: ~3,600 US stocks across all capitalizations (large to micro)",
-    "benchmark_index": "CRSP US Total Market Index",
+    "underlying": "US equities from large caps to micro caps. Vanguard reported 3,511 stocks on 2026-10-31.",
+    "benchmark_index": "Morningstar US Total Market Index",
     "strategy": "physical-replication",
     "geography": {
       "US": 100
@@ -9031,7 +9064,8 @@
       "https://investor.vanguard.com/investment-products/etfs/profile/vti",
       "https://investor.vanguard.com/vmf/api/VTI/profile",
       "https://investor.vanguard.com/vmf/api/VTI/diversification",
-      "https://investor.vanguard.com/vmf/api/VTI/characteristic"
+      "https://investor.vanguard.com/vmf/api/VTI/characteristic",
+      "https://advisors.vanguard.com/investments/products/vti/vanguard-total-stock-market-etf"
     ],
     "as_of": "2026-10",
     "since": "2001-05-24"
@@ -9231,10 +9265,10 @@
       "Consumer Discretionary": 10,
       "Consumer Staples": 2,
       "Energy": 6,
-      "Financials": 20,
+      "Financials": 19,
       "Health Care": 22,
       "Industrials": 13,
-      "Information Technology": 12,
+      "Information Technology": 13,
       "Materials": 4,
       "Real Estate": 6,
       "Utilities": 3
@@ -9247,7 +9281,7 @@
       "https://www.ishares.com/us/products/239710/ishares-russell-2000-etf",
       "https://www.ishares.com/ch/professionals/en/products/239710/ishares-russell-2000-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2000-05-22"
   },
   {
@@ -9265,16 +9299,15 @@
     "benchmark_index": "Dow Jones U.S. Dividend 100",
     "strategy": "fundamentally-weighted",
     "geography": {
-      "Other": 1,
-      "US": 99
+      "US": 100
     },
     "sectors": {
-      "Communication Services": 5,
+      "Communication Services": 6,
       "Consumer Discretionary": 7,
-      "Consumer Staples": 20,
-      "Energy": 16,
+      "Consumer Staples": 21,
+      "Energy": 15,
       "Financials": 9,
-      "Health Care": 19,
+      "Health Care": 18,
       "Industrials": 8,
       "Information Technology": 16
     },
@@ -9289,7 +9322,7 @@
       "https://markets.ft.com/data/etfs/tearsheet/holdings?s=SCHD:PCQ:USD",
       "https://stockanalysis.com/etf/schd/"
     ],
-    "as_of": "2026-10",
+    "as_of": "2026-11",
     "since": "2011-10-20"
   },
   {
@@ -9349,9 +9382,9 @@
       "https://www.ishares.com/us/products/239467/ishares-tips-bond-etf",
       "https://www.ishares.com/ch/professionals/en/products/239467/ishares-tips-bond-etf"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2003-12-04",
-    "duration": 6.24
+    "duration": 6.21
   },
   {
     "id": "GLD",
@@ -9477,10 +9510,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -9495,7 +9528,7 @@
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2009-06-23",
     "exposures": {
       "equity": 3.0
@@ -9524,15 +9557,16 @@
     "sectors": null,
     "distribution": "distributing",
     "leverage": 3,
-    "notes": "3x daily long-duration treasuries; the bond half of the HFEA (Hedgefundie) pair with UPRO; 3x the underlying index's duration, extreme rate sensitivity plus volatility drag. `duration` is per unit of notional, i.e. the index's: Direxion's pages answer a script with an anti-bot challenge, so it is read off the other tracker of the same ICE US Treasury 20+ Year index (iShares TLT, effective duration 14.82 at 2026-11-24); fee, launch date and quarterly payout from stockanalysis.com",
+    "notes": "3x daily long-duration treasuries; the bond half of the HFEA (Hedgefundie) pair with UPRO; 3x the underlying index's duration, extreme rate sensitivity plus volatility drag. `duration` is per unit of notional, i.e. the index's: Direxion's pages answer a script with an anti-bot challenge, so it is read off the other tracker of the same ICE US Treasury 20+ Year index (iShares TLT, effective duration 14.88 at 2026-12-03); fee, launch date and quarterly payout from stockanalysis.com",
     "confidence": "high",
     "sources": [
       "https://stockanalysis.com/etf/tmf/",
-      "https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf"
+      "https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf",
+      "https://www.ishares.com/ch/professionals/en/products/239454/ishares-20-year-treasury-bond-etf"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-12",
     "since": "2009-04-16",
-    "duration": 14.82,
+    "duration": 14.88,
     "exposures": {
       "government-bond": 3.0
     }
@@ -9969,7 +10003,7 @@
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1,
-    "duration": 14.83,
+    "duration": 14.86,
     "since": "2017-09-21",
     "notes": "EUR-hedged share class of IDTL (IE00BSKRJZ44); strips the USD FX from the long-duration Treasury sleeve; deflation/recession hedge. Same bond book as DTLA and IDTL, so the same effective duration, as reported by iShares. Its public NAV is a PRICE return: price the holding with it, never compute a statistic on it, use DTLETR for that.",
     "confidence": "high",
@@ -9978,7 +10012,7 @@
       "https://www.ishares.com/ch/professionals/en/products/290713/ishares-treasury-bond-20%20yr-ucits-etf",
       "https://www.ishares.com/ch/professionals/en/products/290713/ishares-treasury-bond-20+yr-ucits-etf"
     ],
-    "as_of": "2026-11"
+    "as_of": "2026-12"
   },
   {
     "id": "DBXG",
@@ -10079,10 +10113,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -10099,7 +10133,7 @@
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
-    "as_of": "2026-09"
+    "as_of": "2026-10"
   },
   {
     "id": "IE000UWJUW87",
@@ -10327,11 +10361,11 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "duration": 0.18,
+    "duration": 0.16,
     "currency_exposure": {
       "EUR": 100
     },
-    "notes": "BlackRock's entry in the euro AAA CLO ETF segment (launched 2025-07-18), the cheapest tier at 0.25 %; effective duration 0.18 years on the issuer's page (2026-11-24). Measured against the ESTR ETF over its own window: 3.37 %/yr against 2.01 %, so +136 bp net of fees, worst drawdown 0.30 %. Read the mandate before treating it as a pure AAA sleeve: up to a fifth of the book may sit in A- or better, which is a step down the capital structure that the name does not say.",
+    "notes": "BlackRock's entry in the euro AAA CLO ETF segment (launched 2025-07-18), the cheapest tier at 0.25 %; effective duration 0.16 years on the issuer's page (2026-12-02). Measured against the ESTR ETF over its own window: 3.37 %/yr against 2.01 %, so +136 bp net of fees, worst drawdown 0.30 %. Read the mandate before treating it as a pure AAA sleeve: up to a fifth of the book may sit in A- or better, which is a step down the capital structure that the name does not say.",
     "confidence": "medium",
     "sources": [
       "https://www.ishares.com/ch/professionals/en/products/343060/ishares-aaa-clo-active-ucits-etf",
@@ -10820,24 +10854,25 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "accumulating",
     "leverage": 2,
@@ -10848,7 +10883,7 @@
       "https://www.man.com/documents/download/1d637-56fd1-87cae-44b39/Man_Active_Trend_Enhanced_UCITS_ETF_I_H_USD_Key_Information_Document_Fran%C3%A7ais_%28France%29_20-10-2026.pdf",
       "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2026-10-22",
     "exposures": {
       "equity": 1,
@@ -10884,24 +10919,25 @@
       "Germany": 2,
       "Japan": 6,
       "Netherlands": 1,
-      "Other developed": 3,
-      "Other eurozone": 2,
+      "Other Europe": 1,
+      "Other developed": 1,
+      "Other eurozone": 3,
       "Switzerland": 2,
       "UK": 4,
       "US": 73
     },
     "sectors": {
-      "Communication Services": 7,
+      "Communication Services": 8,
       "Consumer Discretionary": 9,
       "Consumer Staples": 6,
       "Energy": 4,
-      "Financials": 17,
-      "Health Care": 11,
+      "Financials": 16,
+      "Health Care": 10,
       "Industrials": 11,
       "Information Technology": 28,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "accumulating",
     "leverage": 2,
@@ -10912,7 +10948,7 @@
       "https://www.man.com/documents/download/f581b-c5a1a-0113a-b5add/Man_Active_Trend_Enhanced_UCITS_ETF_I_H_EUR_Key_Information_Document_Fran%C3%A7ais_%28France%29_20-10-2026.pdf",
       "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
     ],
-    "as_of": "2026-11",
+    "as_of": "2026-12",
     "since": "2026-10-22",
     "currency_hedged": true,
     "hedged_to": "EUR",
@@ -10951,10 +10987,10 @@
       "Communication Services": 9,
       "Consumer Discretionary": 10,
       "Consumer Staples": 5,
-      "Energy": 3,
-      "Financials": 13,
-      "Health Care": 11,
-      "Industrials": 8,
+      "Energy": 4,
+      "Financials": 12,
+      "Health Care": 10,
+      "Industrials": 9,
       "Information Technology": 35,
       "Materials": 2,
       "Real Estate": 2,
@@ -10969,7 +11005,7 @@
       "https://www.sec.gov/Archives/edgar/data/2065379/000119312525317204/d93472d497k.htm",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy"
     ],
-    "as_of": "2026-09",
+    "as_of": "2026-10",
     "since": "2025-12-16",
     "exposures": {
       "equity": 1,
