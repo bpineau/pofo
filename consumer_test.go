@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bpineau/pofo/pkg/marketdata"
 )
@@ -61,5 +62,26 @@ func TestLibraryConsumer(t *testing.T) {
 		if _, err := s.Stats(); err != nil {
 			t.Fatalf("%s: %v", s.Symbol, err)
 		}
+	}
+}
+
+func TestScanBundleStaleBoundary(t *testing.T) {
+	const id = "TREND-PURE-NET-USD"
+	s, err := marketdata.Bundled(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	today := time.Now().UTC().Truncate(24 * time.Hour)
+	age := int(today.Sub(s.Last().Date) / (24 * time.Hour))
+	out, err := exec.CommandContext(t.Context(), "go", "run", "examples/code/scanbundle.go",
+		"-only", id, "-stale", strconv.Itoa(age)).CombinedOutput()
+	if err != nil {
+		t.Fatalf("scanbundle: %v\n%s", err, out)
+	}
+	if !time.Now().UTC().Truncate(24 * time.Hour).Equal(today) {
+		t.Skip("UTC date changed during the scan")
+	}
+	if !strings.Contains(string(out), id) || strings.Contains(string(out), "stale ") {
+		t.Fatalf("expected a series exactly at the age limit to be current:\n%s", out)
 	}
 }
