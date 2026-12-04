@@ -101,7 +101,7 @@ func TestBundledSeriesHaveNoHoles(t *testing.T) {
 				if known, ok := knownGaps[key]; ok && g.Days <= float64(known.maxDays) {
 					continue
 				}
-				t.Errorf("%s: %.0f days between %s and %s, beyond the %.0f its pace allows",
+				t.Errorf("%s: %.0f days between %s and %s, beyond the %g its pace allows",
 					key, g.Days, g.From.Format(time.DateOnly), g.To.Format(time.DateOnly), g.Limit)
 			}
 		}
