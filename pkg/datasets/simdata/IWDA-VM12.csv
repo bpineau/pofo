@@ -3,7 +3,7 @@
 # name: iShares Core MSCI World in EUR, volatility-managed, 12 % target (strategy)
 # method: IWDA in EUR (real from 2009, MSCI World reconstruction before, EURUSD spot, daily from 1972) held at m = 12% / realized vol of the last 63 sessions, bounded to [0.5, 1], refreshed at month ends and held in between, the rest in XEON (real from 2007, euro overnight chain less 0.10%/yr before); Moreira-Muir (JF 2017)
 # validation: not validated (no real series)
-# generated: 2026-11-25
+# generated: 2026-12-04
 date,close
 1972-03-31,100.000000
 1972-04-03,100.343573
@@ -14210,5 +14210,12 @@ date,close
 2026-11-19,6560.812002
 2026-11-20,6358.765284
 2026-11-23,6550.901121
-2026-11-24,6441.442396
-2026-11-25,6342.140921
+2026-11-24,6450.068749
+2026-11-25,6321.857404
+2026-11-26,6510.784941
+2026-11-27,6586.478270
+2026-11-30,6646.900597
+2026-12-01,6707.116053
+2026-12-02,6725.148933
+2026-12-03,6725.804154
+2026-12-04,6712.859717

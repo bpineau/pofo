@@ -3,7 +3,7 @@
 # name: Plenum CAT Bond Defensive R EUR (backcast)
 # method: the EUR-hedged ILS fund composite (see ILSFUNDE), rescaled to the class's own monthly volatility and then lifted to its ongoing charge, spliced behind the fund's real NAVs; monthly before 2010-09, the fund's own weekly cadence after
 # validation: corr=0.292 (weekly 0.421) beta=0.29 TE=3.1%/yr CAGR sim 2.52% vs real 1.97% (overlap 858 d from 2010-09-06 to 2026-09-30) vs LI0115208543
-# generated: 2026-11-25
+# generated: 2026-12-04
 # simulated-before: 2010-09-06
 date,close
 2005-12-31,81.978483
@@ -2142,3 +2142,10 @@ date,close
 2026-11-20,137.850000
 2026-11-23,137.910000
 2026-11-24,137.930000
+2026-11-25,137.940000
+2026-11-26,137.960000
+2026-11-27,137.910000
+2026-11-30,137.950000
+2026-12-01,137.970000
+2026-12-02,137.990000
+2026-12-03,137.990000

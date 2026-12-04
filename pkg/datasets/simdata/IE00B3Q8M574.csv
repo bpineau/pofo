@@ -3,7 +3,7 @@
 # name: GAM Star Cat Bond EUR hedged (backcast)
 # method: the EUR-hedged ILS fund composite (see ILSFUNDE), rescaled to the class's own monthly volatility and then lifted to its ongoing charge, spliced behind the fund's real NAVs; monthly before 2011-10, the fund's own weekly cadence after
 # validation: corr=0.352 (weekly 0.797) beta=0.34 TE=3.1%/yr CAGR sim 2.73% vs real 4.37% (overlap 1022 d from 2011-10-31 to 2026-09-30) vs IE00B3Q8M574
-# generated: 2026-11-25
+# generated: 2026-12-04
 # simulated-before: 2011-10-31
 date,close
 2005-12-31,7.769286
@@ -2594,3 +2594,8 @@ date,close
 2026-11-20,19.097000
 2026-11-23,19.109800
 2026-11-24,19.112400
+2026-11-25,19.114300
+2026-11-27,19.115100
+2026-11-30,19.118300
+2026-12-01,19.123100
+2026-12-02,19.127600

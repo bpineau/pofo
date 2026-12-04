@@ -2,8 +2,8 @@
 # id: ERES_DATADOG-NAV
 # name: Actions Datadog C (FCPE, PEE Datadog France) (official daily NAV, EUR)
 # method: official NAV history from the airfund.io delivery API (share code 990000124099, widget 41481ca4-919c-46c0-9ca1-41a880ff4e8e), as published by the management company; offline fallback of the live source and real segment of the ERES_DATADOG recipe
-# validation: 358 NAVs, 2021-07-22 → 2026-11-23, checked against the catalog inception and a 45% per-NAV move bound
-# generated: 2026-11-25
+# validation: 364 NAVs, 2021-07-22 → 2026-12-02, checked against the catalog inception and a 45% per-NAV move bound
+# generated: 2026-12-04
 date,close
 2021-07-22,100.000000
 2021-07-23,102.550000
@@ -363,3 +363,9 @@ date,close
 2026-11-19,165.580000
 2026-11-20,154.980000
 2026-11-23,165.460000
+2026-11-24,156.690000
+2026-11-25,150.350000
+2026-11-27,155.440000
+2026-11-30,161.530000
+2026-12-01,163.210000
+2026-12-02,175.130000

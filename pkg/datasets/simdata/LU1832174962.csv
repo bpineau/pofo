@@ -2,8 +2,8 @@
 # id: LU1832174962
 # name: Independance AM Europe Small: France sibling graft
 # method: Independance AM France Small & Mid NAV (LU0131510165, same manager and process, monthly correlation ~0.95 on the 2018-2026 overlap; fees already in NAV, no adjustment) as the pre-inception proxy; real LU1832174962 grafted from 2018
-# validation: corr=0.928 (weekly 0.951) beta=0.93 TE=6.7%/yr CAGR sim 4.97% vs real 10.84% (overlap 1597 d from 2018-06-13 to 2026-11-23) vs LU1832174962
-# generated: 2026-11-25
+# validation: corr=0.928 (weekly 0.951) beta=0.92 TE=6.7%/yr CAGR sim 5.35% vs real 11.21% (overlap 1604 d from 2018-06-13 to 2026-12-02) vs LU1832174962
+# generated: 2026-12-04
 # simulated-before: 2018-06-13
 date,close
 1990-08-17,3.773115
@@ -2476,3 +2476,9 @@ date,close
 2026-11-20,233.670000
 2026-11-23,238.520000
 2026-11-24,235.330000
+2026-11-25,231.580000
+2026-11-26,237.700000
+2026-11-27,240.710000
+2026-11-30,241.440000
+2026-12-01,243.590000
+2026-12-02,245.980000

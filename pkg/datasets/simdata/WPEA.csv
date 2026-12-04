@@ -2,8 +2,8 @@
 # id: WPEA
 # name: iShares MSCI World Swap PEA: MSCI World net TR in EUR (1971 with -refdata)
 # method: iShares Core MSCI World net TR in USD (real IWDA from 2009, MSCIWORLD-USD refdata + ^990100-USD-STRD daily shape before, 0.20%/yr TER) converted USD->EUR at EURUSD spot (bundled ECU/DM/EUR proxy back to 1971); real WPEA grafted from 2024
-# validation: corr=0.898 (weekly 0.937) beta=0.91 TE=6.6%/yr CAGR sim 12.04% vs real 11.81% (overlap 664 d from 2024-04-02 to 2026-11-25) vs WPEA
-# generated: 2026-11-25
+# validation: corr=0.900 (weekly 0.938) beta=0.92 TE=6.6%/yr CAGR sim 14.48% vs real 14.16% (overlap 671 d from 2024-04-02 to 2026-12-04) vs WPEA
+# generated: 2026-12-04
 # simulated-before: 2024-04-02
 date,close
 1971-01-31,0.076577
@@ -14093,3 +14093,10 @@ date,close
 2026-11-23,6.949000
 2026-11-24,6.829000
 2026-11-25,6.706000
+2026-11-26,6.893000
+2026-11-27,6.968000
+2026-11-30,7.050000
+2026-12-01,7.121000
+2026-12-02,7.152000
+2026-12-03,7.173000
+2026-12-04,7.108000
