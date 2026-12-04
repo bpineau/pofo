@@ -1474,6 +1474,75 @@
     }
   },
   {
+    "id": "IE000F2IX674",
+    "isin": "IE000F2IX674",
+    "aliases": [
+      "SWSC",
+      "SWSC.L"
+    ],
+    "name": "State Street World Small Cap Enhanced Active Equity UCITS ETF (Acc)",
+    "ucits": true,
+    "eu_retail": true,
+    "source": "ft",
+    "symbol": "SWSC",
+    "xid": "1047762945",
+    "currency": "USD",
+    "fees": 0.45,
+    "asset_class": "equity",
+    "underlying": "Actively selected small-cap equities in developed markets worldwide",
+    "benchmark_index": "MSCI World Small Cap Index (net total return)",
+    "strategy": "active",
+    "geography": {
+      "Australia": 4,
+      "Canada": 5,
+      "Denmark": 2,
+      "France": 1,
+      "Germany": 1,
+      "Hong Kong": 1,
+      "Israel": 1,
+      "Italy": 1,
+      "Japan": 11,
+      "Netherlands": 1,
+      "Norway": 1,
+      "Other eurozone": 1,
+      "Singapore": 1,
+      "Sweden": 3,
+      "Switzerland": 1,
+      "UK": 4,
+      "US": 61
+    },
+    "sectors": {
+      "Communication Services": 2,
+      "Consumer Discretionary": 11,
+      "Consumer Staples": 3,
+      "Energy": 3,
+      "Financials": 16,
+      "Health Care": 13,
+      "Industrials": 21,
+      "Information Technology": 14,
+      "Materials": 9,
+      "Real Estate": 7,
+      "Utilities": 1
+    },
+    "distribution": "accumulating",
+    "leverage": 1,
+    "notes": "The unhedged USD share class launched on January 26, 2026. Quotes follow the London USD listing from January 29. The primary listing in Milan trades in EUR under the same ticker. The manager selects stocks using quality, value, sentiment and catalyst signals. Country and sector allocations are from State Street on December 3, 2026. Other eurozone groups Belgium, Austria, Finland, Portugal and Spain.",
+    "confidence": "high",
+    "sources": [
+      "https://www.ssga.com/uk/en_gb/institutional/etfs/state-street-world-small-cap-enhanced-active-equity-ucits-etf-acc-swsc-im",
+      "https://www.ssga.com/library-content/products/factsheets/etfs/emea/factsheet-emea-en_gb-swsc-im.pdf",
+      "https://www.ssga.com/library-content/kids?country=ie&documentType=kid&isin=IE000F2IX674&language=en_gb&ticker=swsc-im",
+      "https://markets.ft.com/data/etfs/tearsheet/summary?s=SWSC:LSE:USD"
+    ],
+    "as_of": "2026-12",
+    "since": "2026-01-26",
+    "factors": [
+      "size",
+      "value",
+      "quality"
+    ]
+  },
+  {
     "id": "IE000KF370H3",
     "isin": "IE000KF370H3",
     "aliases": [
