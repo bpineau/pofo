@@ -94,9 +94,11 @@
     "confidence": "high",
     "sources": [
       "https://www.cmegroup.com/markets/energy/crude-oil/light-sweet-crude.html",
-      "https://www.cftc.gov/PressRoom/PressReleases/8315-20"
+      "https://www.cftc.gov/PressRoom/PressReleases/8315-20",
+      "https://finance.yahoo.com/quote/CL%3DF/history/"
     ],
-    "since": null
+    "since": null,
+    "as_of": "2026-12"
   },
   {
     "id": "CTA",
@@ -597,24 +599,39 @@
     "benchmark_index": "ESTR + 100 bps",
     "strategy": "active",
     "geography": {
-      "Other": 20,
-      "Other Europe": 80
+      "Austria": 3,
+      "Belgium": 5,
+      "Czech Republic": 4,
+      "France": 10,
+      "Germany": 7,
+      "Italy": 2,
+      "Luxembourg": 17,
+      "Netherlands": 3,
+      "Norway": 3,
+      "Other": 15,
+      "Poland": 3,
+      "Slovenia": 2,
+      "Spain": 7,
+      "Sweden": 10,
+      "UK": 9
     },
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1,
-    "notes": "Active flexible EUR bond fund (Flornoy Ferri); benchmark-agnostic, top-down + bottom-up; suits low-rate or credit-spread tightening regimes. Duration is the monthly factsheet's rate sensitivity (4.54 at 31/08/2026, inside the [0, 7] band the same sheet states); the geography split was not re-read (the factsheet draws it as bars without printed values) and stays undated. The fee is the KID's recurring 'management fees and other' cost, 1.11%/yr on actual costs (KID of 2026-07-28), against a 1.10% maximum on the factsheet",
+    "notes": "Flornoy Ferri's October 30 report gives rate sensitivity of 4.77, with 0.5% net foreign-currency exposure after hedging. Geography follows the country bars on page 2, rounded to whole percentages. Other includes smaller countries and the unallocated balance. The November 18 KID reports recurring management and operating costs of 1.11%.",
     "confidence": "medium",
     "sources": [
       "https://www.flornoyferri.com/nos_fonds/omnibond/",
-      "https://www.flornoyferri.com/wp-content/uploads/2020/06/Fiche_Fonds_OMNIBOND_Part-R.pdf",
-      "https://www.flornoyferri.com/wp-content/uploads/2020/06/DIC-OMNIBOND-Action-R.pdf"
+      "https://www.flornoyferri.com/wp-content/uploads/2020/06/Fiche_Omnibond_Part-R.pdf",
+      "https://www.flornoyferri.com/wp-content/uploads/2020/06/DIC-OMNIBOND-Action-R-261118.pdf"
     ],
     "since": "2011-12-16",
-    "duration": 4.5,
+    "duration": 4.77,
     "currency_exposure": {
-      "EUR": 100
-    }
+      "EUR": 99,
+      "SEK": 1
+    },
+    "as_of": "2026-10"
   },
   {
     "id": "FR0011550185",
@@ -1006,7 +1023,7 @@
     "source": "yahoo",
     "symbol": "BHMG.L",
     "currency": "GBp",
-    "fees": 0,
+    "fees": 2.27,
     "asset_class": "other",
     "underlying": "Feeder into Brevan Howard Master Fund Limited; global macro and relative-value trading across fixed income and FX",
     "benchmark_index": null,
@@ -1015,12 +1032,15 @@
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1,
-    "notes": "Global macro hedge fund (Brevan Howard); low equity correlation; hedges interest-rate and macro tail risks; London-listed closed-end vehicle (Guernsey, admitted to the LSE 2007-03-14 per the company site). The fees of the master fund are inside the NAV and the monthly factsheet prints no ongoing charge, so `fees` stays 0 (unknown). Each class faces a yearly class-closure vote (circulars of January 2025 and 2026 on the company site)",
+    "notes": "London-listed GBP feeder into Brevan Howard Master Fund, admitted on 2007-03-14. The June 2026 interim report annualises GBP 22,209,519 of company expenses and GBP 9,226,780 of allocated master-fund expenses over average GBP-class NAV of GBP 1,387,389,964. This gives 2.27% before performance fees. The report's 2.79% includes them. Dividends are at the board's discretion.",
     "confidence": "high",
     "sources": [
-      "https://bhmacro.com/"
+      "https://bhmacro.com/",
+      "https://bhmacro.com/wp-content/uploads/2026/09/BH-Macro-Limited-Interim-Report-2026-1.pdf",
+      "https://bhmacro.com/wp-content/uploads/2025/09/BHM-Annual-Report-2025.pdf"
     ],
-    "since": "2007-03-14"
+    "since": "2007-03-14",
+    "as_of": "2026-06"
   },
   {
     "id": "IE0003R87OG3",
@@ -3361,19 +3381,28 @@
     "benchmark_index": "ICE BofA US 3-Month Treasury Bill Index",
     "strategy": "active",
     "geography": {
-      "US": 85,
-      "Other": 15
+      "US": 51,
+      "UK": 6,
+      "Canada": 6,
+      "Germany": 4,
+      "Other": 33
     },
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1.0,
-    "notes": "PIMCO's flagship USD cash-management ETF; near-cash liquidity sleeve with active credit selection. Launched 2011-02-22 (justETF, and the first quote; the 2009 date this record carried was not the class's). The geography and the 0.4 duration were not re-read (PIMCO's pages are JavaScript-only) and stay undated",
+    "notes": "USD cash-management ETF with monthly distributions. Geography uses justETF's four disclosed countries at September 30 and groups the rest under Other. PIMCO reports 0.24 years of effective duration on October 31. PIMCO's September 30 investment schedule shows dollar-denominated positions. Its FX forwards are assigned to the separate GBP-hedged class.",
     "confidence": "medium",
     "sources": [
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B67B7N93"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B67B7N93",
+      "https://www.discovery.co.za/invest-public/ws/documvest-factsheet/download/IE00B67B7N93",
+      "https://dl.avl-investmentfonds.de/fds/IE00B67B7N93-HALBJAHRBER-EN-20260930.pdf"
     ],
     "since": "2011-02-22",
-    "duration": 0.4
+    "duration": 0.24,
+    "as_of": "2026-09",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "IE00B6R52259",
@@ -5830,7 +5859,7 @@
     "source": "ft",
     "xid": "8542",
     "currency": "EUR",
-    "fees": 2.11,
+    "fees": 2.08,
     "asset_class": "equity",
     "underlying": "French small- and mid-cap listed companies selected by Quality Value methodology",
     "benchmark_index": "CAC Mid & Small NR",
@@ -5838,38 +5867,39 @@
     "geography": {
       "France": 89,
       "Germany": 3,
-      "Norway": 3,
       "Luxembourg": 2,
-      "Spain": 2,
-      "Other Europe": 1
+      "Norway": 4,
+      "Spain": 2
     },
     "sectors": {
-      "Industrials": 34,
-      "Communication Services": 14,
-      "Consumer Discretionary": 14,
-      "Financials": 13,
-      "Information Technology": 11,
-      "Energy": 5,
+      "Communication Services": 13,
+      "Consumer Discretionary": 9,
       "Consumer Staples": 4,
-      "Materials": 2,
-      "Other": 2,
+      "Energy": 6,
+      "Financials": 11,
+      "Health Care": 1,
+      "Industrials": 34,
+      "Information Technology": 14,
+      "Materials": 4,
+      "Other": 3,
       "Real Estate": 1
     },
     "distribution": "accumulating",
     "leverage": 1,
-    "notes": "Active French small/mid-cap fund whose SICAV was launched 17/08/1990, which is where its published track record and the FT series both start (the A class itself is younger, the NAV chain is not); Quality Value stock-picking; PEA-eligible, and PEA-PME is NOT among its wrappers unlike its Europe sibling. Geography and sectors from the July 2026 monthly reporting: 'France' is a mandate, not a book, and about a tenth of it sits outside France (Norway carries the fund's only material non-euro exposure). fees pins the KID's recurring charge (2.11%, DIC of 17/02/2026, management fee 1.95%), with 0.38% of transaction costs and a 10% performance fee over the CAC Mid & Small NR outside it.",
+    "notes": "The French SICAV's published record starts in 1990 and predates the A class. The fund is PEA-eligible. Geography and sectors cover the common portfolio on October 30. Industrials groups B2B services, capital goods, transport, engineering and defence. The July 22 A-class KID reports annual operating costs of 2.08%, excluding transaction costs and performance fees.",
     "confidence": "high",
     "sources": [
       "https://www.independance-am.com/en/our-funds/france-small/",
-      "https://www.independance-am.com/wp-content/uploads/2026/08/260731-reporting-france-small-mid-x-eur-c2-en.pdf",
-      "https://www.independance-am.com/wp-content/uploads/2026/03/kiddoc-2026-02-17-fr-00-2026-02-17-lu0131510165-independance-am-sicav-france-small--and--mid-classe-a-c.pdf"
+      "https://www.independance-am.com/wp-content/uploads/2026/11/261030-reporting-france-small-mid-x-eur-c2-en.pdf",
+      "https://www.independance-am.com/wp-content/uploads/2026/09/kiddoc-en-00-2026-07-22-lu0131510165-independance-am-sicav-france-small--and--mid-classe-a-c.pdf"
     ],
     "since": "1990-08-17",
     "factors": [
       "size",
       "value",
       "quality"
-    ]
+    ],
+    "as_of": "2026-10"
   },
   {
     "id": "LU0171307068",
@@ -6054,16 +6084,17 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1,
-    "notes": "EUR cash-equivalent (XEON); tracks overnight ESTR rate; used as a liquidity sleeve or short-term cash parking vehicle",
+    "notes": "EUR cash-equivalent (XEON); tracks overnight ESTR rate; used as a liquidity sleeve or short-term cash parking vehicle. The October 30 factsheet confirms the accruing class and 0.10% fee. Its benchmark compounds an overnight rate. The factsheet gives no effective duration.",
     "confidence": "high",
     "sources": [
-      "https://etf.dws.com/en-gb/LU0290358497-ii-eur-overnight-rate-swap-ucits-etf-1c/"
+      "https://etf.dws.com/en-gb/LU0290358497-ii-eur-overnight-rate-swap-ucits-etf-1c/",
+      "https://etf.deutsche-am.com/download/asset/0b9d2926-b862-43e8-925a-26f8cb55df4d"
     ],
     "since": "2007-05-25",
-    "duration": 0.05,
     "aliases": [
       "XEON"
-    ]
+    ],
+    "as_of": "2026-10"
   },
   {
     "id": "LU0319687124",
@@ -6581,53 +6612,47 @@
     "source": "ft",
     "xid": "118135654",
     "currency": "EUR",
-    "fees": 2.11,
+    "fees": 2.08,
     "asset_class": "equity",
     "underlying": "European (ex-UK) small- and mid-cap listed companies selected by Quality Value methodology",
     "benchmark_index": "STOXX Europe Small ex UK NR",
     "strategy": "active",
     "geography": {
-      "France": 37,
-      "Italy": 23,
-      "Other Europe": 13,
-      "Spain": 12,
-      "Netherlands": 8,
-      "Greece": 7
+      "France": 21,
+      "Germany": 7,
+      "Greece": 9,
+      "Italy": 8,
+      "Other Europe": 42,
+      "Spain": 13
     },
     "sectors": {
-      "Industrials": 58,
-      "Consumer Discretionary": 14,
-      "Energy": 7,
-      "Materials": 5,
       "Communication Services": 3,
+      "Consumer Discretionary": 8,
+      "Energy": 9,
+      "Financials": 1,
       "Health Care": 3,
+      "Industrials": 63,
       "Information Technology": 3,
-      "Real Estate": 3,
-      "Financials": 2,
-      "Other": 2
+      "Materials": 6,
+      "Other": 1,
+      "Real Estate": 3
     },
     "distribution": "accumulating",
     "leverage": 1,
-    "currency_exposure": {
-      "CHF": 2,
-      "DKK": 4,
-      "EUR": 88,
-      "NOK": 3,
-      "SEK": 3
-    },
-    "notes": "Active European small/mid-cap value fund (ex-UK) since 2018; Quality Value ESG-integrated strategy; high industrials concentration (the manager's own labels put engineering, capital goods, defence, B2B services and transport together at 58%); geography/sectors from the July 2026 monthly reporting (page 2 pie + sector table), fund assets EUR 1,161m over 73 holdings; currency_exposure ~90% EUR with a Nordic/Swiss tail (DKK/SEK/NOK/CHF). fees pins the KID's recurring charge (2.11%, DIC of 17/02/2026, management fee 1.95%); on top of it sit 0.49% of transaction costs and a 10% performance fee over the STOXX index, worth 1.52% of NAV in the KID's own illustration, so the realized cost in a strong year is roughly double the pin.",
+    "notes": "European small/mid-cap Quality Value fund. Other Europe is the geographical residual reported by the manager and spans multiple currencies. Geography and sectors cover the common portfolio on October 30. Industrials groups B2B services, capital goods, transport, engineering and defence. The July 22 A-class KID reports annual operating costs of 2.08%, excluding transaction costs and performance fees.",
     "confidence": "high",
     "sources": [
       "https://www.independance-am.com/en/our-funds/europe-small/",
-      "https://www.independance-am.com/wp-content/uploads/2026/08/260731-reporting-europe-small-x-eur-c2-en.pdf",
-      "https://www.independance-am.com/wp-content/uploads/2026/03/kiddoc-2026-02-17-fr-00-2026-02-17-lu1832174962-independance-am-sicav-europe-small-classe-a-c.pdf"
+      "https://www.independance-am.com/wp-content/uploads/2026/11/261030-reporting-europe-small-x-eur-c2-en.pdf",
+      "https://www.independance-am.com/wp-content/uploads/2026/09/kiddoc-en-00-2026-07-22-lu1832174962-independance-am-sicav-europe-small-classe-a-c.pdf"
     ],
     "since": "2018-06-13",
     "factors": [
       "size",
       "value",
       "quality"
-    ]
+    ],
+    "as_of": "2026-10"
   },
   {
     "id": "LU2655993207",
@@ -6693,43 +6718,46 @@
     "source": "ft",
     "xid": "936737322",
     "currency": "EUR",
-    "fees": 2.11,
+    "fees": 2.08,
     "asset_class": "equity",
     "underlying": "European mid-cap equities (developed Europe ex UK, active quality-value stock-picking)",
     "benchmark_index": "STOXX Europe ex UK Mid NR",
     "strategy": "active",
     "geography": {
-      "France": 25,
-      "Greece": 10,
-      "Italy": 22,
-      "Netherlands": 8,
-      "Other Europe": 20,
-      "Spain": 15
+      "France": 28,
+      "Italy": 7,
+      "Netherlands": 9,
+      "Other Europe": 34,
+      "Spain": 14,
+      "UK": 8
     },
     "sectors": {
-      "Communication Services": 2,
-      "Consumer Discretionary": 10,
-      "Consumer Staples": 4,
-      "Energy": 14,
-      "Financials": 9,
+      "Communication Services": 4,
+      "Consumer Discretionary": 9,
+      "Energy": 11,
+      "Financials": 10,
       "Health Care": 1,
       "Industrials": 51,
-      "Information Technology": 4,
-      "Materials": 4,
-      "Utilities": 1
+      "Information Technology": 5,
+      "Materials": 6,
+      "Real Estate": 3
     },
     "distribution": "accumulating",
     "leverage": 1,
-    "notes": "Active quality-value European mid-cap fund; PEA/AV eligible; relatively concentrated, high tracking error vs benchmark",
+    "notes": "European mid-cap Quality Value fund. The share-class launch date is the date reported for A (C) by FT. Geography and sectors cover the common portfolio on October 30. Industrials groups B2B services, capital goods, transport, engineering and defence. The July 22 A-class KID reports annual operating costs of 2.08%, excluding transaction costs and performance fees.",
     "confidence": "medium",
     "sources": [
-      "https://www.independance-am.com/en/our-funds/independance-europe-mid/"
+      "https://www.independance-am.com/en/our-funds/independance-europe-mid/",
+      "https://www.independance-am.com/wp-content/uploads/2026/11/261030-reporting-europe-mid-i-eur-c3-en-1.pdf",
+      "https://www.independance-am.com/wp-content/uploads/2026/09/kiddoc-en-00-2026-07-22-lu2798962978-independance-am-sicav-europe-mid-classe-a-c.pdf",
+      "https://markets.ft.com/data/funds/tearsheet/summary?s=LU2798962978:EUR"
     ],
-    "since": "2024-09-30",
+    "since": "2024-10-01",
     "factors": [
       "value",
       "quality"
-    ]
+    ],
+    "as_of": "2026-10"
   },
   {
     "id": "LU2951555585",
@@ -6946,25 +6974,31 @@
     "benchmark_index": "active (supplemental: 70% ICE BofA 8% Constrained Core West Preferred & Jr Subordinated Securities + 30% ICE BofA Contingent Capital; regulatory: Bloomberg Global Aggregate USD Hedged)",
     "strategy": "active",
     "geography": {
-      "Other": 10,
-      "Other Europe": 20,
-      "US": 70
+      "Canada": 5,
+      "France": 5,
+      "Italy": 11,
+      "Other": 11,
+      "UK": 26,
+      "US": 42
     },
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1,
-    "notes": "Actively managed preferred/hybrid bank capital securities; high income; credit- and rate-sensitive. IDENTITY FIXED 2026-09: this record was keyed PFOCX, a ticker that is NOT this fund but the C class of the PIMCO International Bond Fund (U.S. Dollar-Hedged), and its ISIN and quotes were that fund's (the 1992 history, the 1996 flat runs and -12.9% step once read as a predecessor's); it now points at the Institutional class of the fund it always described (ticker PFINX, class launched 2015-04-13, ISIN from its CUSIP 72202E682, which FT's search resolves to PFINX). Fee: the summary prospectus of 2026-08-01 gives 0.97%/yr net of waiver, of which 0.17% interest expense; the pin is the 0.80% excluding it, the same reading as AQMIX's. The geography and the 4.0 duration were not re-read (PIMCO's pages are JavaScript-only, FT's region table covers only the equity sliver) and stay undated",
+    "notes": "Actively managed preferred/hybrid bank capital securities; high income; credit- and rate-sensitive. IDENTITY FIXED 2026-09: this record was keyed PFOCX, a ticker that is NOT this fund but the C class of the PIMCO International Bond Fund (U.S. Dollar-Hedged), and its ISIN and quotes were that fund's (the 1992 history, the 1996 flat runs and -12.9% step once read as a predecessor's); it now points at the Institutional class of the fund it always described (ticker PFINX, class launched 2015-04-13, ISIN from its CUSIP 72202E682, which FT's search resolves to PFINX). Fee: the summary prospectus of 2026-08-01 gives 0.97%/yr net of waiver, of which 0.17% interest expense; the pin is the 0.80% excluding it, the same reading as AQMIX's. The June 30 Schwab report supplies the top five countries as percentages of the fund. PIMCO reports effective duration of 4.71 years on October 31.",
     "confidence": "low",
     "sources": [
       "https://www.sec.gov/Archives/edgar/data/810893/000119312526321560/d119100d497k.htm",
       "https://markets.ft.com/data/funds/tearsheet/summary?s=PFINX",
-      "https://stockanalysis.com/quote/mutf/pfinx/"
+      "https://stockanalysis.com/quote/mutf/pfinx/",
+      "https://www.schwab.wallst.com/Prospect/Research/mutualfunds/reports/reportRetrieve.asp?FundName=PIMCO+Preferred+and+Capital+Securities+Fund&reportType=mfrc&symbol=PFINX",
+      "https://www.pimco.com/us/en/investments/mutual-fund/pimco-preferred-and-capital-securities-fund/inst-usd"
     ],
     "since": "2015-04-13",
-    "duration": 4.0,
+    "duration": 4.71,
     "currency_exposure": {
       "USD": 100
-    }
+    },
+    "as_of": "2026-06"
   },
   {
     "id": "QNZIX",
@@ -8106,9 +8140,11 @@
     "notes": "Safe-haven store of value; performs in inflation, USD weakness, and systemic-stress regimes",
     "confidence": "high",
     "sources": [
-      "https://www.gold.org/goldhub/data/gold-prices"
+      "https://www.gold.org/goldhub/data/gold-prices",
+      "https://finance.yahoo.com/quote/GC%3DF/history/"
     ],
-    "since": null
+    "since": null,
+    "as_of": "2026-12"
   },
   {
     "id": "XS3022291473",
@@ -8241,25 +8277,30 @@
     "fees": 0.45,
     "asset_class": "multi-asset",
     "underlying": "90% global gold-miners equity + 90% notional gold futures overlay (capital-efficient 90/90)",
-    "benchmark_index": "WisdomTree Efficient Gold Plus Gold Miners Index",
+    "benchmark_index": "active (no tracked index)",
     "strategy": "futures-overlay",
     "geography": {
-      "Canada": 50,
-      "US": 17,
-      "South Africa": 16,
-      "Australia": 10,
-      "Other": 7
+      "Australia": 11,
+      "Canada": 51,
+      "China": 2,
+      "Other": 2,
+      "Peru": 1,
+      "South Africa": 6,
+      "UK": 8,
+      "US": 19
     },
     "sectors": {
-      "Materials": 100
+      "Materials": 98,
+      "Other": 2
     },
     "distribution": "distributing",
     "leverage": 1.8,
-    "notes": "Capital-efficient 90/90 gold miners + bullion; amplified gold-complex play for inflation / real-asset regimes; currency_exposure = gold-miner equity currencies (CAD-heavy) + USD collateral; gold-futures overlay adds no fiat",
+    "notes": "The December 3 country and sector allocations retain the unclassified holdings under Other. The gold-futures overlay has no fiat allocation. Currency exposure approximates local stock currencies at the target 90% equity weight plus 10% USD collateral.",
     "confidence": "medium",
     "sources": [
       "https://www.wisdomtree.com/investments/etfs/alternatives/gdmn",
-      "https://stockanalysis.com/etf/gdmn/"
+      "https://stockanalysis.com/etf/gdmn/",
+      "https://www.wisdomtree.com/us/products/capital-efficient/gdmn"
     ],
     "since": "2021-12-16",
     "exposures": {
@@ -8269,10 +8310,14 @@
     "currency_exposure": {
       "AUD": 10,
       "CAD": 45,
-      "GBP": 6,
-      "USD": 25,
-      "ZAR": 14
-    }
+      "CNY": 2,
+      "GBP": 8,
+      "Other": 1,
+      "PEN": 1,
+      "USD": 27,
+      "ZAR": 6
+    },
+    "as_of": "2026-12"
   },
   {
     "id": "NTSI",
@@ -8289,55 +8334,71 @@
     "fees": 0.26,
     "asset_class": "multi-asset",
     "underlying": "90% developed ex-US large/mid-cap equity + 60% notional US Treasury bond futures overlay (capital-efficient 90/60)",
-    "benchmark_index": "WisdomTree International Efficient Core Index",
+    "benchmark_index": "active (MSCI EAFE Index as reference)",
     "strategy": "futures-overlay",
     "geography": {
+      "Australia": 6,
+      "Denmark": 2,
+      "France": 9,
+      "Germany": 8,
+      "Hong Kong": 2,
+      "Italy": 3,
       "Japan": 25,
-      "Other": 2,
-      "Other Europe": 15,
-      "Other developed": 9,
-      "Other eurozone": 33,
-      "UK": 15,
+      "Netherlands": 6,
+      "Other": 4,
+      "Singapore": 1,
+      "Spain": 4,
+      "Sweden": 2,
+      "Switzerland": 11,
+      "UK": 16,
       "US": 1
     },
     "sectors": {
-      "Communication Services": 5,
-      "Consumer Discretionary": 8,
-      "Consumer Staples": 7,
-      "Energy": 4,
-      "Financials": 27,
-      "Health Care": 10,
+      "Communication Services": 4,
+      "Consumer Discretionary": 9,
+      "Consumer Staples": 8,
+      "Energy": 5,
+      "Financials": 26,
+      "Health Care": 12,
       "Industrials": 17,
-      "Information Technology": 12,
+      "Information Technology": 9,
       "Materials": 6,
-      "Other": 4
+      "Real Estate": 1,
+      "Utilities": 3
     },
     "distribution": "distributing",
     "leverage": 1.5,
-    "notes": "Capital-efficient 90/60 international-developed equity + US Treasuries; ex-US diversifier with a built-in bond cushion; currency_exposure = MSCI EAFE country weights x0.9 + USD collateral (not re-read: the region split below cannot be turned into currencies, so the record stays undated); duration = US Treasury-futures ladder ~7y. Geography and sectors are the equity book as FT's Morningstar-sourced holdings tab splits it (2026-08-31, rescaled from its 92 % of equity to the leg; regions kept as regional buckets, Morningstar sectors under their GICS names, 'Other' being what its ten-row tables leave out); WisdomTree's site refuses a script",
+    "notes": "Geography and sectors describe the stocks. Non-US countries and sectors are from WisdomTree on December 3. FT's November 30 equity allocation supplies the US stock share so Treasury futures and collateral are excluded. WisdomTree reports 6.76 years of effective duration on the bond overlay on November 27. Currency exposure approximates local stock currencies at the target 90% equity weight plus 10% USD collateral.",
     "confidence": "medium",
     "sources": [
       "https://markets.ft.com/data/etfs/tearsheet/holdings?s=NTSI:PCQ:USD",
       "https://stockanalysis.com/etf/ntsi/",
       "https://www.msci.com/documents/10199/255599/msci-world-index.pdf",
-      "https://www.optimizedportfolio.com/ntsx/"
+      "https://www.optimizedportfolio.com/ntsx/",
+      "https://www.wisdomtree.com/us/products/capital-efficient/ntsi",
+      "https://www.wisdomtree.com/us/insights/blog/solving-the-portfolio-paradox-wisdomtrees-efficient-core-funds",
+      "https://www.wisdomtree.com/us/media/statistics/wisdomtree-fi-export-statistics-ntsi"
     ],
     "since": "2021-05-20",
-    "duration": 7.0,
+    "duration": 6.76,
     "exposures": {
       "equity": 0.9,
       "government-bond": 0.6
     },
     "currency_exposure": {
-      "AUD": 6,
+      "AUD": 5,
       "CHF": 9,
-      "DKK": 3,
-      "EUR": 36,
+      "DKK": 2,
+      "EUR": 30,
       "GBP": 14,
-      "JPY": 20,
+      "HKD": 2,
+      "ILS": 1,
+      "JPY": 23,
       "SEK": 2,
-      "USD": 10
-    }
+      "SGD": 1,
+      "USD": 11
+    },
+    "as_of": "2026-11"
   },
   {
     "id": "NTSE",
@@ -8354,55 +8415,68 @@
     "fees": 0.32,
     "asset_class": "multi-asset",
     "underlying": "90% emerging-markets equity + 60% notional US Treasury bond futures overlay (capital-efficient 90/60)",
-    "benchmark_index": "WisdomTree Emerging Markets Efficient Core Index",
+    "benchmark_index": "active (MSCI Emerging Markets Index as reference)",
     "strategy": "futures-overlay",
     "geography": {
-      "Taiwan": 25,
-      "China": 23,
-      "India": 18,
-      "South Korea": 11,
-      "Brazil": 5,
-      "Other": 18
+      "Brazil": 4,
+      "China": 17,
+      "India": 11,
+      "Mexico": 3,
+      "Other": 5,
+      "Poland": 1,
+      "South Africa": 4,
+      "South Korea": 22,
+      "Taiwan": 31,
+      "Thailand": 2
     },
     "sectors": {
       "Communication Services": 7,
-      "Consumer Discretionary": 9,
+      "Consumer Discretionary": 8,
       "Consumer Staples": 3,
       "Energy": 3,
-      "Financials": 18,
-      "Health Care": 2,
+      "Financials": 19,
+      "Health Care": 3,
       "Industrials": 4,
-      "Information Technology": 46,
+      "Information Technology": 45,
       "Materials": 6,
-      "Other": 2
+      "Other": 1,
+      "Utilities": 1
     },
     "distribution": "distributing",
     "leverage": 1.5,
-    "notes": "Capital-efficient 90/60 emerging-markets equity + US Treasuries; EM growth exposure with a bond stabiliser; currency_exposure approximates MSCI EM local currencies x0.9 + USD collateral (representative, not point-in-time). Sectors are the equity book as FT's Morningstar-sourced holdings tab splits it (2026-08-31, Morningstar sectors under their GICS names); geography and currency_exposure were not re-read (FT gives regions only, developed Asia 50 / emerging Asia 29 / Latin America 6, coarser than the country split kept here; WisdomTree's site refuses a script), so the record stays undated",
+    "notes": "Geography and sectors describe the stocks. Non-US countries and sectors are from WisdomTree on December 3. FT's November 30 equity allocation supplies the US stock share so Treasury futures and collateral are excluded. WisdomTree reports 6.75 years of effective duration on the bond overlay on November 27. Currency exposure approximates local stock currencies at the target 90% equity weight plus 10% USD collateral.",
     "confidence": "medium",
     "sources": [
       "https://markets.ft.com/data/etfs/tearsheet/holdings?s=NTSE:PCQ:USD",
       "https://stockanalysis.com/etf/ntse/",
-      "https://www.optimizedportfolio.com/ntsx/"
+      "https://www.optimizedportfolio.com/ntsx/",
+      "https://www.wisdomtree.com/us/products/capital-efficient/ntse",
+      "https://www.wisdomtree.com/us/insights/blog/solving-the-portfolio-paradox-wisdomtrees-efficient-core-funds",
+      "https://www.wisdomtree.com/us/media/statistics/wisdomtree-fi-export-statistics-ntse"
     ],
     "since": "2021-05-20",
-    "duration": 7.0,
+    "duration": 6.75,
     "exposures": {
       "equity": 0.9,
       "government-bond": 0.6
     },
     "currency_exposure": {
-      "BRL": 5,
-      "CNY": 22,
-      "IDR": 3,
-      "INR": 16,
-      "KRW": 10,
-      "MXN": 3,
-      "SAR": 4,
-      "TWD": 22,
+      "BRL": 4,
+      "CNY": 16,
+      "HKD": 1,
+      "HUF": 1,
+      "IDR": 1,
+      "INR": 10,
+      "KRW": 20,
+      "MXN": 2,
+      "MYR": 1,
+      "PLN": 1,
+      "THB": 1,
+      "TWD": 28,
       "USD": 10,
-      "ZAR": 5
-    }
+      "ZAR": 4
+    },
+    "as_of": "2026-11"
   },
   {
     "id": "QSPRX",
@@ -10057,16 +10131,19 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "notes": "EUR-HEDGED accumulating B class of the Campbell sub-fund of U Access (Ireland) UCITS plc, Union Bancaire Privee's Irish UCITS platform (manager Carne Global Fund Managers (Ireland) Limited, depositary BNY Mellon, auditor KPMG); portfolio manager Campbell & Company Investment Adviser LLC, founded 1972 and the oldest house in the reachable managed-futures panel. The hedge is proved by measurement, not assumed: monthly correlation 1.0000 with the USD class IE00BKYBHH48 and with the CHF class, where an unhedged EUR class of a dollar book reads ~0.70. Reachable: IBKR carries it through ALLFUNDS with a ZERO minimum, and the compartment is registered for marketing in France (AMF passport A20200197 of 2020-05-30, paying agent Societe Generale Securities Services). Class AUM EUR 157m, the largest of the fund; fund ~EUR 750m. THE PIN IS THE ONGOING CHARGE AND IT IS NOT THE COST. The KID of 2026-04-24 adds, on top of the 1.48%/yr (of which 1.05% management), 1.44%/yr of transaction costs and a performance fee averaging 1.23%/yr over five years, for a stated total cost impact of 6.0%/yr over three years. The incentive fee (the prospectus never calls it a performance fee) is 15% of Net Profits with NO HURDLE, against a perpetual per-class high water mark floored at the EUR 100 initial issue price, accrued at every valuation point and crystallised each 31 December; the audited accounts put it at 1.03% of the class's average net assets in 2024 and 0.01% in the losing year 2025. That is the wrong shape of invoice for a floor: it bills most in the crash year the sleeve exists to pay for. Two more things the NAV does not show: the fund takes its exposure through an UNFUNDED total return swap with Morgan Stanley plus a funding swap rather than by holding futures, so counterparty concentration is real; and this is an 'Absolute Return' book (trend plus macro plus short-term), not a pure CTA, which is the source of its low 0.50 correlation with the DBi replication book and the reason not to ask it for a pure trend follower's work in an oil shock.",
+    "notes": "EUR-HEDGED accumulating B class of the Campbell sub-fund of U Access (Ireland) UCITS plc, Union Bancaire Privee's Irish UCITS platform (manager Carne Global Fund Managers (Ireland) Limited, depositary BNY Mellon, auditor KPMG); portfolio manager Campbell & Company Investment Adviser LLC, founded 1972 and the oldest house in the reachable managed-futures panel. The hedge is proved by measurement, not assumed: monthly correlation 1.0000 with the USD class IE00BKYBHH48 and with the CHF class, where an unhedged EUR class of a dollar book reads ~0.70. Reachable: IBKR carries it through ALLFUNDS with a ZERO minimum, and the compartment is registered for marketing in France (AMF passport A20200197 of 2020-05-30, paying agent Societe Generale Securities Services). Class AUM EUR 157m, the largest of the fund; fund ~EUR 750m. THE PIN IS THE ONGOING CHARGE AND IT IS NOT THE COST. The KID of 2026-04-24 adds, on top of the 1.48%/yr (of which 1.05% management), 1.44%/yr of transaction costs and a performance fee averaging 1.23%/yr over five years, for a stated total cost impact of 6.0%/yr over three years. The incentive fee (the prospectus never calls it a performance fee) is 15% of Net Profits with NO HURDLE, against a perpetual per-class high water mark floored at the EUR 100 initial issue price, accrued at every valuation point and crystallised each 31 December; the audited accounts put it at 1.03% of the class's average net assets in 2024 and 0.01% in the losing year 2025. That is the wrong shape of invoice for a floor: it bills most in the crash year the sleeve exists to pay for. Two more things the NAV does not show: the fund takes its exposure through an UNFUNDED total return swap with Morgan Stanley plus a funding swap rather than by holding futures, so counterparty concentration is real; and this is an 'Absolute Return' book (trend plus macro plus short-term), not a pure CTA, which is the source of its low 0.50 correlation with the DBi replication book and the reason not to ask it for a pure trend follower's work in an oil shock. The B EUR class listing confirms inception on June 5, 2020. The cost reference is the April 24, 2026 class KID.",
     "confidence": "high",
     "sources": [
       "https://markets.ft.com/data/funds/tearsheet/summary?s=IE00BKYBHJ61:EUR",
       "https://www.interactivebrokers.ie/webrest/scanner/funds/funds?identifier=IE00BKYBHJ61&residency=FR",
-      "https://geco.amf-france.org/back-office/funds/getCompartmentsBycriteria?productType=NON_FR&idThirdParty=0"
+      "https://geco.amf-france.org/back-office/funds/getCompartmentsBycriteria?productType=NON_FR&idThirdParty=0",
+      "https://www.comdirect.de/inf/fonds/IE00BKYBHJ61?CIF_Check=true",
+      "https://dl.avl-investmentfonds.de/fds/IE00BKYBHJ61-PRIIP-DE-20260424.pdf"
     ],
     "currency_exposure": {
       "EUR": 100
-    }
+    },
+    "as_of": "2026-04"
   },
   {
     "id": "DTLE",
@@ -10249,17 +10326,17 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "duration": 0.25,
     "currency_exposure": {
       "USD": 100
     },
-    "notes": "Europe's first cat bond UCITS ETF (King Ridge Capital / HANetf, listed 2025-12-03 Xetra + Borsa Italiana as C47B/CATB, London 2026-01). The risk factor is physical (US hurricane, US and Japan quake, European windstorm, flood, wildfire), so the decorrelation to equities is causal, not statistical: NOT a crisis hedge, and a loss year comes from the weather, not from the cycle. Three practical caveats: 1.28% TER, an unhedged USD share class (the EUR-converted series is dominated by USD/EUR, ~10% annualized vol since launch against ~2-4% for the underlying asset), and USD 24.6m of assets at 2026-09-24 (issuer page, which gives the 2025-12-02 inception and the 1.28% TER), small enough that closure or a wide spread is a real risk. Use LU0951570927 (EUR-hedged, 2013) for any statistic on the asset class itself.",
+    "notes": "Europe's first cat bond UCITS ETF (King Ridge Capital / HANetf, listed 2025-12-03 Xetra + Borsa Italiana as C47B/CATB, London 2026-01). The risk factor is physical (US hurricane, US and Japan quake, European windstorm, flood, wildfire), so the decorrelation to equities is causal, not statistical: NOT a crisis hedge, and a loss year comes from the weather, not from the cycle. Three practical caveats: 1.28% TER, an unhedged USD share class (the EUR-converted series is dominated by USD/EUR, ~10% annualized vol since launch against ~2-4% for the underlying asset), and USD 24.6m of assets at 2026-09-24 (issuer page, which gives the 2025-12-02 inception and the 1.28% TER), small enough that closure or a wide spread is a real risk. Use LU0951570927 (EUR-hedged, 2013) for any statistic on the asset class itself. HANetf confirms the accumulating USD class and its 1.28% TER. It describes minimal interest-rate exposure without quantifying duration.",
     "confidence": "medium",
     "sources": [
       "https://hanetf.com/fund/catb-cat-bond-etf/",
       "https://www.justetf.com/en/etf-profile.html?isin=IE000UWJUW87",
       "https://www.artemis.bm/news/king-ridge-cat-bond-ucits-etf-launches-as-first-cat-bond-fund-with-lead-market-maker/"
-    ]
+    ],
+    "as_of": "2026-12"
   },
   {
     "id": "LU0951570927",
@@ -10284,18 +10361,20 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "duration": 0.25,
     "currency_hedged": true,
     "hedged_to": "EUR",
     "currency_exposure": {
       "EUR": 100
     },
-    "notes": "The long-history ILS reference of the catalog: EUR-hedged share class, weekly NAVs since 2013-10 (748 points), so the series is the insurance risk premium itself, without the USD/EUR noise that swamps the unhedged IE000UWJUW87. Schroders' GAIA Cat Bond passed USD 4bn in 2025. Read the drawdowns as event losses, not as market beta: the asset class prices a season, not a cycle. Weekly granularity means daily-frequency statistics (variance ratio, daily vol) are not meaningful on it. Since 2026-08 the class also anchors the catalog's insurance-linked family: the deep reference is ILSFUND / ILSFUNDE (monthly, 2006-01) and the two backcast share classes are LI0049587301 and IE00B3Q8M574.",
+    "notes": "EUR-hedged accumulating cat bond fund with observed NAVs since October 2013. The August 26 KID reports 1.32% ongoing costs and 0.06% transaction costs. Dealing is scheduled for the second and fourth Friday and the last business day of the month. The KID gives no measured interest-rate duration.",
     "confidence": "medium",
     "sources": [
       "https://www.morningstar.co.uk/uk/funds/snapshot/snapshot.aspx?id=F00000QKZD",
-      "https://www.artemis.bm/news/schroders-gaia-cat-bond-fund-surpasses-4bn-in-assets-under-management/"
-    ]
+      "https://www.artemis.bm/news/schroders-gaia-cat-bond-fund-surpasses-4bn-in-assets-under-management/",
+      "https://api.schroders.com/document-store/GAIA_Cat-Bond-EUR-Hedged_IF-Acc-PRIIPEU-GREN.pdf",
+      "https://markets.ft.com/data/funds/tearsheet/summary?s=LU0951570927:EUR"
+    ],
+    "as_of": "2026-08"
   },
   {
     "id": "LU2585801256",
@@ -10487,15 +10566,17 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "duration": 0.25,
+    "duration": 0.1621,
     "currency_exposure": {
       "EUR": 100
     },
-    "notes": "Invesco's euro AAA CLO ETF (inception 2025-02-10, EUR 246m at 2026-07), 0.25 %. Measured against the ESTR ETF over its own window: 3.35 %/yr against 2.08 %, so +127 bp net of fees, for 0.9 % volatility and a 0.56 % worst drawdown. The whole euro AAA CLO cohort (this one, EUCL, JCL0, LAAA) lands within ten basis points of each other, which is what a spread product looks like while nothing goes wrong: the differentiators are the fee, the AA/A- allowance and the wrapper, not the manager. ALIAS: CLOAE, not CLOA. The fund's FT symbol is CLOA, but that ticker belongs to BlackRock's US iShares AAA CLO Active ETF on Nasdaq; a catalog alias would shadow it and silently answer a US question with a euro fund.",
+    "notes": "Invesco's euro AAA CLO ETF (inception 2025-02-10, EUR 246m at 2026-07), 0.25 %. Measured against the ESTR ETF over its own window: 3.35 %/yr against 2.08 %, so +127 bp net of fees, for 0.9 % volatility and a 0.56 % worst drawdown. The whole euro AAA CLO cohort (this one, EUCL, JCL0, LAAA) lands within ten basis points of each other, which is what a spread product looks like while nothing goes wrong: the differentiators are the fee, the AA/A- allowance and the wrapper, not the manager. ALIAS: CLOAE, not CLOA. The fund's FT symbol is CLOA, but that ticker belongs to BlackRock's US iShares AAA CLO Active ETF on Nasdaq; a catalog alias would shadow it and silently answer a US question with a euro fund. Invesco reports effective interest-rate duration of 0.1621 years on December 3, 2026.",
     "confidence": "medium",
     "sources": [
-      "https://www.justetf.com/en/etf-profile.html?isin=IE000Y2JPPS4"
-    ]
+      "https://www.justetf.com/en/etf-profile.html?isin=IE000Y2JPPS4",
+      "https://dng-api.invesco.com/cache/v1/accounts/en_GB/shareclasses/IE000Y2JPPS4/keyStats?idType=isin"
+    ],
+    "as_of": "2026-12"
   },
   {
     "id": "LU2785470191",
@@ -10552,16 +10633,19 @@
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1.0,
-    "duration": 0.25,
+    "duration": 0.06,
     "currency_exposure": {
       "USD": 100
     },
-    "notes": "The OLDEST genuine AAA CLO fund history available anywhere, by five weeks over JAAA: launched 2020-09-08 as the AAF First Priority CLO Bond ETF, and AAA CLO from day one, which is why it is in the catalog despite its size (USD 45m). The adviser changed twice (AXS, then Alternative Access Funds in March 2024) without a strategy change, and the calendar years read like the asset class throughout (+0.9 % in 2021, +0.1 % in 2022, +8.9 % in 2023). Small and thinly traded next to JAAA, so its tape is noisier: 3.4 % realised volatility in 2025 against 1.8 % for JAAA on the same spreads. Use JAAA as the reference series and this one to reach five weeks further back.",
+    "notes": "The OLDEST genuine AAA CLO fund history available anywhere, by five weeks over JAAA: launched 2020-09-09 as the AAF First Priority CLO Bond ETF, and AAA CLO from day one, which is why it is in the catalog despite its size (USD 45m). The adviser changed twice (AXS, then Alternative Access Funds in March 2024) without a strategy change, and the calendar years read like the asset class throughout (+0.9 % in 2021, +0.1 % in 2022, +8.9 % in 2023). Small and thinly traded next to JAAA, so its tape is noisier: 3.4 % realised volatility in 2025 against 1.8 % for JAAA on the same spreads. Use JAAA as the reference series and this one to reach five weeks further back. On June 30 the issuer reported 0.06 years of interest-rate duration and 2.52 years of spread duration.",
     "confidence": "medium",
     "sources": [
       "https://stockanalysis.com/etf/aaa/",
-      "https://www.aafetfs.com/"
-    ]
+      "https://www.aafetfs.com/",
+      "https://www.aafetfs.com/fund-upload/fund_files-501783468932-AAA-Fact-Sheet-7-2026-Update.pdf",
+      "https://www.sec.gov/Archives/edgar/data/1587982/000139834426013543/fp0099632-4_497k.htm"
+    ],
+    "as_of": "2026-06"
   },
   {
     "id": "TRPA",
@@ -10574,7 +10658,7 @@
     "symbol": "TRPA",
     "currency": "USD",
     "fees": 0.24,
-    "since": "2018-05-31",
+    "since": "2018-05-30",
     "asset_class": "corporate-bond",
     "underlying": "USD floating-rate CLO tranches rated AAA, any maturity, actively managed (since February 2024 only, see notes)",
     "benchmark_index": "active (no index)",
@@ -10583,16 +10667,18 @@
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1.0,
-    "duration": 0.25,
+    "duration": 0.03,
     "currency_exposure": {
       "USD": 100
     },
-    "notes": "HISTORY TRAP, and the reason this record exists. The quotes start in 2018 and screeners therefore advertise the longest AAA CLO track record on the market. It is a repurposed shell: the fund was the Hartford Short Duration ETF (ticker HSRT) until 2024-02-12, when objective, managers, benchmark and fee changed, and the ticker only became TRPA on 2025-04-15. The pre-2024 series is a short-duration bond fund, and it shows: -4.4 % in 2022, the year AAA CLOs returned +0.1 to +0.5 % because their coupons float. Usable as AAA CLO from February 2024 only; for anything longer use AAA (2020-09) or JAAA (2020-10).",
+    "notes": "HISTORY TRAP, and the reason this record exists. The quotes start in 2018 and screeners therefore advertise the longest AAA CLO track record on the market. It is a repurposed shell: the fund was the Hartford Short Duration ETF (ticker HSRT) until 2024-02-12, when objective, managers, benchmark and fee changed, and the ticker only became TRPA on 2025-04-15. The pre-2024 series is a short-duration bond fund, and it shows: -4.4 % in 2022, the year AAA CLOs returned +0.1 to +0.5 % because their coupons float. Usable as AAA CLO from February 2024 only; for anything longer use AAA (2020-09) or JAAA (2020-10). Hartford's September 30, 2026 factsheet reports effective duration of 0.03 years and fund inception on May 30, 2018.",
     "confidence": "high",
     "sources": [
       "https://stockanalysis.com/etf/trpa/",
-      "https://www.sec.gov/Archives/edgar/data/1501825/000119312523289592/d629734d8k.htm"
-    ]
+      "https://www.sec.gov/Archives/edgar/data/1501825/000119312523289592/d629734d8k.htm",
+      "https://www.hartfordfunds.com/dam/en/docs/pub/funddocuments/fundfactsheets/ETF2005.pdf"
+    ],
+    "as_of": "2026-09"
   },
   {
     "id": "BKLN",
@@ -10614,15 +10700,18 @@
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1.0,
-    "duration": 0.25,
+    "duration": 0.1,
     "currency_exposure": {
       "USD": 100
     },
-    "notes": "The COLLATERAL of a CLO in tradable form (USD 6.7bn, 0.65 %), catalogued as the proxy for a question the CLO ETFs cannot answer: how the underlying loan market behaves across regimes. Read it as the stress the tranches sit above, never as a substitute for a CLO tranche: this is the whole loan pool, first loss included, where a AAA tranche is the senior claim on it. Drawdowns measured in USD: -24.2 % in the March 2020 liquidity panic and -7.3 % in 2022, against -2.6 % for the AAA CLO ETF (JAAA) in the same 2022 episode. Starts 2011, so it misses 2008: use OOSAX for that.",
+    "notes": "The COLLATERAL of a CLO in tradable form (USD 6.7bn, 0.65 %), catalogued as the proxy for a question the CLO ETFs cannot answer: how the underlying loan market behaves across regimes. Read it as the stress the tranches sit above, never as a substitute for a CLO tranche: this is the whole loan pool, first loss included, where a AAA tranche is the senior claim on it. Drawdowns measured in USD: -24.2 % in the March 2020 liquidity panic and -7.3 % in 2022, against -2.6 % for the AAA CLO ETF (JAAA) in the same 2022 episode. Starts 2011, so it misses 2008: use OOSAX for that. The September 30, 2026 portfolio report gives an effective duration of 0.1 years.",
     "confidence": "medium",
     "sources": [
-      "https://stockanalysis.com/etf/bkln/"
-    ]
+      "https://stockanalysis.com/etf/bkln/",
+      "https://www.invesco.com/us/financial-products/etfs/product-detail?audienceType=Investor&ticker=BKLN",
+      "https://mainstreetadv.com/wp-content/uploads/2026/10/BKLN.pdf"
+    ],
+    "as_of": "2026-09"
   },
   {
     "id": "OOSAX",
@@ -10635,7 +10724,7 @@
     "symbol": "OOSAX",
     "currency": "USD",
     "fees": 1.12,
-    "since": "1999-09-02",
+    "since": "1999-09-08",
     "asset_class": "corporate-bond",
     "underlying": "Actively managed portfolio of US senior secured floating-rate corporate loans (the CLO collateral), one of the oldest retail loan funds",
     "benchmark_index": "active (Morningstar LSTA US Leveraged Loan index as the reference)",
@@ -10644,15 +10733,17 @@
     "sectors": null,
     "distribution": "distributing",
     "leverage": 1.0,
-    "duration": 0.25,
+    "duration": 0.14,
     "currency_exposure": {
       "USD": 100
     },
-    "notes": "The DEEP leveraged-loan history, 1999, and the reason it is here: no CLO fund of any tranche existed before 2020, so this is the only way to see the collateral cross 2008. Total-return drawdowns in USD: -32.1 % from mid-2007 to December 2008, -21.8 % in March 2020, -6.1 % in 2022. Set against what AAA CLO tranches did in the same episodes (quoted at 70-80 % of par in 2009, then repaid in full), it gives the honest reading of the structure: the senior tranche is protected in OUTCOME, much less in PRICE during a liquidity panic. Ongoing charges are not pinned (a US class-A retail fund, load and fee schedule outside the catalog's scope); treat its level as indicative and use BKLN for anything fee-sensitive.",
+    "notes": "The DEEP leveraged-loan history, 1999, and the reason it is here: no CLO fund of any tranche existed before 2020, so this is the only way to see the collateral cross 2008. Total-return drawdowns in USD: -32.1 % from mid-2007 to December 2008, -21.8 % in March 2020, -6.1 % in 2022. Set against what AAA CLO tranches did in the same episodes (quoted at 70-80 % of par in 2009, then repaid in full), it gives the honest reading of the structure: the senior tranche is protected in OUTCOME, much less in PRICE during a liquidity panic. Invesco's September 30, 2026 factsheet gives class A inception on September 8, 1999, net expenses of 1.12% before sales loads and effective duration of 0.14 years.",
     "confidence": "medium",
     "sources": [
-      "https://finance.yahoo.com/quote/OOSAX/"
-    ]
+      "https://finance.yahoo.com/quote/OOSAX/",
+      "https://www.invesco.com/us-rest/contentdetail?contentId=b09860d6cefaa610VgnVCM1000006e36b50aRCRD&dnsName=us"
+    ],
+    "as_of": "2026-09"
   },
   {
     "id": "FR0000288946",
@@ -10677,15 +10768,16 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "duration": 0.1,
     "currency_exposure": {
       "EUR": 100
     },
-    "notes": "The DEEPEST euro cash series in the catalog, quoted since 1984, which is why a 40-year-old money fund is here at all: it shows what the short rate paid across four regimes where the ETFs only cover the last one. Measured on the mended series: +2.88 %/yr from 1999 to 2010, -0.05 %/yr from 2010 to 2022 (the negative-rate decade, when a money fund lost money after fees), +2.33 %/yr since 2022, and a worst day of -0.01 % over the whole euro era. TWO CAVEATS. The quotes run in francs until the 1999 changeover and in euros after, a 6.55957 cliff that pofo now mends automatically (the repair was missing on a first fetch until 2026-08). And the pre-1999 segment behaves like a DISTRIBUTING share class, with dozens of NAV drops too large for a money fund (down to -7 %), so it understates the total return of the franc era: treat 1999 as the start of the usable series and the earlier part as an order of magnitude.",
+    "notes": "The DEEPEST euro cash series in the catalog, quoted since 1984, which is why a 40-year-old money fund is here at all: it shows what the short rate paid across four regimes where the ETFs only cover the last one. Measured on the mended series: +2.88 %/yr from 1999 to 2010, -0.05 %/yr from 2010 to 2022 (the negative-rate decade, when a money fund lost money after fees), +2.33 %/yr since 2022, and a worst day of -0.01 % over the whole euro era. TWO CAVEATS. The quotes run in francs until the 1999 changeover and in euros after, a 6.55957 cliff that pofo now mends automatically (the repair was missing on a first fetch until 2026-08). And the pre-1999 segment behaves like a DISTRIBUTING share class, with dozens of NAV drops too large for a money fund (down to -7 %), so it understates the total return of the franc era: treat 1999 as the start of the usable series and the earlier part as an order of magnitude. The May 5 KID gives recurring costs of 0.13% and maturity limits for the portfolio. It gives no measured interest-rate duration.",
     "confidence": "medium",
     "sources": [
-      "https://markets.ft.com/data/funds/tearsheet/summary?s=FR0000288946:EUR"
-    ]
+      "https://markets.ft.com/data/funds/tearsheet/summary?s=FR0000288946:EUR",
+      "https://priips.life.groupebpce.com/pdfs/FR0000288946"
+    ],
+    "as_of": "2026-05"
   },
   {
     "id": "BTOP50",
@@ -10860,7 +10952,7 @@
     "source": "morningstar",
     "symbol": "F000002YG9",
     "currency": "EUR",
-    "fees": 1.2,
+    "fees": 1.09,
     "asset_class": "insurance-linked",
     "underlying": "Actively managed portfolio of catastrophe bonds (mostly US wind and quake, European windstorm, Japan perils), collateral in short-term instruments",
     "benchmark_index": "active (no index; Swiss Re Global Cat Bond TR as the reference)",
@@ -10869,20 +10961,21 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "duration": 0.25,
-    "notes": "The deepest publicly quoted cat bond record a euro household could actually have held (2009-09) and the cheapest of the retail classes here. Deals SEMI-MONTHLY, about 24 quotes a year, so per-observation statistics (daily volatility, variance ratio) are meaningless on it: read the monthly figures. Backcast to 2006-01 by ILSFUNDE.",
+    "notes": "EUR-hedged accumulating retail class launched September 30, 2009. The November 27 report gives weekly Friday valuation and a TER of 1.09% measured on June 26. The older observed series has fewer quotes. Use monthly returns for comparisons. Backcast by ILSFUNDE.",
     "confidence": "medium",
     "sources": [
       "https://markets.ft.com/data/funds/tearsheet/summary?s=LI0049587301:EUR",
       "https://www.solidum-partners.ch/",
-      "https://lt.morningstar.com/api/rest.svc/timeseries_price/ok91jeenoo?id=F000002YG9%5D2%5D1%5D&idtype=Morningstar&frequency=daily&startDate=2009-09-30&outputType=COMPACTJSON&currencyId=EUR"
+      "https://lt.morningstar.com/api/rest.svc/timeseries_price/ok91jeenoo?id=F000002YG9%5D2%5D1%5D&idtype=Morningstar&frequency=daily&startDate=2009-09-30&outputType=COMPACTJSON&currencyId=EUR",
+      "https://www.ifm.li/files/funddocuments/20261204/MR_en_LI-DE-AT-CH_LI0049587301_2026-11-27.pdf"
     ],
     "since": "2009-09-30",
     "currency_hedged": true,
     "hedged_to": "EUR",
     "currency_exposure": {
       "EUR": 100
-    }
+    },
+    "as_of": "2026-11"
   },
   {
     "id": "IE00B3Q8M574",
@@ -10896,7 +10989,7 @@
     "source": "morningstar",
     "symbol": "F00000NMKO",
     "currency": "EUR",
-    "fees": 1.41,
+    "fees": 1.45,
     "asset_class": "insurance-linked",
     "underlying": "Actively managed catastrophe bond portfolio sub-advised by Fermat Capital, collateral in short-term instruments",
     "benchmark_index": "active (no index; Swiss Re Global Cat Bond TR as the reference)",
@@ -10905,19 +10998,21 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "duration": 0.25,
-    "notes": "The best known retail cat bond UCITS class in EUR, weekly dealing (~65 quotes a year: read monthly statistics, not per-observation ones). USD sibling IE00B4VZPG27, institutional EUR-hedged sibling IE00B6TLWG59 at 0.76%. Over 2011-2026 it beat the ILS fund index by about 1.8 points a year; that is manager selection and is NOT extrapolated backwards, the 2006-2011 prefix carrying the index's return and not the manager's.",
+    "notes": "The best known retail cat bond UCITS class in EUR, weekly dealing (~65 quotes a year: read monthly statistics, not per-observation ones). USD sibling IE00B4VZPG27, institutional EUR-hedged sibling IE00B6TLWG59 at 0.76%. Over 2011-2026 it beat the ILS fund index by about 1.8 points a year; that is manager selection and is NOT extrapolated backwards, the 2006-2011 prefix carrying the index's return and not the manager's. The November 13 ordinary EUR class KIID gives 1.45% ongoing costs, excluding performance fees.",
     "confidence": "medium",
     "sources": [
       "https://markets.ft.com/data/funds/tearsheet/summary?s=IE00B3Q8M574:EUR",
-      "https://lt.morningstar.com/api/rest.svc/timeseries_price/ok91jeenoo?id=F00000NMKO%5D2%5D1%5D&idtype=Morningstar&frequency=daily&startDate=2011-10-31&outputType=COMPACTJSON&currencyId=EUR"
+      "https://lt.morningstar.com/api/rest.svc/timeseries_price/ok91jeenoo?id=F00000NMKO%5D2%5D1%5D&idtype=Morningstar&frequency=daily&startDate=2011-10-31&outputType=COMPACTJSON&currencyId=EUR",
+      "https://dl.avl-investmentfonds.de/fds/IE00B3Q8M574-KID-EN-20261113.pdf",
+      "https://www.swissfunddata.ch/sfdpub/docs/fsm-3241_78_02-20251031-en.pdf"
     ],
     "since": "2011-10-31",
     "currency_hedged": true,
     "hedged_to": "EUR",
     "currency_exposure": {
       "EUR": 100
-    }
+    },
+    "as_of": "2026-11"
   },
   {
     "id": "IE000GZJ7UA4",
@@ -11121,7 +11216,7 @@
     "symbol": "LI0115208543",
     "xid": "77534950",
     "currency": "EUR",
-    "fees": 1.75,
+    "fees": 1.71,
     "asset_class": "insurance-linked",
     "underlying": "Catastrophe bonds at the low-expected-loss end of the market, collateral in short-term instruments",
     "benchmark_index": "active (Plenum CAT Bond UCITS Fund Index, low-risk sub-index)",
@@ -11130,17 +11225,19 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "duration": 0.25,
-    "notes": "The defensive mandate of the family: about four fifths of the market's volatility and, over 2011-2026, less than half its return once the 1.75% ongoing charge is paid. Kept as the low-risk end of the class and as the demonstration that inside a small premium a retail fee is a large share of it. Weekly dealing; backcast to 2006-01 by ILSFUNDE.",
+    "notes": "The defensive mandate of the family: about four fifths of the market's volatility and, over 2011-2026, less than half its return after costs. Kept as the low-risk end of the class and as the demonstration that inside a small premium a retail fee is a large share of it. Weekly dealing; backcast to 2006-01 by ILSFUNDE. The June 30 semiannual report gives an actual TER of 1.71% for class R EUR.",
     "confidence": "medium",
     "sources": [
-      "https://markets.ft.com/data/funds/tearsheet/summary?s=LI0115208543:EUR"
+      "https://markets.ft.com/data/funds/tearsheet/summary?s=LI0115208543:EUR",
+      "https://documents.fww.info/fwwdok_oeJE21d19g.pdf",
+      "https://dl.avl-investmentfonds.de/fds/LI0115208543-PRIIP-DE-20260428.pdf"
     ],
     "since": "2010-09-06",
     "currency_hedged": true,
     "hedged_to": "EUR",
     "currency_exposure": {
       "EUR": 100
-    }
+    },
+    "as_of": "2026-06"
   }
 ]

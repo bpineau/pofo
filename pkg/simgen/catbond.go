@@ -154,15 +154,13 @@ func hedgeToEUR(name string, local *marketdata.Series, f Fetcher, from time.Time
 // The index entry is an ESTIMATE, and the only one: an index of funds levies
 // nothing itself, but every return in it arrives net of a constituent's own
 // charge, and those constituents are private ILS vehicles that publish no
-// schedule. 1.50 %/yr is the middle of what the observable end of the same
-// market charges (the retail UCITS classes below run 1.32 to 1.75 %, and
-// institutional ILS mandates run lower), and it is within a quarter-point of
-// every target here, so the alignment it produces is small by construction.
+// schedule. The 1.50 %/yr estimate lies within the range of published retail
+// charges (1.09 to 1.71 %), giving a maximum uplift of 0.41 percentage points.
 var ilsFeeLoad = map[string]float64{
 	"ILSFUNDE":     0.0150, // ESTIMATED, see above
-	"IE00B3Q8M574": 0.0141, // GAM Star Cat Bond, EUR hedged ordinary accumulation: ongoing charge
-	"LI0049587301": 0.0120, // Solidum Cat Bond Fund R EUR hedged accumulation: ongoing charge
-	"LI0115208543": 0.0175, // Plenum CAT Bond Defensive R EUR: ongoing charge
+	"IE00B3Q8M574": 0.0145, // GAM Star Cat Bond, EUR hedged ordinary accumulation: ongoing charge
+	"LI0049587301": 0.0109, // Solidum Cat Bond Fund R EUR hedged accumulation: ongoing charge
+	"LI0115208543": 0.0171, // Plenum CAT Bond Defensive R EUR: ongoing charge
 	"LU0951570927": 0.0132, // Schroder GAIA Cat Bond IF EUR hedged: ongoing charge
 }
 
