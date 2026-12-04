@@ -241,8 +241,9 @@ func figBriquesEsperance() string {
 var morningstarSWR = []float64{3.3, 3.8, 4.0, 3.7, 3.9}
 
 // morningstarCAPE is the Shiller CAPE (PE10) of September of each vintage,
-// based on the monthly average stock price in Shiller's ie_data.xls (Data sheet,
-// P/E10 or CAPE column, https://shillerdata.com/).
+// the month of the data cutoff every edition uses ("Data as of Sept. 30").
+// Shiller prices a month at the average of its daily closes (ie_data.xls, Data
+// sheet, https://shillerdata.com/), so the band reads September, not the 30th.
 // Frozen from datasets.CAPE(), rows 2021-09-01 to 2025-09-01;
 // figures_attendus_test.go reads them back from the bundled series.
 var morningstarCAPE = []float64{37.62, 28.23, 29.80, 35.66, 38.58}
@@ -339,9 +340,9 @@ func figEscalierMorningstar() string {
 	b.WriteString(dashLine(last+9, yr(3.6), last+colW-9, yr(3.6), figMuted, 1.6, "4 3"))
 	b.WriteString(mTxt(last+colW-9, yr(3.6)+14, 9.5, figMuted, "end", "600", "3,6"))
 
-	// September valuations alongside each published withdrawal rate
+	// the conditioning band: the CAPE each edition worked from
 	b.WriteString(sTxt(x0, 297, 9.5, figMuted, "start", "400",
-		"Valorisation des actions américaines en septembre de chaque année (CAPE mensuel de Shiller)"))
+		"conditions d'entrée : le CAPE de Shiller de septembre, mois d'arrêté de chaque édition"))
 	for i, c := range morningstarCAPE {
 		cx0 := x0 + colW*float64(i)
 		fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>`,
