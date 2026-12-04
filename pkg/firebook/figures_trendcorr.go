@@ -2,18 +2,15 @@ package firebook
 
 import (
 	"fmt"
-	"math"
 	"strings"
 )
 
-// The conditional-correlation plate of the managed-futures article. Its subject
-// is one sentence of that article, "sa corrélation nulle est une moyenne, pas un
-// état": a trend programme is always positioned, so its correlation of the
-// moment follows its book, short equities in a long bear, long equities in a
-// long bull. The famous zero only appears once the regimes are averaged.
+// The managed-futures plate shows how much the rolling correlation of trend
+// and equity returns can change even when its long-run average is near zero.
+// A return correlation is observable without knowing the managers' positions.
 //
 // The form follows that message. The wandering line is a diverging ribbon around
-// zero, amber above (the programme is long equities), blue below (short), so the
+// zero, amber for positive correlations and blue for negative ones, so the
 // eye reads the sign before the level. The period mean is a flat dashed rule, and
 // it sits inside a hairline band at ±0,2, the "near zero" reading a practitioner
 // would call flat. The two records are annotated where they happen. What the
@@ -30,8 +27,7 @@ const (
 
 // trendCorrStart is the month key (year*12 + month - 1) of the first plotted
 // window END, January 2001: the quarter century the article argues over, and far
-// enough inside the trend leg's real net asset values (1996 on) that every
-// trailing 252-day window is made of them.
+// enough into the daily trend index (January 2000 on) to fill the first window.
 const trendCorrStart = 2001*12 + 0
 
 // trendCorrBand is the half-width of the "near zero" band, the correlation a
@@ -40,34 +36,24 @@ const trendCorrBand = 0.2
 
 // trendCorrMinIdx and trendCorrMaxIdx are the offsets, into trendCorrPoints, of
 // the period's most negative and most positive readings: April 2003 (the twelve
-// months that contain the 2002 crash, the programme short equities) and May 2010
-// (twelve months of the post-crisis rally, the programme long equities). The
-// trough is a plateau, not a spike: the six readings from January to June 2003
-// all sit within eight hundredths of it, which is the point the article makes.
+// months that contain the 2002 crash) and May 2010 (twelve months of the
+// post-crisis rally). The six readings from January to June 2003 all sit
+// within eight hundredths of the trough.
 const (
 	trendCorrMinIdx = 27
 	trendCorrMaxIdx = 112
 )
 
 // trendCorrPoints is the rolling correlation of the daily returns of a
-// diversified trend programme and of the S&P 500, over a trailing window of 252
-// common trading days (twelve months), one reading per month end from January
-// 2001 to October 2026 (310 windows), each dated by the month that CLOSES it.
+// trend series and the S&P 500, over a trailing window of 252 common trading
+// days, one reading per month end from January 2001 to November 2026
+// (311 windows), each dated by the month that closes it.
 //
-// Reproduce: read the bundled CTA (Simplify CTA, a diversified trend programme:
-// real net asset values of trend programmes over the whole plotted window, the
-// fund's own quotes from 2022) and SP500 (S&P 500 total
-// return) with marketdata.ReadSimdataFS(datasets.Simdata(), id); keep the days
-// both series quote; take simple daily returns; then at every month end from
-// January 2001, excluding the final incomplete month, compute the Pearson
-// correlation of the last 252 returns of each. figures_trendcorr_test.go
-// recomputes all 310 values from pkg/datasets and fails if the plate and the
-// record disagree.
-//
-// The trend leg is made of REAL net asset values across the whole plotted
-// window: the fund itself from 2022, and the net asset values of other managers'
-// programmes before it, back to 1996. The futures-price reconstruction only
-// covers what those cannot reach, which is earlier than this plate starts.
+// Reproduce: put bundled CTA and SP500 in a Daily panel. At each month end,
+// once the next month has begun, correlate the last 252 paired returns. CTA
+// uses the net trend index adjusted for the fund's volatility and fees until
+// the Simplify ETF began trading in March 2022. SP500 is the total return
+// index. figures_trendcorr_test.go recomputes the full record.
 var trendCorrPoints = []float64{-0.25, -0.25, -0.30, -0.35, -0.39, -0.38, -0.38, -0.41, -0.46, -0.43, -0.40, -0.39,
 	-0.35, -0.33, -0.31, -0.25, -0.29, -0.34, -0.36, -0.37, -0.33, -0.37, -0.42, -0.42,
 	-0.45, -0.48, -0.51, -0.53, -0.51, -0.48, -0.48, -0.45, -0.35, -0.30, -0.27, -0.26,
@@ -93,7 +79,7 @@ var trendCorrPoints = []float64{-0.25, -0.25, -0.30, -0.35, -0.39, -0.38, -0.38,
 	-0.33, -0.31, -0.19, -0.17, -0.17, -0.16, -0.16, -0.16, -0.12, -0.10, -0.09, -0.08,
 	-0.07, -0.03, -0.15, -0.17, -0.17, -0.18, -0.17, -0.15, -0.16, -0.11, -0.07, -0.09,
 	-0.07, -0.07, -0.10, -0.01, -0.03, -0.01, -0.01, 0.03, 0.04, 0.03, 0.06, 0.08,
-	0.09, 0.08, 0.03, -0.12, -0.16, -0.15, -0.18, -0.24, -0.28, -0.32,
+	0.09, 0.08, 0.03, -0.12, -0.16, -0.15, -0.18, -0.24, -0.28, -0.32, -0.32,
 }
 
 // trendCorrMean is the mean of the plotted readings, the "zero" of the article.
@@ -105,17 +91,9 @@ func trendCorrMean() float64 {
 	return sum / float64(len(trendCorrPoints))
 }
 
-// trendCorrOutside is the share of months, in percent, whose reading sits at or
-// beyond ±trendCorrBand, i.e. outside what a practitioner would call flat.
-func trendCorrOutside() float64 {
-	var n float64
-	for _, v := range trendCorrPoints {
-		if math.Abs(v) >= trendCorrBand {
-			n++
-		}
-	}
-	return n / float64(len(trendCorrPoints)) * 100
-}
+// trendCorrOutsideMonths counts the unrounded readings beyond ±trendCorrBand.
+// Rounding the plotted points first can move a reading onto the band.
+const trendCorrOutsideMonths = 157
 
 // --- The rolling twelve-month correlation of trend and equities ---
 func figTrendCorrelation() string {
@@ -132,9 +110,9 @@ func figTrendCorrelation() string {
 	}
 
 	var b strings.Builder
-	b.WriteString(plateHead("managed futures", "La corrélation aux actions n'est pas un état"))
+	b.WriteString(plateHead("managed futures", "La corrélation du trend avec les actions change de signe"))
 	b.WriteString(sTxt(24, 62, 10.2, figMuted, "start", "400",
-		"corrélation des rendements quotidiens du trend et du S&amp;P 500, fenêtre glissante de 12 mois"))
+		"Trend et S&amp;P 500, corrélation sur 252 séances communes, de janvier 2001 à novembre 2026"))
 
 	// Grid, with the zero rule carrying the sign of the whole plate.
 	for _, g := range []float64{0.8, 0.4, 0, -0.4, -0.8} {
@@ -192,13 +170,13 @@ func figTrendCorrelation() string {
 	// RIGHT of the dot: anchored the other way it runs off the left edge.
 	b.WriteString(sTxt(lx+12, 106, 11, figSoft, "start", "600", "mai 2010, douze mois de hausse"))
 	b.WriteString(mTxt(lx+12, 120, 11, figDeep, "start", "600", "+"+frNum(lv, 2)))
-	b.WriteString(sTxt(lx+52, 120, 10.5, figAccent, "start", "400", "acheteur d'actions"))
+	b.WriteString(sTxt(lx+52, 120, 10.5, figAccent, "start", "400", "corrélation positive"))
 
 	tx, tv := x(trendCorrMinIdx), trendCorrPoints[trendCorrMinIdx]
 	b.WriteString(dot(tx, y(tv), figBlue))
 	b.WriteString(sTxt(tx+14, 300, 11, figSoft, "start", "600", "avril 2003, la fenêtre du krach"))
 	b.WriteString(mTxt(tx+14, 314, 11, figBlue, "start", "600", "−"+frNum(-tv, 2)))
-	b.WriteString(sTxt(tx+54, 314, 10.5, figBlue, "start", "400", "vendeur d'actions"))
+	b.WriteString(sTxt(tx+54, 314, 10.5, figBlue, "start", "400", "corrélation négative"))
 
 	// The x axis says which of the window's two dates is plotted.
 	for _, yr := range []int{2001, 2005, 2010, 2015, 2020, 2025} {
@@ -206,9 +184,9 @@ func figTrendCorrelation() string {
 	}
 
 	for i, s := range []string{
-		fmt.Sprintf("Moyenne de la période : +%s. Et pourtant %s %% des mois tombent hors de la bande ±%s, celle qu'un gérant lirait comme plate.",
-			frNum(mean, 2), frNum(trendCorrOutside(), 0), frNum(trendCorrBand, 1)),
-		"Trend : valeurs liquidatives réelles de programmes de suivi de tendance, dont le fonds lui-même depuis 2022. Actions : S&amp;P 500 total return.",
+		fmt.Sprintf("Moyenne des corrélations : +%s. Sur %d fins de mois, %d se situent hors de la bande ±%s.",
+			frNum(mean, 2), len(trendCorrPoints), trendCorrOutsideMonths, frNum(trendCorrBand, 1)),
+		"Indice de trend net ajusté au risque et aux frais de Simplify CTA, puis ETF depuis mars 2022. S&amp;P 500 dividendes réinvestis.",
 	} {
 		b.WriteString(sTxt(24, 358+float64(i)*13, 9.5, figMuted, "start", "400", s))
 	}

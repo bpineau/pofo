@@ -1,5 +1,5 @@
 # Forward-looking expected returns (Morningstar, Vanguard, the investment banks)
-<!-- source: rendements-attendus @ b73f4e41a3bb -->
+<!-- source: rendements-attendus @ aca8f02f812c -->
 
 Every moving part of a withdrawal plan rests on one number nobody knows: the real return your assets will deliver over the coming decades. Two attitudes compete to fill it.
 
@@ -58,7 +58,7 @@ Three things to read in that table. First, the **ballpark numbers converge** in 
 Morningstar earns its own paragraph, because it closes the loop straight onto the withdrawal rate. Every year since 2021, "The State of Retirement Income" recomputes the recommended initial withdrawal rate (30 years, 90% success, a balanced portfolio) from its **forward-looking** returns. The series speaks for itself: **3.3% in 2021** (expensive markets, zero rates), **3.8% in 2022** (valuations had deflated), **4.0% in 2023** (bond yields restored), **3.7% in 2024** (stocks expensive again), then **3.9% in the 2025 edition**, published in December 2025. That last step up does not come from the markets, and Morningstar says so plainly: the house changed the method behind its return assumptions, which now combine its top-down read of the markets with the views of its equity analysts, company by company. On the old method its 50/50 would have come out at 3.6%. The number **moves**, and that is the deepest message of the exercise. The sustainable withdrawal rate is not a universal constant. It is a function of the conditions you enter on ([[valuations-and-cape]]) and of the method that turns them into a number, and a serious house takes responsibility for republishing it every year. Use their latest edition as a free second opinion on your own calibration ([[morningstar-guardrails]] for their full framework). Correct for the horizon before you compare: their 3.9% is a 30-year number, and fifty years takes another 0.6 to 0.7 point off it ([[horizon-and-life-expectancy]]), which lands back in the 3 to 3.5% zone this book takes as the starting point of a long FIRE.
 
 ::: figure escalier-morningstar
-The initial withdrawal rate recommended by "The State of Retirement Income", edition by edition (30 years, 90% success, a balanced portfolio), above a band giving Shiller's CAPE on September 30, the data cutoff of each edition. Four steps out of five follow the entry conditions; the fifth comes from a change of method.
+Each edition of Morningstar's "The State of Retirement Income" gives a starting withdrawal rate for a balanced portfolio over 30 years, with a 90% chance of success. The band below shows US stock valuations each September. Shiller's CAPE uses the average of that month's closing prices. Morningstar's change in methodology accounts for the higher withdrawal rate in 2025.
 :::
 
 ::: science How accurate are these forecasts?
@@ -103,6 +103,7 @@ One last thing the forward-looking exercise does **not** replace. Volatility and
 ## Going further
 
 - Vanguard, "Economic and Market Outlook" (annual); Morningstar, "The State of Retirement Income" (annual); JP Morgan and BlackRock, "Long-Term Capital Market Assumptions": the four free reads that cover the landscape.
+- Robert Shiller's [US stock market data](https://shillerdata.com/). The Data sheet in ie_data.xls gives the monthly CAPE readings used in the chart.
 - Research Affiliates, "Asset Allocation Interactive": expectations by country and asset class, recomputed continuously; the most instructive interactive tool of the lot.
 - John Bogle, "Investing in the 1990s" (1991) and *Common Sense on Mutual Funds*: the original building-blocks decomposition ("Occam's razor").
 - Antti Ilmanen (AQR), *Expected Returns* (2011): the reference book on the subject, exhaustive and readable.

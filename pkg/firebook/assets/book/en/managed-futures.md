@@ -1,5 +1,5 @@
 # Managed futures and trend following: the diversification that works in a crisis
-<!-- source: managed-futures @ f1e4cf03b8dc -->
+<!-- source: managed-futures @ f8cb66f445cb -->
 
 In the table of defenses ([[defensive-assets]]), one slot was still open: **long regimes**. These are the bear markets and inflationary stretches that drag on for years and wear out the ordinary shock absorbers. The cash buffer runs dry, bonds can fall alongside stocks, and gold can sleep through the whole thing. The holder of that slot is the strangest defensive asset of them all: managed futures, meaning **trend following**. These are systematic programs that trade dozens of futures markets (equity indexes, rates, currencies, commodities), buying whatever is going up and shorting whatever is going down.
 
@@ -61,10 +61,10 @@ Three confusions come up over and over, and they are expensive.
 
 **It is not long volatility.** Both "win in crises", but not in the same ones. Long vol ([[long-volatility]]) buys options, bleeds a premium every year and explodes upward in flash crashes; 2020 was its finest hour, and the year trend did nothing. Trend wins in **long** crises, costs nothing in expectation, and misses one-month shocks. Different regimes, different premiums: the two holdings in the table of defenses are not interchangeable ([[defensive-assets]]).
 
-**Its zero correlation is an average, not a state.** At any given moment the program is positioned, and its correlation right then follows those positions. Short equities in late 2008, it was negatively correlated. Long equities in 2021, positively. That is **conditional** correlation, and the famous zero shows up only once you average across regimes. The practical consequence: never judge the holding on six months of observed correlation, because that is positioning noise.
+**Its correlation with stocks changes sign.** A trend-following program changes positions as trends emerge or reverse. In the series below, the correlation with stocks was negative in late 2008 and positive in late 2021. An average near zero can hide years when trend moves with stocks and others when it cushions their losses. Six months tell you little about how well it diversifies a portfolio over the long run.
 
 ::: figure trend-correlation
-Rolling 12-month correlation between a diversified trend-following program and the S&P 500, read at each month end from 2001 to 2026. The average over the period is +0.04, but one month in two falls outside the plus or minus 0.2 band: in late 2008 the ribbon drops to −0.42, in late 2021 it climbs back to +0.50. The trend leg uses real NAVs of trend-following programs over the whole period, and the fund's own NAV from 2022 on.
+Each month end from January 2001 through November 2026 shows the correlation over the previous 252 trading days with quotes for both series. The average was +0.04. Of the 311 readings, 157 fell outside the −0.2 to +0.2 band. The correlation reached −0.42 in December 2008 and +0.50 in December 2021. The S&P 500 includes reinvested dividends. The trend series uses a net index adjusted for Simplify CTA's volatility and fees, then the ETF's own prices from March 2022.
 :::
 
 **Its loss profile is the opposite of its reputation.** People picture a crisis asset, and assume it must be dangerous day to day. The truth is the reverse. Day to day, trend is a stream of small frequent losses, the false starts (whipsaws, signals that reverse the moment they fire), and its gains are rare and large. Year by year, its distribution leans the right way (positive skew), where equities lean the wrong way. The psychological consequence is real: the holding annoys you often and saves you rarely, the exact opposite of an equity holding. Knowing that in advance is half the discipline.
@@ -115,6 +115,7 @@ Plan: $1.5M, $51,000 a year, Vanguard corridor, 45 years. Variant A: 65% stocks 
 - Moskowitz, Ooi & Pedersen, "Time Series Momentum" (2012); Hurst, Ooi & Pedersen, "A Century of Evidence on Trend-Following Investing" (AQR): the evidence.
 - Man Institute and AQR: the work on trend and crises (crisis alpha), and on blending trend into a classic portfolio.
 - The SG Trend Index and the SG CTA Index (Société Générale), the BTOP50 (BarclayHedge): the industry's public benchmarks, for checking any vehicle.
+- Simplify's [Managed Futures Strategy ETF (CTA)](https://www.simplify.us/etfs/cta-simplify-managed-futures-strategy-etf) describes the fund's strategy and gives its March 2022 launch date.
 - Andrew Beer (DBi) on replication and fee alpha: the low-cost camp's thesis, argued bluntly in his interviews and papers.
 - Early Retirement Now, Part 63 (momentum and withdrawal) ([[the-ern-series]]).
 - In this book: [[defensive-assets]] (the slot this fills), [[market-regimes]] (why crises are trends), [[all-weather-portfolios]] (the Dragon and where trend sits), [[gold-in-retirement]] (sharing the inflation slot).

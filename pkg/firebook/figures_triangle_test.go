@@ -1,131 +1,93 @@
 package firebook
 
 import (
+	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/bpineau/pofo/pkg/datasets"
 	"github.com/bpineau/pofo/pkg/marketdata"
+	"github.com/bpineau/pofo/pkg/metrics"
 )
 
-// triFirstAnchor is the month key (year*12 + month - 1) of the first month end
-// of the window, December 2000: the first monthly return of the plate is
-// January 2001, where the trend leg's reconstruction is calibrated.
-const triFirstAnchor = 2000*12 + 11
-
-// triReturns recomputes, from pkg/datasets alone, the monthly returns of every
-// plotted series over the plate's single common window: the days all seven
-// series quote, reduced to the last such day of each month, from December 2000
-// on. It returns the month keys of the anchors and one return slice per row.
-func triReturns(t *testing.T) (anchors []int, rets [][]float64) {
+// triReturns uses the same closes for the seven plotted rows and the small-value
+// comparison in the footnote. Take the intersection of quote dates first, then
+// the last common close of each month. A partial final month is never a return.
+func triReturns(t *testing.T) *marketdata.Panel {
 	t.Helper()
 	frozenAgainstData(t)
-	levels := make([]map[time.Time]float64, len(triRows))
-	for i, s := range triRows {
+	rows := append(slices.Clone(triRows), triSeries{id: "USSCV-USD", ref: "refdata"})
+	var series []*marketdata.Series
+	for _, s := range rows {
 		fsys := datasets.Simdata()
 		if s.ref == "refdata" {
 			fsys = datasets.Refdata()
 		}
-		series, ok, err := marketdata.ReadSimdataFS(fsys, s.id)
+		asset, ok, err := marketdata.ReadSimdataFS(fsys, s.id)
 		if err != nil || !ok {
 			t.Fatalf("bundled %s: ok=%v err=%v", s.id, ok, err)
 		}
-		m := make(map[time.Time]float64, len(series.Points))
-		for _, p := range series.Points {
-			if p.Close > 0 {
-				m[p.Date] = p.Close
-			}
-		}
-		levels[i] = m
+		series = append(series, asset)
 	}
-
-	// The days every series quotes, in order.
-	var days []time.Time
-	for d := range levels[0] {
-		all := true
-		for _, m := range levels[1:] {
-			if _, ok := m[d]; !ok {
-				all = false
-				break
-			}
-		}
-		if all {
-			days = append(days, d)
+	daily, err := marketdata.NewPanel(marketdata.Daily, series...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, id := range daily.IDs {
+		series[i], err = daily.Series(id)
+		if err != nil {
+			t.Fatal(err)
 		}
 	}
-	if len(days) < 2 {
-		t.Fatalf("only %d days quoted by all seven series", len(days))
+	monthly, err := marketdata.NewPanel(marketdata.Monthly, series...)
+	if err != nil {
+		t.Fatal(err)
 	}
-	for i := 1; i < len(days); i++ { // insertion order of a map range is random
-		for j := i; j > 0 && days[j].Before(days[j-1]); j-- {
-			days[j], days[j-1] = days[j-1], days[j]
-		}
+	p := monthly.Between(time.Date(2001, 1, 1, 0, 0, 0, 0, time.UTC), time.Time{})
+	if p.Len() == 0 {
+		t.Fatal("no shared monthly returns from January 2001")
 	}
-
-	// The last quoted day of each month, from December 2000 on.
-	var ends []time.Time
-	for i, d := range days {
-		if i+1 < len(days) && days[i+1].Month() == d.Month() {
-			continue
-		}
-		if k := d.Year()*12 + int(d.Month()) - 1; k < triFirstAnchor {
-			continue
-		}
-		ends = append(ends, d)
-	}
-	for _, d := range ends {
-		anchors = append(anchors, d.Year()*12+int(d.Month())-1)
-	}
-	rets = make([][]float64, len(triRows))
-	for i, m := range levels {
-		r := make([]float64, 0, len(ends)-1)
-		for k := 1; k < len(ends); k++ {
-			r = append(r, m[ends[k]]/m[ends[k-1]]-1)
-		}
-		rets[i] = r
-	}
-	return anchors, rets
+	return p
 }
 
-// The window the plate claims: 310 month ends, December 2000 to September 2026,
-// that is 309 monthly returns with no month missing.
 func TestTriangleWindowIsTheOneTheCaptionStates(t *testing.T) {
-	anchors, rets := triReturns(t)
-	if got, want := anchors[0], triFirstAnchor; got != want {
-		t.Fatalf("the window opens at month key %d, the plate assumes %d (December 2000)", got, want)
+	p := triReturns(t)
+	if p.Len() != 309 || p.Starts[0].Format(time.DateOnly) != "2000-12-31" ||
+		p.Ends[p.Len()-1].Format(time.DateOnly) != "2026-09-30" {
+		t.Fatalf("the shared record spans %s to %s (%d returns), the caption states January 2001 to September 2026 (309 months)",
+			p.Starts[0].Format(time.DateOnly), p.Ends[p.Len()-1].Format(time.DateOnly), p.Len())
 	}
-	if got, want := anchors[len(anchors)-1], 2026*12+8; got != want {
-		t.Fatalf("the window closes at month key %d, the caption says September 2026 (%d)", got, want)
-	}
-	for i := 1; i < len(anchors); i++ {
-		if anchors[i] != anchors[i-1]+1 {
-			t.Fatalf("the window skips a month at index %d (key %d after %d)", i, anchors[i], anchors[i-1])
+	for i := 1; i < p.Len(); i++ {
+		if !p.Starts[i].Equal(p.Ends[i-1]) {
+			t.Fatalf("gap between %v and %v", p.Ends[i-1], p.Starts[i])
 		}
 	}
-	if got, want := len(rets[0]), 309; got != want {
-		t.Errorf("the window holds %d monthly returns, the caption says %d", got, want)
-	}
-	if !strings.Contains(figTriangleCorrelations(), "309 mois") {
-		t.Error("the plate no longer states the length of its window")
+	if !strings.Contains(figTriangleCorrelations(), "janvier 2001 à septembre 2026, une seule fenêtre commune de 309 mois") {
+		t.Error("the plate no longer states its measurement window")
 	}
 }
 
 // Every one of the 21 frozen cells must be what pkg/datasets says.
 func TestTriangleMatchesTheData(t *testing.T) {
-	_, rets := triReturns(t)
+	p := triReturns(t)
 	for i := 1; i < len(triRows); i++ {
 		if got, want := len(triCorr[i]), i; got != want {
 			t.Fatalf("row %d freezes %d cells, the lower triangle has %d", i, got, want)
 		}
 		for j := 0; j < i; j++ {
-			got := pearson(rets[i], rets[j])
-			if math.Abs(got-triCorr[i][j]) > 0.005 {
+			got := metrics.Corr(p.R[i], p.R[j])
+			if math.Round(got*100)/100 != triCorr[i][j] {
 				t.Errorf("%s against %s: the data reads %+.4f, the plate freezes %+.2f",
 					triRows[i].id, triRows[j].id, got, triCorr[i][j])
 			}
 		}
+	}
+	// The article quotes the US pair to four places because the cell rounds to 1.00.
+	if got := metrics.Corr(p.R[1], p.R[2]); math.Round(got*10000) != 9955 {
+		t.Errorf("S&P 500 against the total US market: measured %.4f, the article quotes 0,9955", got)
 	}
 	if len(triCorr[0]) != 0 {
 		t.Error("the first row of a lower triangle holds no cell")
@@ -136,7 +98,7 @@ func TestTriangleMatchesTheData(t *testing.T) {
 // them. The equity block runs from 0,85 to 1,00 (0,9955 for the S&P 500
 // against the whole US market, which the plate rounds to 1,00), so the
 // article's own sentence must quote that upper bound and not 0,95. The bricks
-// must stay inside the band the article claims, −0,2 to +0,3.
+// span −0,12 to +0,23.
 func TestTriangleRangesAreTheOnesThePlatePrints(t *testing.T) {
 	eqLo, eqHi := triRange(triEquityPairs())
 	if got := len(triEquityPairs()); got != 6 {
@@ -152,9 +114,6 @@ func TestTriangleRangesAreTheOnesThePlatePrints(t *testing.T) {
 	if brLo != -0.12 || brHi != 0.23 {
 		t.Errorf("the bricks run from %+.2f to %+.2f, the plate says −0,12 to +0,23", brLo, brHi)
 	}
-	if brLo < -0.3 || brHi > 0.3 {
-		t.Errorf("the bricks leave the −0,3 / +0,3 band the article claims (%+.2f to %+.2f)", brLo, brHi)
-	}
 	// Not one equity pair may be as loose as the loosest brick pair: that gap
 	// is the whole plate.
 	if eqLo <= brHi {
@@ -168,52 +127,35 @@ func TestTriangleRangesAreTheOnesThePlatePrints(t *testing.T) {
 	}
 }
 
-// The two footnote numbers: the small-value fund the plate does not draw, and
-// the ten-year slices that show these correlations are period averages.
+// Recompute the small-value comparison and all three dated stock/bond readings.
 //
 // The small-value leg stays GROSS here, unlike the plates that quote a return
 // (figScvEcart10Ans, figTousTempsEchange): a fee is a constant multiplicative
 // drag, it moves no correlation, and the footnote reads a correlation.
 func TestTriangleFootnoteNumbers(t *testing.T) {
-	frozenAgainstData(t)
-	anchors, rets := triReturns(t)
-	scv, ok, err := marketdata.ReadSimdataFS(datasets.Refdata(), "USSCV-USD")
-	if err != nil || !ok {
-		t.Fatalf("bundled USSCV-USD: ok=%v err=%v", ok, err)
-	}
-	byMonth := map[int]float64{}
-	for _, p := range scv.Points {
-		if p.Close > 0 {
-			byMonth[p.Date.Year()*12+int(p.Date.Month())-1] = p.Close // last quote of the month wins
-		}
-	}
-	small := make([]float64, 0, len(rets[0]))
-	for i := 1; i < len(anchors); i++ {
-		prev, cur := byMonth[anchors[i-1]], byMonth[anchors[i]]
-		if prev == 0 || cur == 0 {
-			t.Fatalf("USSCV-USD does not quote month key %d or %d", anchors[i-1], anchors[i])
-		}
-		small = append(small, cur/prev-1)
-	}
-	if got := pearson(rets[0], small); math.Abs(got-0.79) > 0.01 {
+	p := triReturns(t)
+	svg := figTriangleCorrelations()
+	if got := metrics.Corr(p.R[0], p.R[len(triRows)]); math.Round(got*100) != 79 || !strings.Contains(svg, "de 0,79 avec le MSCI World") {
 		t.Errorf("small value against the world fund reads %+.4f, the plate prints 0,79", got)
 	}
 
-	// World equities against long Treasuries, decade by decade.
-	lo, hi := 1.0, -1.0
-	for _, d := range [][2]int{{2001, 2010}, {2011, 2020}, {2021, 2026}} {
-		var a, b []float64
-		for i := 1; i < len(anchors); i++ {
-			if y := anchors[i] / 12; y >= d[0] && y <= d[1] {
-				a = append(a, rets[0][i-1])
-				b = append(b, rets[4][i-1])
-			}
+	// The final period is shorter than a decade.
+	for _, interval := range []struct {
+		first, last int
+		want        float64
+		label       string
+	}{
+		{2001, 2010, -0.23, "en 2001-2010"},
+		{2011, 2020, -0.42, "en 2011-2020"},
+		{2021, 2026, 0.58, "de 2021 à septembre 2026"},
+	} {
+		sub := p.Between(time.Date(interval.first, 1, 1, 0, 0, 0, 0, time.UTC),
+			time.Date(interval.last, 12, 31, 0, 0, 0, 0, time.UTC))
+		quoted := fmt.Sprintf("%s %s", triSigned(interval.want), interval.label)
+		if got := metrics.Corr(sub.R[0], sub.R[4]); math.Round(got*100)/100 != interval.want || !strings.Contains(svg, quoted) {
+			t.Errorf("world stocks and long Treasuries, %d-%d: measured %+.4f, plate %+.2f",
+				interval.first, interval.last, got, interval.want)
 		}
-		v := pearson(a, b)
-		lo, hi = math.Min(lo, v), math.Max(hi, v)
-	}
-	if math.Abs(lo-(-0.42)) > 0.005 || math.Abs(hi-0.58) > 0.005 {
-		t.Errorf("the ten-year slices run from %+.4f to %+.4f, the plate prints −0,42 to +0,58", lo, hi)
 	}
 }
 
@@ -231,7 +173,7 @@ func TestTrianglePlateRespectsTheHouseRules(t *testing.T) {
 	}
 	for _, want := range []string{
 		"DIVERSIFICATION", "fonds monde", "obligations longues", "trend",
-		"valeurs liquidatives réelles", "Ken French", "corrélation des rendements mensuels",
+		"Simplify CTA", "Ken French", "corrélation des rendements mensuels",
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate no longer carries %q", want)

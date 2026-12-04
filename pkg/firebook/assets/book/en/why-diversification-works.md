@@ -1,5 +1,5 @@
 # Why diversification works: the mechanics of the free lunch
-<!-- source: pourquoi-la-diversification-marche @ 25769e950d9b -->
+<!-- source: pourquoi-la-diversification-marche @ 4c5f85406011 -->
 
 "Don't put all your eggs in one basket" is the oldest piece of financial advice in the world, and the most misunderstood. Most savers diversify the way people recite a prayer. They never see that the proverb hides a precise mathematical mechanism, the only one in all of finance that gives you something without asking for anything back: the free lunch Markowitz called "the only free lunch in investing". The mechanism has conditions and limits. Above all it has a consequence almost nobody talks about. A diversified portfolio that gets rebalanced can return more than the average of its parts, a bonus with the pretty name of rebalancing premium.
 
@@ -17,10 +17,10 @@ Take two assets with the same expected return (say 5%) and the same volatility (
 Two assets with the same expected return and the same volatility (20%), mixed 50/50: the volatility of the basket depends only on their correlation. The average return does not budge an inch.
 :::
 
-That gives a first practical conclusion, and it doubles as an audit. Diversification is not counted in holdings, it is counted in low correlations. Thirty equity funds are a single asset: their cross correlations run from 0.85 to 1.00, and the thirty names dilute almost nothing. Two US equity funds are, to the rounding, the same asset. Four well-chosen blocks, on the other hand (world stocks, long bonds, gold, trend following) show cross correlations between −0.3 and +0.3, several of them frankly negative. They do more work than the thirty funds ([[defensive-assets]], [[all-weather-portfolios]]). The marginal benefit collapses fast. Going from one block to four uncorrelated ones transforms a portfolio. Going from eight to twenty changes almost nothing and multiplies the fees and the chances of a mistake.
+The four stock investments in the chart below have correlations ranging from 0.85 to 1.00. The S&P 500 and the total US market come in at 0.9955, so owning both adds little diversification. Pair world stocks with long Treasuries, gold and trend following, and the correlations across the six pairs range from −0.12 to +0.23 ([[defensive-assets]], [[all-weather-portfolios]]). The marginal benefit drops off quickly. Going from one holding to four uncorrelated ones transforms a portfolio. Going from eight to twenty can add fees and chances for mistakes with little further benefit.
 
 ::: figure triangle-correlations
-Correlations of monthly returns for seven dollar series, over a single common window from January 2001 to September 2026: four equity funds (world, S&P 500, the whole US market, developed markets ex-US), then the three other blocks (Treasuries 20 years and longer, spot gold, trend following). The trend leg is built from the real net asset values of trend-following programs, and from the fund itself since 2022.
+Monthly US dollar returns from January 2001 through September 2026. Each month ends on the last trading day with quotes for all seven series in the chart and the US small value portfolio in the footnote. Before the Simplify CTA ETF launched in March 2022, the trend series uses an index of trend-following programs adjusted for the fund's volatility and fees.
 :::
 
 ## The hidden bonus: the rebalancing premium
@@ -55,7 +55,7 @@ The same reasoning clears up a phrase that fools a lot of people, diversificatio
 
 ## The essentials
 
-- Mixing uncorrelated assets cuts volatility without cutting the average return. That is a theorem, not an opinion. The only lever is correlation, not the number of holdings (thirty equity funds = one asset).
+- Mixing uncorrelated assets cuts volatility without cutting the average return. That is a theorem, not an opinion. To see how much diversification another fund brings, look at its correlation with what you already own.
 - Less variance at the same average return means more geometric return. The rebalancing premium (0.2 to 0.5 points a year, more with volatile uncorrelated blocks like gold) is the forgotten half of the free lunch, harvested by disciplined rebalancing.
 - In decumulation the effect is multiplied. Diversification works on the left tail and on sequence risk, so on the sustainable withdrawal rate, even when it pulls the median down. You diversify for the 5th percentile.
 - The honest limits. Correlations head toward 1 in short panics, where only duration, cash, gold and trend survive, depending on the regime. And diworsification, correlated holdings stacked on each other, imitates the basket without owning the mechanism.
@@ -68,5 +68,6 @@ The same reasoning clears up a phrase that fools a lot of people, diversificatio
 - Harry Markowitz, "Portfolio Selection" (1952): the founding paper, surprisingly readable.
 - Booth and Fama, "Diversification Returns and Asset Contributions" (1992): the formalization of the diversification return.
 - William Bernstein, "The Rebalancing Bonus" (Efficient Frontier): accessible numbers on the premium and on the conditions it needs.
+- Kenneth R. French's [Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html) supplies the daily developed ex-US market and US Small Value portfolio returns used in the chart.
 - Portfolio Charts (portfoliocharts.com): the correlations and the regime behavior of dozens of model portfolios, visualized.
 - In this book: [[risk-premia]] (what each block earns), [[arithmetic-vs-geometric-returns]] (volatility drag, the engine of the premium), [[all-weather-portfolios]] (diversification pushed all the way), [[sequence-of-returns]] (the risk all of this works on).
