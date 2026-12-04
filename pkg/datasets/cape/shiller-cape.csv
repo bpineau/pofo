@@ -1,5 +1,6 @@
 # Shiller CAPE (PE10): real S&P 500 price / 10-year average real earnings.
 # Source: datahub mirror of Robert Shiller's dataset (https://raw.githubusercontent.com/datasets/s-and-p-500/main/data/data.csv).
+# 2026-12-01..2026-12-01: Shiller ie_data.xls, Data sheet, ordinary CAPE (https://shillerdata.com/)
 # Latest month is provisional.
 # 1/CAPE approximates the next decade's real return. Regenerate: make cape
 date,cape
@@ -1754,3 +1755,4 @@ date,cape
 2026-09-01,40.27
 2026-10-01,40.12
 2026-11-01,39.37
+2026-12-01,38.33
