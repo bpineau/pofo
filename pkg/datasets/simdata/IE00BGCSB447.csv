@@ -2,8 +2,8 @@
 # id: IE00BGCSB447
 # name: iShares USD Ultrashort Bond: USD cash (T-bill)
 # method: USD cash ^IRX (13-week T-bill, daily; extended TBILL-3M to the 1930s) compounded less the fund's 0.09%/yr TER, IG credit spread omitted pre-inception; real ERNA grafted from 2018
-# validation: corr=0.021 (weekly 0.167) beta=0.00 TE=1.4%/yr CAGR sim 2.67% vs real 3.14% (overlap 2067 d from 2018-06-29 to 2026-11-25) vs IE00BGCSB447
-# generated: 2026-11-25
+# validation: corr=0.021 (weekly 0.167) beta=0.00 TE=1.4%/yr CAGR sim 2.67% vs real 3.14% (overlap 2073 d from 2018-06-29 to 2026-12-04) vs IE00BGCSB447
+# generated: 2026-12-04
 # simulated-before: 2018-06-29
 date,close
 1962-01-01,0.378305
@@ -16233,3 +16233,10 @@ date,close
 2026-11-23,6.480000
 2026-11-24,6.481000
 2026-11-25,6.485000
+2026-11-26,6.482000
+2026-11-27,6.483000
+2026-11-30,6.485000
+2026-12-01,6.486000
+2026-12-02,6.479000
+2026-12-03,6.485000
+2026-12-04,6.487000

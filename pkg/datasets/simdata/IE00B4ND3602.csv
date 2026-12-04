@@ -2,8 +2,8 @@
 # id: IE00B4ND3602
 # name: iShares Physical Gold: spot gold minus storage
 # method: GC=F (XAU/USD gold spot, extended to the daily London/LBMA PM fix XAUUSD-LBMA ~1968) minus 0.12%/yr storage, real IGLN grafted from 2011
-# validation: corr=0.915 (weekly 0.980) beta=0.95 TE=7.2%/yr CAGR sim 5.79% vs real 5.41% (overlap 3858 d from 2011-04-11 to 2026-11-25) vs IE00B4ND3602
-# generated: 2026-11-25
+# validation: corr=0.917 (weekly 0.980) beta=0.95 TE=7.1%/yr CAGR sim 6.07% vs real 5.93% (overlap 3864 d from 2011-04-11 to 2026-12-04) vs IE00B4ND3602
+# generated: 2026-12-04
 # simulated-before: 2011-04-11
 date,close
 1968-04-01,0.797329
@@ -14763,3 +14763,10 @@ date,close
 2026-11-23,71.242500
 2026-11-24,69.177500
 2026-11-25,66.997500
+2026-11-26,69.237500
+2026-11-27,70.317500
+2026-11-30,70.337500
+2026-12-01,69.897500
+2026-12-02,70.665000
+2026-12-03,72.682500
+2026-12-04,72.477500

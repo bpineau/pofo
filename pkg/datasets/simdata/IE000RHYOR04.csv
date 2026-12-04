@@ -2,8 +2,8 @@
 # id: IE000RHYOR04
 # name: iShares EUR Ultrashort Bond: EUR cash (money-market)
 # method: EUR money-market index EURCASH-EUR (3-month interbank compounded, 1994->) interpolated to business days, less the fund's 0.09%/yr TER, IG credit spread omitted pre-inception; real ERNX grafted from inception
-# validation: corr=0.029 (weekly 0.486) beta=0.01 TE=0.7%/yr CAGR sim 2.56% vs real 2.65% (overlap 1146 d from 2022-04-29 to 2026-10-30) vs IE000RHYOR04
-# generated: 2026-11-25
+# validation: corr=0.022 (weekly 0.484) beta=0.00 TE=0.7%/yr CAGR sim 2.56% vs real 2.66% (overlap 1167 d from 2022-04-29 to 2026-11-30) vs IE000RHYOR04
+# generated: 2026-12-04
 # simulated-before: 2022-04-29
 date,close
 1993-12-31,2.729261
@@ -8561,3 +8561,10 @@ date,close
 2026-11-23,5.634400
 2026-11-24,5.638000
 2026-11-25,5.639000
+2026-11-26,5.637400
+2026-11-27,5.642800
+2026-11-30,5.642200
+2026-12-01,5.641200
+2026-12-02,5.642800
+2026-12-03,5.641400
+2026-12-04,5.642200
