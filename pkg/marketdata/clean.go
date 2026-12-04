@@ -73,6 +73,30 @@ func isRateSymbol(symbol string) bool {
 	return false
 }
 
+// repairNasdaqETFUnits preserves the actual daily return across Amundi's
+// 60-for-one split of LU1681038243. Yahoo reports the official ex-date
+// (2026-11-23), but its Paris and Milan closes first use the new units on
+// November 16. The published ratio puts the November 13 Paris close of
+// 288.75 at 4.8125, consistent with the independently adjusted EUR history.
+func repairNasdaqETFUnits(s *Series) {
+	if s.Source != "yahoo" || s.Currency != "EUR" || (s.Symbol != "ANX.PA" && s.Symbol != "ANX.MI") {
+		return
+	}
+	for i := 1; i < len(s.Points); i++ {
+		p := s.Points[i]
+		if p.Date.Year() != 2026 || p.Date.Month() != time.November || p.Date.Day() < 16 || p.Date.Day() > 23 {
+			continue
+		}
+		const ratio = 60
+		if math.Abs(p.Close*ratio/s.Points[i-1].Close-1) <= 0.015 {
+			for j := range s.Points[:i] {
+				s.Points[j].Close /= ratio
+			}
+			return
+		}
+	}
+}
+
 // scaleBreakFactor is the minimum adjacent jump (>= this, or <= its reciprocal)
 // treated as a denomination break rather than a real move. 8x in a single day of
 // a split-adjusted close is not a market move or a residual split (Yahoo already

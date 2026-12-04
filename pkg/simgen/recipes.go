@@ -1867,10 +1867,39 @@ func btop50IndexRecipe() Recipe {
 // btop50Local is the index in its own currency, shared by the raw and the
 // hedged recipes. Monthly before 2000 (the daily shape donor's start), daily
 // after, exactly as MSCIWORLD is monthly before 1972.
-var btop50Local = shapedIndex(NetTrendAnchor.ID, PureTrendAnchor.ID, 0,
-	func(Fetcher, time.Time) (*marketdata.Series, error) {
-		return nil, fmt.Errorf("%s: refdata missing, no fallback (an index of hedge-fund programmes cannot be replicated from prices)", NetTrendAnchor.ID)
-	})
+func btop50Local(f Fetcher, from time.Time) (*marketdata.Series, error) {
+	anchor, err := f.Fetch(NetTrendAnchor.ID, from)
+	if err != nil || anchor == nil || len(anchor.Points) <= 300 {
+		return nil, fmt.Errorf("%s: missing long monthly index history", NetTrendAnchor.ID)
+	}
+	shape, err := f.Fetch(PureTrendAnchor.ID, shapeStart(anchor, from))
+	if err != nil || shape == nil || len(shape.Points) <= 300 {
+		return nil, fmt.Errorf("%s: missing daily index history", PureTrendAnchor.ID)
+	}
+	// Only a complete month can be pinned to its settled monthly return.
+	// A daily donor ending mid-month must not pull the month's closing level
+	// back to that day or let the EUR hedge forward-fill the missing weeks.
+	last := shape.Last().Date
+	nextMonth := time.Date(last.Year(), last.Month()+1, 1, 0, 0, 0, 0, time.UTC)
+	lastWeekday := nextMonth.AddDate(0, 0, -1)
+	for lastWeekday.Weekday() == time.Saturday || lastWeekday.Weekday() == time.Sunday {
+		lastWeekday = lastWeekday.AddDate(0, 0, -1)
+	}
+	end := nextMonth.AddDate(0, 0, -1)
+	if last.Before(lastWeekday) {
+		end = nextMonth.AddDate(0, -1, -1)
+	}
+	anchor = marketdata.Trim(anchor, time.Time{}, end)
+	if len(anchor.Points) < 2 || !anchor.Last().Date.After(shape.First().Date) {
+		return nil, fmt.Errorf("%s: no complete overlap with %s", NetTrendAnchor.ID, PureTrendAnchor.ID)
+	}
+	daily := *shape
+	daily.Points = despike(shape.Points)
+	out := shapedSeries(alignMonthEnd(NetTrendAnchor.ID, anchor, &daily), &daily)
+	out.FullySimulated = true
+	out.SimulatedBefore = time.Time{}
+	return out, nil
+}
 
 // btop50HedgedIndexRecipe is the same index expressed in EUR with the currency
 // risk hedged away, which is the form a euro book actually compares against:

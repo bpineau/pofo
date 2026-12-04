@@ -75,6 +75,7 @@ func stubAllBases(c *Client, base string) {
 	c.ECBBase = base
 	c.CBOEBase = base
 	c.AirfundBase = base
+	c.IMGPBase = base
 	c.retryDelay = time.Millisecond
 }
 

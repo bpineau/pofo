@@ -158,10 +158,13 @@ func (c *Comparison) HTMLPage(d Decoration) *report.Page {
 					a.Series.SimulatedBefore.Format("2006-01-02"), a.Series.ProxySymbol))
 			}
 			switch a.Series.Source {
-			case "ft", "morningstar":
+			case "ft", "morningstar", "imgp":
 				src := "Financial Times"
-				if a.Series.Source == "morningstar" {
+				switch a.Series.Source {
+				case "morningstar":
 					src = "Morningstar"
+				case "imgp":
+					src = "iM Global Partner"
 				}
 				note := "source: " + src + " (NAV)"
 				if marketdata.LooksDistributing(a.Series.Name) {

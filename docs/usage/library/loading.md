@@ -31,6 +31,10 @@ a warning, preserved in its cache. These warnings do not relax strict
 deflator coverage checks. `Offline` prohibits downloads; it does not freeze
 the contents of an existing cache.
 
+For the iMGP ex-commodities ETF, the catalog serves the issuer's daily
+share-class NAV in USD. Morningstar histories with a known quote currency
+request that currency explicitly.
+
 ## One call for any identifier
 
 ```go

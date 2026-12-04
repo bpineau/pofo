@@ -23,7 +23,7 @@ type Quote struct {
 	Time     time.Time // when this price was observed
 	Currency string    // ISO 4217 quote currency
 	Symbol   string    // the instrument actually served (a resolution may pick a twin listing)
-	Source   string    // "yahoo", "ft", "morningstar", "stooq", "ecb", "airfund", or "nowcast" for an estimate (see nowcast.go)
+	Source   string    // "yahoo", "ft", "morningstar", "stooq", "ecb", "airfund", "imgp", or "nowcast" for an estimate (see nowcast.go)
 	Live     bool      // true: real-time market field; false: last daily close
 	Session  string    // "regular", "pre", "post", or "" when the source names no session (a daily close, a fund NAV, a nowcast)
 }

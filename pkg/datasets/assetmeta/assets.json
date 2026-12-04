@@ -90,10 +90,11 @@
     "sectors": null,
     "distribution": "n/a",
     "leverage": 1,
-    "notes": "Energy commodity; positive in supply-shock/inflation regimes; roll cost embedded in return",
+    "notes": "Continuous front-month WTI futures prices across contract rolls. The May 2020 contract settled at USD -37.63 on April 20. The positive-price series omits that observation, so its April 17 to April 21 return spans the negative settlement.",
     "confidence": "high",
     "sources": [
-      "https://www.cmegroup.com/markets/energy/crude-oil/light-sweet-crude.html"
+      "https://www.cmegroup.com/markets/energy/crude-oil/light-sweet-crude.html",
+      "https://www.cftc.gov/PressRoom/PressReleases/8315-20"
     ],
     "since": null
   },
@@ -286,9 +287,8 @@
     "name": "Xetra-Gold",
     "ucits": false,
     "eu_retail": true,
-    "source": "ft",
-    "symbol": "4GLD",
-    "xid": "9894153",
+    "source": "morningstar",
+    "symbol": "0P0000H1LS",
     "currency": "EUR",
     "fees": 0,
     "asset_class": "gold",
@@ -303,7 +303,8 @@
     "confidence": "high",
     "sources": [
       "https://www.xetra-gold.com/en/",
-      "https://www.justetf.com/en/etf-profile.html?isin=DE000A0S9GB0"
+      "https://www.justetf.com/en/etf-profile.html?isin=DE000A0S9GB0",
+      "https://lt.morningstar.com/api/rest.svc/timeseries_price/ok91jeenoo?id=0P0000H1LS%5D2%5D1%5D&idtype=Morningstar&frequency=daily&startDate=2007-11-27&outputType=COMPACTJSON&currencyId=EUR"
     ],
     "as_of": "2026-09",
     "since": "2007-11-27"
@@ -511,8 +512,8 @@
     "name": "Amundi EUR Overnight Return UCITS ETF Acc",
     "ucits": true,
     "eu_retail": true,
-    "source": "yahoo",
-    "symbol": "C3M.PA",
+    "source": "morningstar",
+    "symbol": "0P00016SE1",
     "currency": "EUR",
     "fees": 0.1,
     "asset_class": "money-market",
@@ -523,11 +524,12 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "notes": "EUR cash-equivalent. Amundi dates the share class and its first NAV to 2007-09-13. Yahoo's line starts in 2009-06. The October 2026 factsheet reports the overnight benchmark and omits effective duration.",
+    "notes": "EUR cash-equivalent. Amundi dates the share class and its first NAV to 2007-09-13. The EUR price series begins at the first NAV. The October 2026 factsheet reports the overnight benchmark and omits effective duration.",
     "confidence": "high",
     "sources": [
       "https://www.amundietf.fr/pdfDocuments/monthly-factsheet/FR0010510800/FRA/FRA/INSTITUTIONNEL/ETF",
-      "https://www.justetf.com/en/etf-profile.html?isin=FR0010510800"
+      "https://www.justetf.com/en/etf-profile.html?isin=FR0010510800",
+      "https://lt.morningstar.com/api/rest.svc/timeseries_price/ok91jeenoo?id=0P00016SE1%5D2%5D1%5D&idtype=Morningstar&frequency=daily&startDate=2007-09-13&outputType=COMPACTJSON&currencyId=EUR"
     ],
     "since": "2007-09-13",
     "as_of": "2026-10"
@@ -654,10 +656,14 @@
       "https://www.bnpparibas-am.com/en-sk/fundsheet/equity/bnp-paribas-easy-sp-500-ucits-etf-eur-c-c-fr0011550185/",
       "https://www.justetf.com/en/etf-profile.html?isin=FR0011550185",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "2013-11-12"
+    "since": "2013-11-12",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "FR0011871110",
@@ -742,10 +748,14 @@
       "https://www.amundietf.be/en/professional/products/equity/amundi-pea-sp-500-ucits-etf-acc/fr0011871128",
       "https://www.justetf.com/en/etf-profile.html?isin=FR0011871128",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "2014-06-25"
+    "since": "2014-06-25",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "FR0012336683",
@@ -753,8 +763,8 @@
     "name": "Amundi Actions Or PC",
     "ucits": true,
     "eu_retail": true,
-    "source": "yahoo",
-    "symbol": "0P000163EJ.F",
+    "source": "morningstar",
+    "symbol": "F00000VUSH",
     "currency": "EUR",
     "fees": 1.7,
     "asset_class": "equity",
@@ -777,7 +787,8 @@
     "sources": [
       "https://funds360.fefundinfo.com/opcvm/fiche/amundi-actions-or-part-p-c",
       "https://markets.ft.com/data/funds/tearsheet/summary?s=FR0012336683:EUR",
-      "https://markets.ft.com/data/funds/tearsheet/holdings?s=FR0012336683:EUR"
+      "https://markets.ft.com/data/funds/tearsheet/holdings?s=FR0012336683:EUR",
+      "https://lt.morningstar.com/api/rest.svc/timeseries_price/ok91jeenoo?id=F00000VUSH%5D2%5D1%5D&idtype=Morningstar&frequency=daily&startDate=2015-04-27&outputType=COMPACTJSON&currencyId=EUR"
     ],
     "as_of": "2026-10",
     "since": "2015-04-27"
@@ -1479,7 +1490,7 @@
     },
     "distribution": "accumulating",
     "leverage": 1.5,
-    "notes": "Capital-efficient 90/60 structure delivering equity+bond diversification in one position; bonds cushion equity drawdowns. Geography and sectors are the S&P 500 equity leg's, per the stacked-fund convention (see the SP500 record for their sources) Equity countries are dated 2026-10-30 and index sectors 2026-12-03.",
+    "notes": "Capital-efficient 90/60 structure delivering equity+bond diversification in one position; bonds cushion equity drawdowns. Geography and sectors are the S&P 500 equity leg's, per the stacked-fund convention (see the SP500 record for their sources). Equity countries are dated 2026-10-30 and index sectors 2026-12-03. Strategic FX exposure reflects US equities and the USD cash collateral for Treasury futures.",
     "confidence": "high",
     "sources": [
       "https://www.wisdomtree.eu/en-gb/etfs/efficient-core/ntsx-wisdomtree-us-efficient-core-ucits-etf---usd-acc",
@@ -1487,7 +1498,8 @@
       "https://www.optimizedportfolio.com/ntsx/",
       "https://www.justetf.com/en/etf-profile.html?isin=IE000KF370H3",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://dataspanapi.wisdomtree.com/pdr/documents/FACTSHEET/UCITS/EU/EN-GB/IE000KF370H3/"
     ],
     "as_of": "2026-09",
     "since": "2023-10-10",
@@ -1495,6 +1507,9 @@
     "exposures": {
       "equity": 0.9,
       "government-bond": 0.6
+    },
+    "currency_exposure": {
+      "USD": 100
     }
   },
   {
@@ -1697,10 +1712,14 @@
       "https://www.ssga.com/nl/en_gb/intermediary/etfs/state-street-spdr-sp-500-ucits-etf-acc-spyl-gy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE000XZSV718",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "2023-10-31"
+    "since": "2023-10-31",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "IE0031442068",
@@ -1743,10 +1762,14 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE0031442068",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
-      "https://www.ishares.com/ch/professionals/en/products/251900/ishares-sp-500-ucits-etf-inc-fund"
+      "https://www.ishares.com/ch/professionals/en/products/251900/ishares-sp-500-ucits-etf-inc-fund",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "2003-05-19"
+    "since": "2003-05-19",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "IE0032077012",
@@ -2499,10 +2522,15 @@
     "sources": [
       "https://www.vanguard.co.uk/professional/product/etf/equity/9503/sp-500-ucits-etf-usd-distributing",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B3XXRP09",
-      "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy"
+      "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "2012-05-22"
+    "since": "2012-05-22",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "IE00B3YCGJ38",
@@ -2544,10 +2572,14 @@
       "https://www.invesco.com/content/dam/invesco/emea/en/product-documents/etf/share-class/factsheet/IE00B3YCGJ38_factsheet_en.pdf",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B3YCGJ38",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "2010-05-20"
+    "since": "2010-05-20",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "IE00B3YLTY66",
@@ -3187,7 +3219,10 @@
       "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "2010-05-19"
+    "since": "2010-05-19",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "IE00B5M4WH52",
@@ -3361,7 +3396,7 @@
       "China": 2,
       "France": 2,
       "Germany": 2,
-      "Ireland": 2,
+      "India": 2,
       "Japan": 5,
       "Netherlands": 1,
       "Other Europe": 1,
@@ -3379,13 +3414,13 @@
       "Consumer Discretionary": 9,
       "Consumer Staples": 5,
       "Energy": 4,
-      "Financials": 19,
+      "Financials": 17,
       "Health Care": 10,
-      "Industrials": 10,
+      "Industrials": 11,
       "Information Technology": 29,
       "Materials": 3,
       "Real Estate": 2,
-      "Utilities": 2
+      "Utilities": 3
     },
     "distribution": "accumulating",
     "leverage": 1,
@@ -3484,10 +3519,14 @@
       "https://www.ssga.com/uk/en_gb/intermediary/etfs/state-street-spdr-sp-500-ucits-etf-dist-spy5-gy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B6YX5C33",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "2012-04-03"
+    "since": "2012-04-03",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "IE00B8FHGS14",
@@ -4119,10 +4158,15 @@
     "sources": [
       "https://www.vanguard.co.uk/professional/product/etf/equity/9694/sp-500-ucits-etf-usd-accumulating",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00BFMXXD54",
-      "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy"
+      "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "2019-03-19"
+    "since": "2019-03-19",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "IE00BFY0GT14",
@@ -4774,7 +4818,7 @@
     "benchmark_index": "MSCI Emerging Markets Investable Market Index (IMI)",
     "strategy": "physical-replication",
     "geography": {
-      "Brazil": 3,
+      "Brazil": 4,
       "China": 18,
       "India": 15,
       "Malaysia": 1,
@@ -4787,7 +4831,7 @@
       "South Korea": 19,
       "Taiwan": 27,
       "Thailand": 1,
-      "United Arab Emirates": 2
+      "United Arab Emirates": 1
     },
     "sectors": {
       "Communication Services": 6,
@@ -5655,10 +5699,14 @@
       "https://www.ishares.com/us/products/239726/ishares-core-sp-500-etf",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
-      "https://www.ishares.com/ch/professionals/en/products/239726/ishares-core-sp-500-etf"
+      "https://www.ishares.com/ch/professionals/en/products/239726/ishares-core-sp-500-etf",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "2000-05-15"
+    "since": "2000-05-15",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "JE00B1VS3333",
@@ -5826,12 +5874,12 @@
   {
     "id": "LU0171307068",
     "isin": "LU0171307068",
-    "name": "BGF World Healthscience A2",
+    "name": "BGF World Healthscience Fund A2 EUR",
     "ucits": true,
     "eu_retail": true,
     "source": "morningstar",
     "symbol": "0P0000VHO6",
-    "currency": "USD",
+    "currency": "EUR",
     "fees": 1.81,
     "asset_class": "equity",
     "underlying": "Global healthcare equities (>=70% in healthcare, pharma, medtech, biotech; 70-120 holdings)",
@@ -5856,7 +5904,8 @@
     "confidence": "high",
     "sources": [
       "https://www.blackrock.com/lu/intermediaries/products/229337/blackrock-world-healthscience-a2-eur-fund",
-      "https://www.blackrock.com/lu/individual/literature/fact-sheet/bgf-world-healthscience-fund-class-a2-eur-factsheet-lu0171307068-lu-en-individual.pdf"
+      "https://www.blackrock.com/lu/individual/literature/fact-sheet/bgf-world-healthscience-fund-class-a2-eur-factsheet-lu0171307068-lu-en-individual.pdf",
+      "https://www.blackrock.com/gls-download/literature/kiid/eu-priips-bgf-world-healthscience-fund-class-a2-eur-lu0171307068-en.pdf"
     ],
     "as_of": "2026-08",
     "since": "2001-04-06"
@@ -6142,10 +6191,14 @@
       "https://www.amundietf.lu/en/individual/products/equity/amundi-core-sp-500-swap-ucits-etf-eur-dist/lu0496786574",
       "https://www.justetf.com/en/etf-profile.html?isin=LU0496786574",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "2010-09-27"
+    "since": "2010-09-27",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "LU0908500753",
@@ -6399,7 +6452,8 @@
     "notes": "EUR-denominated synthetic Nasdaq-100 tracker (ANX); swap-based. Breakdowns are the benchmark's, from the issuer's monthly factsheet, which dates the share class 2018-04-18 and its first NAV 2010-06-08 (a predecessor's)",
     "confidence": "high",
     "sources": [
-      "https://www.amundietf.lu/pdfDocuments/monthly-factsheet/LU1681038243/ENG/LUX/INSTITUTIONNEL/ETF"
+      "https://www.amundietf.lu/pdfDocuments/monthly-factsheet/LU1681038243/ENG/LUX/INSTITUTIONNEL/ETF",
+      "https://www.amundi.lu/professional/files/nuxeo/dl/faaf0f23-d9f5-4559-9504-d25e161ae2e0"
     ],
     "as_of": "2026-10",
     "since": "2018-04-18"
@@ -6712,8 +6766,8 @@
     "name": "iMGP DBi Managed Futures ex-Commodities Fund UCITS ETF USD Acc",
     "ucits": true,
     "eu_retail": true,
-    "source": "yahoo",
-    "symbol": "MFA8.PA",
+    "source": "imgp",
+    "symbol": "",
     "currency": "USD",
     "fees": 0.75,
     "asset_class": "managed-futures",
@@ -6724,7 +6778,7 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "notes": "Ex-commodities CTA replication; for portfolios already holding commodities",
+    "notes": "The issuer's daily USD NAV starts at share-class inception. The Paris listing can repeat a single trade price for weeks.",
     "confidence": "high",
     "sources": [
       "https://www.imgp.com/fund/LU3024069877/",
@@ -6826,14 +6880,15 @@
     },
     "distribution": "distributing",
     "leverage": 1.5,
-    "notes": "US version of NTSX (US ticker); capital-efficient 90/60 US equity/Treasury overlay (~1.5x a 60/40); US-only; duration = 2/5/10/30y Treasury-futures ladder effective ~7y. Geography and sectors are the S&P 500 equity leg's, per the stacked-fund convention (see the SP500 record for their sources) Equity countries are dated 2026-10-30 and index sectors 2026-12-03.",
+    "notes": "US version of NTSX (US ticker); capital-efficient 90/60 US equity/Treasury overlay (~1.5x a 60/40); US-only; duration = 2/5/10/30y Treasury-futures ladder effective ~7y. Geography and sectors are the S&P 500 equity leg's, per the stacked-fund convention (see the SP500 record for their sources). Equity countries are dated 2026-10-30 and index sectors 2026-12-03. The equity sleeve and cash collateral are in USD.",
     "confidence": "high",
     "sources": [
       "https://www.wisdomtree.com/investments/etfs/capital-efficient/ntsx",
       "https://www.optimizedportfolio.com/ntsx/",
       "https://stockanalysis.com/etf/ntsx/",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.wisdomtree.com/us/media/wisdomtree-efficient-core-etfs-pdf-d78556"
     ],
     "as_of": "2026-09",
     "since": "2018-08-02",
@@ -6841,6 +6896,9 @@
     "exposures": {
       "equity": 0.9,
       "government-bond": 0.6
+    },
+    "currency_exposure": {
+      "USD": 100
     }
   },
   {
@@ -7181,10 +7239,14 @@
       "https://www.ishares.com/ch/professionals/en/products/342916/ishares-s-p-500-swap-pea-ucits-etf",
       "https://www.justetf.com/en/etf-profile.html?isin=IE000DQLYVB9",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "2025-05-29"
+    "since": "2025-05-29",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "TLT",
@@ -7342,10 +7404,14 @@
       "https://investor.vanguard.com/investment-products/etfs/profile/voo",
       "https://investor.vanguard.com/vmf/api/VOO/profile",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "2010-09-07"
+    "since": "2010-09-07",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "VT",
@@ -7542,10 +7608,14 @@
     "sources": [
       "https://www.justetf.com/en/etf-profile.html?isin=IE00BD4TXW66",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "2025-08-05"
+    "since": "2025-08-05",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "IE000Z9SJA06",
@@ -7589,10 +7659,14 @@
     "sources": [
       "https://www.justetf.com/en/etf-profile.html?isin=IE000Z9SJA06",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "2022-06-08"
+    "since": "2022-06-08",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "IE000BI8OT95",
@@ -7604,8 +7678,8 @@
     "name": "Amundi Core MSCI World UCITS ETF Acc",
     "ucits": true,
     "eu_retail": true,
-    "source": "yahoo",
-    "symbol": "MWRD.PA",
+    "source": "morningstar",
+    "symbol": "0P0001SADA",
     "currency": "EUR",
     "fees": 0.12,
     "asset_class": "equity",
@@ -7647,7 +7721,8 @@
       "https://www.justetf.com/en/etf-profile.html?isin=IE000BI8OT95",
       "https://www.ishares.com/us/products/239696/ishares-msci-world-etf",
       "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
-      "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf"
+      "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf",
+      "https://lt.morningstar.com/api/rest.svc/timeseries_price/ok91jeenoo?id=0P0001SADA%5D2%5D1%5D&idtype=Morningstar&frequency=daily&startDate=2024-01-17&outputType=COMPACTJSON&currencyId=EUR"
     ],
     "as_of": "2026-12",
     "since": "2024-01-17"
@@ -7999,10 +8074,14 @@
     "sources": [
       "https://www.spglobal.com/spdji/en/indices/equity/sp-500/",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "1871-01-01"
+    "since": "1871-01-01",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "XAUUSD",
@@ -8128,19 +8207,23 @@
     },
     "distribution": "distributing",
     "leverage": 1.8,
-    "notes": "Capital-efficient 90/90 equity+gold in one ticker; S&P 500 beta plus a gold hedge for inflation / equity-stress regimes. Geography and sectors are the S&P 500 equity leg's, per the stacked-fund convention (see the SP500 record for their sources; the old split carried a 23% 'Other')",
+    "notes": "Capital-efficient 90/90 equity+gold in one ticker; S&P 500 beta plus a gold hedge for inflation / equity-stress regimes. Geography and sectors are the S&P 500 equity leg's, per the stacked-fund convention (see the SP500 record for their sources; the old split carried a 23% 'Other'). The equity sleeve and cash collateral are in USD.",
     "confidence": "high",
     "sources": [
       "https://www.wisdomtree.com/investments/etfs/alternatives/gde",
       "https://stockanalysis.com/etf/gde/",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.wisdomtree.com/-/media/us-media-files/documents/resource-library/presentations/capital-efficient/gde_presentation.pdf"
     ],
     "as_of": "2026-10",
     "since": "2022-03-17",
     "exposures": {
       "equity": 0.9,
       "gold": 0.9
+    },
+    "currency_exposure": {
+      "USD": 100
     }
   },
   {
@@ -8978,10 +9061,14 @@
     "confidence": "high",
     "sources": [
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
     "as_of": "2026-10",
-    "since": "1993-01-22"
+    "since": "1993-01-22",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "QQQ",
@@ -10131,9 +10218,13 @@
       "https://investor.vanguard.com/vmf/api/VFINX/profile",
       "https://www.spglobal.com/spdji/en/indices/equity/sp-500/",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
-      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087",
+      "https://www.ishares.com/ch/professionals/en/products/253743/ishares-sp-500-b-ucits-etf-acc-fund"
     ],
-    "as_of": "2026-10"
+    "as_of": "2026-10",
+    "currency_exposure": {
+      "USD": 100
+    }
   },
   {
     "id": "IE000UWJUW87",
@@ -10766,9 +10857,8 @@
     "name": "Solidum Cat Bond Fund EUR R acc hedged",
     "ucits": true,
     "eu_retail": true,
-    "source": "ft",
-    "symbol": "LI0049587301",
-    "xid": "535694099",
+    "source": "morningstar",
+    "symbol": "F000002YG9",
     "currency": "EUR",
     "fees": 1.2,
     "asset_class": "insurance-linked",
@@ -10784,7 +10874,8 @@
     "confidence": "medium",
     "sources": [
       "https://markets.ft.com/data/funds/tearsheet/summary?s=LI0049587301:EUR",
-      "https://www.solidum-partners.ch/"
+      "https://www.solidum-partners.ch/",
+      "https://lt.morningstar.com/api/rest.svc/timeseries_price/ok91jeenoo?id=F000002YG9%5D2%5D1%5D&idtype=Morningstar&frequency=daily&startDate=2009-09-30&outputType=COMPACTJSON&currencyId=EUR"
     ],
     "since": "2009-09-30",
     "currency_hedged": true,
@@ -10802,9 +10893,8 @@
     "name": "GAM Swiss Re Cat Bond Ordinary EUR Acc Hedged",
     "ucits": true,
     "eu_retail": true,
-    "source": "ft",
-    "symbol": "IE00B3Q8M574",
-    "xid": "39618157",
+    "source": "morningstar",
+    "symbol": "F00000NMKO",
     "currency": "EUR",
     "fees": 1.41,
     "asset_class": "insurance-linked",
@@ -10819,7 +10909,8 @@
     "notes": "The best known retail cat bond UCITS class in EUR, weekly dealing (~65 quotes a year: read monthly statistics, not per-observation ones). USD sibling IE00B4VZPG27, institutional EUR-hedged sibling IE00B6TLWG59 at 0.76%. Over 2011-2026 it beat the ILS fund index by about 1.8 points a year; that is manager selection and is NOT extrapolated backwards, the 2006-2011 prefix carrying the index's return and not the manager's.",
     "confidence": "medium",
     "sources": [
-      "https://markets.ft.com/data/funds/tearsheet/summary?s=IE00B3Q8M574:EUR"
+      "https://markets.ft.com/data/funds/tearsheet/summary?s=IE00B3Q8M574:EUR",
+      "https://lt.morningstar.com/api/rest.svc/timeseries_price/ok91jeenoo?id=F00000NMKO%5D2%5D1%5D&idtype=Morningstar&frequency=daily&startDate=2011-10-31&outputType=COMPACTJSON&currencyId=EUR"
     ],
     "since": "2011-10-31",
     "currency_hedged": true,
@@ -11003,7 +11094,8 @@
     "sources": [
       "https://www.man.com/documents/download/149eb-62f60-5567f-a0682/Man_Active_Trend_Enhanced_ETF_Factsheet_English_%28United_States%29_27-02-2026.pdf",
       "https://www.sec.gov/Archives/edgar/data/2065379/000119312525317204/d93472d497k.htm",
-      "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy"
+      "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
+      "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
     "as_of": "2026-10",
     "since": "2025-12-16",

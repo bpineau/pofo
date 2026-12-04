@@ -27,7 +27,7 @@ func (s *Series) DataWarnings() []string {
 	switch s.Source {
 	case "stooq":
 		out = appendWarning(out, "Stooq closes are not dividend-adjusted: the income is missing from every statistic")
-	case "ft", "morningstar":
+	case "ft", "morningstar", "imgp":
 		if LooksDistributing(s.Name) {
 			out = appendWarning(out, fmt.Sprintf("distributing share class quoted as a NAV (%s): the income it pays out is missing from every statistic", s.Source))
 		}

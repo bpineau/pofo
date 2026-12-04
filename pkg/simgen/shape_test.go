@@ -488,3 +488,27 @@ func TestShapedIndexAsksTheShapeForTheAnchorsSpan(t *testing.T) {
 		t.Errorf("%d points before %s, want a daily cadence there", deep, cut.Format("2006"))
 	}
 }
+
+func TestBTOP50StopsAtLastFullyShapedMonth(t *testing.T) {
+	start := time.Date(1990, 1, 1, 0, 0, 0, 0, time.UTC)
+	anchor := &marketdata.Series{Currency: "USD"}
+	shape := &marketdata.Series{Currency: "USD"}
+	for i := range 320 {
+		anchor.Points = append(anchor.Points, marketdata.Point{Date: start.AddDate(0, i+1, -1), Close: 100 + float64(i)})
+	}
+	lastComplete := anchor.Points[317].Date
+	for d := anchor.Points[313].Date.AddDate(0, -12, 0); d.Before(lastComplete.AddDate(0, 0, 10)); d = d.AddDate(0, 0, 1) {
+		shape.Points = append(shape.Points, marketdata.Point{Date: d, Close: 10})
+	}
+	f := fakeFetcher{NetTrendAnchor.ID: anchor, PureTrendAnchor.ID: shape}
+	got, err := btop50Local(f, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Last() != anchor.Points[317] || !got.FullySimulated || got.First() != anchor.First() {
+		t.Errorf("span %v ... %v, want last %v", got.First(), got.Last(), anchor.Points[317])
+	}
+	if _, err := btop50Local(fakeFetcher{NetTrendAnchor.ID: anchor}, time.Time{}); err == nil {
+		t.Error("missing daily donor accepted")
+	}
+}

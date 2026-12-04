@@ -47,7 +47,7 @@ type Asset struct {
 	Name     string   `json:"name"`                // full asset / share-class name
 	UCITS    bool     `json:"ucits"`               // UCITS-regulated fund or ETF
 	EURetail bool     `json:"eu_retail,omitempty"` // buyable by an EU/French retail investor: UCITS, or EU-listed with a PRIIPs KID (ETCs, listed closed-end funds); false for US-listed funds without a KID; omitted for non-tradable series (indices, spot, futures)
-	Source   string   `json:"source"`              // quote source: "yahoo", "ft", "morningstar", "stooq", "airfund" (an FCPE's official NAV feed) or "index" (served from the embedded reconstruction, no live symbol)
+	Source   string   `json:"source"`              // quote source: "yahoo", "ft", "morningstar", "stooq", "imgp" (issuer NAV), "airfund" (an FCPE's official NAV feed) or "index" (served from the embedded reconstruction, no live symbol)
 	Symbol   string   `json:"symbol"`              // Yahoo/Stooq symbol, Morningstar id or airfund share code; empty for ft and index
 	Xid      string   `json:"xid"`                 // FT internal id or airfund widget id; empty otherwise
 	Currency string   `json:"currency"`            // quote currency (ISO 4217)
