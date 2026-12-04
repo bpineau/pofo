@@ -2595,8 +2595,8 @@ func mthBuild(f Fetcher, from time.Time) (*marketdata.Series, error) {
 // and France smalls both outperformed Europe before 2018 (the manager's
 // golden era) and underperformed after, so read the backcast as regime
 // shape, not as what a Europe fund would have earned. Both A(C) share
-// classes carry the same 2.11%/yr of recurring charges inside the NAV (both
-// KIDs of 17/02/2026), plus the same 10% performance fee: no fee adjustment.
+// classes carry the same 2.08%/yr of recurring charges inside the NAV (both
+// KIDs of 22/07/2026), plus the same 10% performance fee: no fee adjustment.
 func indepEuropeRecipe() Recipe {
 	return Recipe{
 		ID:              "LU1832174962",

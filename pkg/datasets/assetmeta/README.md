@@ -8,11 +8,10 @@ descriptive fields from the same file. To add or change a bundled asset, edit
 this file only.
 
 The descriptive data was collected from issuer factsheets/KIIDs, justETF,
-Morningstar and index providers. Breakdowns are approximate (whole percents)
-and dated (`as_of`, on the records refreshed since 2026-09; an undated record's
-breakdowns are of unknown age); they describe the instrument, not a precise
-point-in-time holding. Treat `confidence: medium|low` records, and undated
-ones, with extra care and refresh as needed.
+Morningstar and index providers. Every bundled record cites a reference month
+in `as_of` and lists its sources.
+Country and sector weights are rounded to whole percentages. The notes explain
+estimates and identify inputs from different months.
 
 ## Schema (`assets.json`: array of objects)
 
@@ -52,7 +51,7 @@ Descriptive fields (consumed by `pkg/suggest`):
 | `notes` | one line on the asset's portfolio role / the market regime it serves |
 | `confidence` | `high`, `medium`, `low`: confidence in the breakdowns |
 | `sources` | reference URLs: the pages the current values were actually read from |
-| `as_of` | the month (`YYYY-MM`) of the factsheet or holdings file the breakdowns (and, for a bond fund, the `duration`) were read from; set only when every breakdown the record carries was re-read, so a record refreshed for its fee or duration alone stays undated, i.e. the date the page itself shows, not the day it was fetched; when geography and sectors come from pages of different months, the older of the two. A record whose breakdowns are all legitimately `null` (a trend or cat-bond fund, gold, cash, an `index` benchmark) is dated when everything else it carries was re-read (`fees`, `since`, `name`, `distribution`, and `duration` where it has one): `as_of` is then the month of the page the fee (or the duration) was read from, e.g. FT's "as of" line, or the month of reading for a live page that prints no date (justETF, an issuer's product page); one field left unconfirmed, and the record stays undated. A spot or continuous-futures series (`XAUUSD`, `CL=F`) carries nothing a page could date and stays undated for good. Absent on a record not refreshed since the field was introduced, whose breakdowns are of unknown age. A dated record's `geography` and `sectors` each sum to exactly 100 (an undated one is tolerated one point either way); `TestCatalogBreakdownsDated` holds both |
+| `as_of` | required reference month (`YYYY-MM`) for every bundled record. For holdings, use the earliest month among the current geography, sectors, currency allocation and measured duration. When there are no applicable breakdowns, use the dated document verifying the fund or share class (fees, inception, distribution and any measured duration). For a live product page with no publication date, use the month it was read. For the gold and WTI price series use the last observed quote checked at refresh. Put field-specific dates and estimation methods in `notes`. Nonempty geography and sector allocations each sum to exactly 100. |
 
 ## Controlled vocabularies
 
@@ -361,7 +360,7 @@ URL actually used, and its `notes` line the interpretation hint.
 - **BlackRock BGF funds**: the factsheet PDF; its breakdown bars carry printed
   values, readable by rendering page 3 (the Read tool on the PDF).
 - **Active funds without a text breakdown** (Pictet, Amundi feeders), and ETFs
-  whose issuer refuses a script (WisdomTree, Dimensional, Schwab): FT's
+  without a machine-readable issuer breakdown (e.g. Dimensional or Schwab): FT's
   holdings tab (`markets.ft.com/data/funds/tearsheet/holdings?s=<ISIN>:<CCY>`
   for funds, `markets.ft.com/data/etfs/tearsheet/holdings?s=<SYMBOL>` for ETFs,
   the exchange symbol from `markets.ft.com/data/searchapi/searchsecurities?query=<ISIN>`)
@@ -372,9 +371,9 @@ URL actually used, and its `notes` line the interpretation hint.
   shows the top 25 lines only, enough for a fund of a few ETFs (RSSB).
 - **Independance AM**: the monthly reporting PDF
   (`independance-am.com/wp-content/uploads/YYYY/MM/YYMMDD-reporting-<fund>-x-eur-c2-en.pdf`)
-  is image-only and its geography pie labels slices by colour only, which is
-  interpretation rather than reading: refresh it only when the percentages can
-  be tied to countries unambiguously.
+  shows the common portfolio across share classes. Match the geography slices
+  to the colour legend, and group the sector table under catalog labels. Read
+  recurring costs separately from the KID for the exact ISIN.
 - **Bond and cash lines (checked 2026-09)**: on iShares, pin the product
   page's "Effective Duration", not the screener's field of the same name, which
   disagrees on the high-yield and EM funds (IHYG 2.51 against 1.39, IHYE 3.23
@@ -416,10 +415,10 @@ URL actually used, and its `notes` line the interpretation hint.
   mis-reads it.
 
 ### Bond-leg durations
-- Efficient Core family (NTSX/NTSI/NTSE/NTSG/NTSZ): a 2/5/10/30y government
-  futures ladder, effective ~7y. WisdomTree publishes no single number; the
-  ladder and the ~7-7.5y figure come from third-party reviews
-  (`optimizedportfolio.com/ntsx`) and match aggregate-bond duration by design.
+- For the Efficient Core Treasury futures ladder, use the issuer's weekly
+  fixed-income statistics where available. The November 27, 2026 reports
+  give 6.76 years for NTSI and 6.75 for NTSE on the bond overlay. Other
+  records may use a documented estimate for their own ladder.
 - Return Stacked (RSBT/RSSB): the bond stack targets the Bloomberg US Aggregate,
   ~6y (returnstackedetfs.com product pages / ReSolve commentary).
 - LifeStrategy: global aggregate, EUR-hedged, ~6.5y.

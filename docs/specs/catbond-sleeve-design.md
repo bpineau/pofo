@@ -182,8 +182,9 @@ The fee alignment reads published ongoing charges only, never an observed return
 gap, exactly as `feeAligned` does for the trend family. The index's own load is
 the single ESTIMATE of the table (1.50 %/yr: an index of funds levies nothing
 itself, but every return in it arrives net of a constituent's charge, and those
-constituents publish no schedule). Since the retail classes here run 1.20 to
-1.75 %, the resulting uplift is small by construction. It is applied AFTER
+constituents publish no schedule). The December 2026 catalog review pins realised or published charges of
+1.09 % for Solidum, 1.45 % for GAM and 1.71 % for Plenum. The annual
+uplifts are respectively 0.41, 0.05 and zero percentage points. It is applied AFTER
 the volatility match, as `DonorChain` lifts its donors: a wrapper difference is
 not a return of the trade, and until 2026-10, applied before it, it was scaled
 by the volatility ratio with the index (Solidum got 0.95 of its 0.30 %/yr, GAM
@@ -286,7 +287,7 @@ an upgrade means accepting that trade knowingly.
   which is USD UNHEDGED and launched in 2025-12, so it has neither the hedge nor
   a record.
 - **Retail fees eat a large share of a small premium.** The Plenum defensive
-  class charges 1.75 % against a sleeve whose whole excess over cash is 3 to 4
+  class charges 1.71 % against a sleeve whose whole excess over cash is 3 to 4
   points, and it returned 1.88 %/yr over fifteen years. Inside this asset class
   the share class choice is not a detail.
 - **The window is kind to the funding argument.** 2006-2026 is a period in
