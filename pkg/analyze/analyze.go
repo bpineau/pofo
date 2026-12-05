@@ -16,7 +16,7 @@ import (
 )
 
 // DefaultRebalance is the rebalancing period, in calendar days, a portfolio
-// is simulated with when neither Options.Rebalance nor the spec's own
+// is simulated with when neither Options.Simulation nor the spec's own
 // RebalanceDays sets one: the pofo CLI's default, stated once.
 const DefaultRebalance = 90
 
@@ -30,13 +30,13 @@ const DefaultRebalance = 90
 // FetchExtended follows marketdata.Client.FetchExtended: an identifier with
 // the "SIM" suffix asks for the backcast-extended history, FetchOptions.From
 // and To bound the window, Currency converts. Fees returns a TER as a FRACTION
-// per year (0.002 = 0.20 %/yr) for a bare identifier (no SIM suffix), ok false
-// when unknown.
+// per year (0.0020 for 0.20 %/yr) for a bare identifier (no SIM suffix), ok
+// false when unknown.
 type Source interface {
 	// FetchExtended returns the series of id, backcast-extended under the
 	// SIM suffix, windowed and converted per opt.
 	FetchExtended(ctx context.Context, id string, opt marketdata.FetchOptions) (*marketdata.Series, error)
-	// Fees returns the TER of a bare id as a FRACTION per year (0.002 = 0.20 %/yr),
+	// Fees returns the TER of a bare id as a FRACTION per year (0.0020 = 0.20 %/yr),
 	// ok false when unknown.
 	Fees(ctx context.Context, id string) (float64, bool)
 }
@@ -46,11 +46,12 @@ var _ Source = (*marketdata.Client)(nil)
 // Options shapes a study. The zero value studies everything available, in
 // each series' native currency, real quotes only, with no benchmark.
 type Options struct {
-	// Simulation supplies a complete simulation configuration, including
-	// calendar rebalancing and transaction costs. Nil uses the legacy
-	// Rebalance/spec/default precedence. With a nonnil value, Rebalance must
-	// be zero and the spec must not declare RebalanceDays: conflicting
-	// instructions are errors. Zero SimOptions means no scheduled rebalance.
+	// Simulation supplies a complete simulation configuration (rebalancing
+	// schedule, drift bands, cashflow rebalancing, dynamic target weights and
+	// transaction costs). Nil uses spec.RebalanceDays when set (>= 0), else
+	// DefaultRebalance. With a non-nil value, spec must not declare
+	// RebalanceDays: conflicting instructions are errors. Zero SimOptions
+	// means buy-and-hold (RebalanceDays: 0, no scheduled rebalance).
 	Simulation *portfolio.SimOptions
 	// Inflation is a price-level index, chosen independently of Currency.
 	// When set, Real contains purchasing-power statistics on the same window.
@@ -73,12 +74,11 @@ type Options struct {
 	// matrix. Zero uses common quote dates; Monthly suits different closing
 	// times. No forward-filled returns enter the matrix.
 	CorrelationFrequency marketdata.Frequency
-	Currency           string    // evaluation currency (ISO code); "" = native
-	AllowMixedCurrency bool      // opt out of rejecting mixed or unknown holding currencies in Portfolio
-	Sim                bool      // splice bundled backcasts (the SIM convention, see Asset and Portfolio)
+	Currency             string    // evaluation currency (ISO code); "" = native
+	AllowMixedCurrency   bool      // opt out of rejecting mixed or unknown holding currencies in Portfolio
+	Sim                  bool      // splice bundled backcasts (the SIM convention, see Asset and Portfolio)
 	Benchmark            string    // identifier for the relative statistics; "" = none
 	From, To             time.Time // study window; zero = open on that side
-	Rebalance            int       // rebalancing period in days for a portfolio; 0 = DefaultRebalance, negative = never
 	Simdata              fs.FS     // simulated histories for the SIM convention; nil = the embedded bundle
 	ExactOnly            bool      // marketdata.FetchOptions.ExactOnly: no name-matched instrument
 }

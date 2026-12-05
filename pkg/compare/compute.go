@@ -75,16 +75,10 @@ func Compute(ctx context.Context, client *marketdata.Client, specs []*portfolio.
 	}
 	bench := benchIn(opt.Currency)
 
-	// The comparison's rebalancing period 0 means never; analyze reads 0 as
-	// its default and a negative period as never.
-	rebalance := opt.Rebalance
-	if rebalance <= 0 {
-		rebalance = -1
-	}
 	var results []*column
 	for _, spec := range specs {
 		for _, cur := range effectiveCurrencies(spec, opt.Currency) {
-			aopt := analyze.Options{Currency: cur, From: opt.Start, To: opt.End, Rebalance: rebalance, Simdata: opt.Simdata}
+			aopt := analyze.Options{Currency: cur, From: opt.Start, To: opt.End, Simdata: opt.Simdata}
 			b := benchIn(cur)
 			if b != nil {
 				aopt.Benchmark = opt.Benchmark
@@ -215,6 +209,10 @@ func Compute(ctx context.Context, client *marketdata.Client, specs []*portfolio.
 // default period, which the spec's "#meta rebalance:N" overrides; specName is
 // the spec the column came from (the column's own name may be decorated).
 func studyColumn(ctx context.Context, src *source, spec *portfolio.Spec, aopt analyze.Options, rebalance int, cur, specName string) (*column, error) {
+	if spec.RebalanceDays < 0 {
+		simOpt := portfolio.SimOptions{RebalanceDays: max(rebalance, 0)}
+		aopt.Simulation = &simOpt
+	}
 	ps, err := analyze.Portfolio(ctx, src, spec, aopt)
 	if err != nil {
 		return nil, err

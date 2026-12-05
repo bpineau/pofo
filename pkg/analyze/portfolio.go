@@ -17,8 +17,9 @@ import (
 	"github.com/bpineau/pofo/pkg/suggest"
 )
 
-// borrowSpread is the spread over the cash rate, as a fraction per year, a
-// levered spec pays when it sets no "#meta borrow-spread": the CLI's default.
+// borrowSpread is the spread over the cash rate, as a fraction per year
+// (0.01 = 1 %/yr), a levered spec pays when it sets no "#meta borrow-spread":
+// the CLI's default.
 const borrowSpread = 0.01
 
 // financingRate is the cash rate a levered portfolio is financed at, as in
@@ -76,13 +77,12 @@ type PortfolioStudy struct {
 // otherwise. A TER the spec does not declare is looked up with src.Fees on
 // the bare identifier; TERs are informational, already net in prices.
 //
-// The rebalancing period is the spec's own RebalanceDays when it sets one
-// (0 or more, "#meta rebalance:N"), else opt.Rebalance, else
-// DefaultRebalance: the precedence the CLI applies. A levered spec is
-// financed at Options.Financing or Options.FinancingID, defaulting to ^IRX
-// (fetched from src, held flat before its history, 0 %/yr
-// with a warning when it cannot be fetched) plus its borrow spread, 1 %/yr
-// by default. Spec.Optimize and Spec.Currencies are not acted on: the
+// The rebalancing configuration is Options.Simulation when non-nil (which
+// cannot be combined with a spec "#meta rebalance:N" directive), else the
+// spec's own RebalanceDays when set (>= 0), else DefaultRebalance. A levered
+// spec is financed at Options.Financing or Options.FinancingID, defaulting to
+// ^IRX (fetched from src, held flat before its history, 0 %/yr with a warning
+// when it cannot be fetched) plus its borrow spread, 1 %/yr by default. Spec.Optimize and Spec.Currencies are not acted on: the
 // written weights are studied, in opt.Currency, and a warning says so.
 //
 // Correlation is the Pearson correlation of shared return periods at
@@ -105,8 +105,8 @@ func Portfolio(ctx context.Context, src Source, spec *portfolio.Spec, opt Option
 	if err := opt.check(); err != nil {
 		return nil, err
 	}
-	if opt.Simulation != nil && (opt.Rebalance != 0 || spec.RebalanceDays >= 0) {
-		return nil, errors.New("analyze: Simulation cannot be combined with Options.Rebalance or a spec rebalancing directive")
+	if opt.Simulation != nil && spec.RebalanceDays >= 0 {
+		return nil, errors.New("analyze: Simulation cannot be combined with a spec rebalancing directive")
 	}
 	eff := *spec
 	eff.Sim = spec.Sim || opt.Sim
@@ -284,18 +284,13 @@ func Portfolio(ctx context.Context, src Source, spec *portfolio.Spec, opt Option
 	return ps, nil
 }
 
-// rebalanceDays is the period a spec is simulated with: its own directive,
-// else the options', else the default; a negative option means never (0).
-func rebalanceDays(spec *portfolio.Spec, opt Options) int {
-	switch {
-	case spec.RebalanceDays >= 0:
+// rebalanceDays is the period a spec is simulated with when Options.Simulation
+// is nil: its own directive when set (>= 0), else DefaultRebalance.
+func rebalanceDays(spec *portfolio.Spec, _ Options) int {
+	if spec.RebalanceDays >= 0 {
 		return spec.RebalanceDays
-	case opt.Rebalance == 0:
-		return DefaultRebalance
-	case opt.Rebalance < 0:
-		return 0
 	}
-	return opt.Rebalance
+	return DefaultRebalance
 }
 
 // ruin is the warning of a simulation that wiped the capital out, worded as

@@ -199,9 +199,6 @@ func TestPortfolioExplicitSimulation(t *testing.T) {
 	if free.Stats.CAGR <= charged.Stats.CAGR {
 		t.Fatal("costs do not reduce time-weighted performance")
 	}
-	if _, err := analyze.Portfolio(context.Background(), src, spec, analyze.Options{Currency: "EUR", Simulation: &settings, Rebalance: 30}); err == nil {
-		t.Fatal("conflicting rebalance options accepted")
-	}
 	spec.RebalanceDays = 0
 	if _, err := analyze.Portfolio(context.Background(), src, spec, analyze.Options{Currency: "EUR", Simulation: &settings}); err == nil {
 		t.Fatal("conflicting spec directive accepted")

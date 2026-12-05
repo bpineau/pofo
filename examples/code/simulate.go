@@ -39,21 +39,13 @@ import (
 	"github.com/bpineau/pofo/pkg/portfolio"
 )
 
-// loader is the analyze.Source that reads through Client.Load: the bundle
-// before the network. Fees comes with the embedded client.
-type loader struct{ *marketdata.Client }
-
-func (l loader) FetchExtended(ctx context.Context, id string, opt marketdata.FetchOptions) (*marketdata.Series, error) {
-	return l.Load(ctx, id, opt)
-}
-
 func main() {
 	log.SetFlags(0)
 	offline := flag.Bool("offline", false, "never touch the network: the bundle and the quote cache only")
 	currency := flag.String("currency", "EUR", "the portfolio's currency, every holding converted into it")
 	from := flag.String("from", "", "first date kept, YYYY-MM-DD")
 	to := flag.String("to", "", "last date kept, YYYY-MM-DD")
-	rebalance := flag.Int("rebalance", 0, "rebalancing period in days when the file sets none (0: the default, 90)")
+	rebalance := flag.Int("rebalance", -1, "rebalancing period in days when the file sets none (0: buy-and-hold; negative: default 90)")
 	sim := flag.Bool("sim", false, "read every holding with its SIM suffix, as #meta sim:on does")
 	bench := flag.String("benchmark", "", "an identifier to measure beta and alpha against")
 	years := flag.Int("years", 10, "calendar years listed, most recent last (0: all)")
@@ -69,10 +61,14 @@ func main() {
 	client := marketdata.NewClient(marketdata.DefaultCacheDir())
 	client.Offline = *offline
 	client.Logf = log.Printf
-	st, err := analyze.Portfolio(context.Background(), loader{client}, spec, analyze.Options{
+	aopt := analyze.Options{
 		Currency: *currency, Sim: *sim, Benchmark: *bench,
-		From: date(*from), To: date(*to), Rebalance: *rebalance,
-	})
+		From: date(*from), To: date(*to),
+	}
+	if *rebalance >= 0 && spec.RebalanceDays < 0 {
+		aopt.Simulation = &portfolio.SimOptions{RebalanceDays: *rebalance}
+	}
+	st, err := analyze.Portfolio(context.Background(), client, spec, aopt)
 	if err != nil {
 		log.Fatal(err)
 	}

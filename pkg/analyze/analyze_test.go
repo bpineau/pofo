@@ -316,26 +316,27 @@ func TestBenchmarkNoOverlap(t *testing.T) {
 	}
 }
 
-// The spec's own rebalancing period wins over the options', which win over
-// the default; a negative option means never.
+// Simulation sets explicit rebalancing (0 = buy-and-hold); nil Simulation
+// falls back to the spec's RebalanceDays when set (>= 0), else DefaultRebalance.
 func TestRebalancePrecedence(t *testing.T) {
+	sim := func(days int) *portfolio.SimOptions { return &portfolio.SimOptions{RebalanceDays: days} }
 	cases := []struct {
 		name     string
 		specDays int
-		optDays  int
+		optSim   *portfolio.SimOptions
 		want     int
 	}{
-		{"default", -1, 0, analyze.DefaultRebalance},
-		{"options", -1, 30, 30},
-		{"options never", -1, -1, 0},
-		{"spec wins", 0, 30, 0},
-		{"spec wins over default", 365, 0, 365},
+		{"default", -1, nil, analyze.DefaultRebalance},
+		{"options", -1, sim(30), 30},
+		{"options buy-and-hold", -1, sim(0), 0},
+		{"spec buy-and-hold", 0, nil, 0},
+		{"spec wins over default", 365, nil, 365},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			spec := threeFunds(t)
 			spec.RebalanceDays = c.specDays
-			study, err := analyze.Portfolio(ctx, newFake(), spec, analyze.Options{Rebalance: c.optDays})
+			study, err := analyze.Portfolio(ctx, newFake(), spec, analyze.Options{Simulation: c.optSim})
 			if err != nil {
 				t.Fatal(err)
 			}
