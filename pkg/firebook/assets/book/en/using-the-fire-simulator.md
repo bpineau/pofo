@@ -1,5 +1,5 @@
 # Using the FIRE simulator
-<!-- source: utiliser-la-page-fire @ b4979d853909 -->
+<!-- source: utiliser-la-page-fire @ dac17a9b7204 -->
 
 pofo's FIRE simulator is a laboratory for a retirement plan, and it runs in a browser. You describe your situation there: capital, spending, age, pension, spending rules. It then runs that plan through several market models: some replay your own funds, others put it through worlds harsher than your portfolio. This article is the full manual. It says which order to read the sections in, what each group of parameters controls, and above all how to **read** what you are looking at. The tool is built to inform a decision, not to hand down a verdict.
 
@@ -55,7 +55,7 @@ At every age, the chart sorts all the simulated households into five states stac
 
 **§07 Buffer & recovery**: the cash buffer trade-off, ruin and ending wealth by number of buffer years ([[cash-buffer]]), and the distribution of years spent underwater. It shows how long the crossings last, the stretches inside a bear market that the buffer is there to cover.
 
-**§08 Plan detail** and **§09 Reaching your target**: the plan in numbers under the selected model, and the solver menu. The menu lists the equivalent moves (more capital, less spending, one more year, more pension) that would each bring your ruin back under your threshold. This is the negotiate-with-yourself section, and it puts a price on every margin ([[one-more-year]]).
+**§08 Plan detail** and **§09 Reaching your target**: the plan in numbers under the selected model, and the solver menu. The menu lists the equivalent moves (less spending, a temporary downturn cut, a cash buffer) that would each bring your ruin back under your threshold. This is the negotiate-with-yourself section, and it puts a price on every margin ([[one-more-year]]).
 
 ## The parameters panel, group by group
 

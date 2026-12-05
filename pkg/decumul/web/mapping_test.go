@@ -363,3 +363,65 @@ func TestAgeDefault(t *testing.T) {
 		t.Errorf("age = %v, want 64", got)
 	}
 }
+
+// When no simulated household runs out while alive, "Years broke, when it
+// happens" must show a dash rather than "0 y".
+func TestLifecycleCardsNoFailureShowsDash(t *testing.T) {
+	p := decumul.Plan{
+		Capital: 1e6, NeedAnnual: 10_000, Years: 20,
+		Source:   scenario.ParametricSource{Mu: 0.05, Sigma: 0.001, Df: 30, Periods: 20},
+		Lifetime: &decumul.Lifetime{Self: decumul.Life{Age: 50}},
+	}
+	e := p.Simulate(20, 1, 7)
+	cards := lifecycleCards(e, e, false)
+	for _, c := range cards {
+		if c.Label == "Years broke, when it happens" {
+			if c.Value != "-" {
+				t.Errorf("zero failures: value = %q, want %q", c.Value, "-")
+			}
+			return
+		}
+	}
+	t.Fatal("missing 'Years broke, when it happens' card")
+}
+
+// Wealth-trajectory cards are labelled as wealth metrics, and under ABW (which
+// amortizes capital to zero by design) they report n/a instead of meaningless
+// drawdown figures.
+func TestWealthCardsLabelAndABWAnnotation(t *testing.T) {
+	base := Params{
+		Capital: 1e6, NeedAnnual: 30_000, Years: 30,
+		Mu: 0.05, Sigma: 0.11, Df: 5, NPaths: 100,
+	}
+	fixed := ComputeWithPanel(base, nil)
+	findCard := func(cards []Card, label string) (Card, bool) {
+		for _, c := range cards {
+			if c.Label == label {
+				return c, true
+			}
+		}
+		return Card{}, false
+	}
+	for _, label := range []string{"Median years below peak wealth", "Worst 10y real wealth CAGR (surviving p5)"} {
+		c, ok := findCard(fixed.Cards, label)
+		if !ok {
+			t.Fatalf("fixed plan missing card %q", label)
+		}
+		if strings.HasPrefix(c.Value, "n/a") {
+			t.Errorf("fixed plan card %q = %q, want numeric value", label, c.Value)
+		}
+	}
+
+	abwParams := base
+	abwParams.ABW = true
+	abw := ComputeWithPanel(abwParams, nil)
+	for _, label := range []string{"Median years below peak wealth", "Worst 10y real wealth CAGR (surviving p5)"} {
+		c, ok := findCard(abw.Cards, label)
+		if !ok {
+			t.Fatalf("ABW plan missing card %q", label)
+		}
+		if c.Value != "n/a (draws down by design)" {
+			t.Errorf("ABW plan card %q = %q, want %q", label, c.Value, "n/a (draws down by design)")
+		}
+	}
+}

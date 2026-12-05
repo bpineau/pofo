@@ -54,7 +54,7 @@ Le graphique range, à chaque âge, tous les foyers simulés en cinq états qui 
 
 **§07 Buffer & recovery** : l'arbitrage du matelas de liquidités (ruine et richesse finale selon le nombre d'années de buffer, [[cash-buffer]]), et la distribution des « années sous l'eau ». Elle montre combien de temps durent les traversées du désert que le buffer doit couvrir.
 
-**§08 Plan detail** et **§09 Reaching your target** : le détail chiffré du plan sous le modèle sélectionné, et le menu du solveur. Ce menu liste les mouvements équivalents (capital en plus, dépenses en moins, année de plus, pension...) qui ramèneraient chacun votre ruine sous votre seuil. C'est la section « négociation avec soi-même ». Elle chiffre le prix de chaque marge ([[une-annee-de-plus]]).
+**§08 Plan detail** et **§09 Reaching your target** : le détail chiffré du plan sous le modèle sélectionné, et le menu du solveur. Ce menu liste les mouvements équivalents (dépenses en moins, coupe temporaire en krach, matelas de liquidités) qui ramèneraient chacun votre ruine sous votre seuil. C'est la section « négociation avec soi-même ». Elle chiffre le prix de chaque marge ([[une-annee-de-plus]]).
 
 ## Le panneau de paramètres, groupe par groupe
 

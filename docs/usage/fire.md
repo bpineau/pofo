@@ -2,8 +2,9 @@
 
 The decumulation engine answers one question: can this capital fund this
 spending, for how long, and with what chance of running out? It works in
-three places: a web simulator, example scripts and a Go library. The
-[book](#the-book) explains the ideas behind every choice.
+four places: a web simulator, an HTTP/MCP API (`pkg/remote`), example
+scripts and a Go library. The [book](#the-book) explains the ideas behind
+every choice.
 
 Everything is in **real** money: spending keeps its purchasing power, returns
 are net of inflation, and pensions are entered in today's money. A pension

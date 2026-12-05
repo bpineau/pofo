@@ -99,6 +99,9 @@ button.pill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .save-defaults:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .saved-note{font-family:var(--mono);font-size:.68rem;color:var(--ink-soft)}
 .saved-note[hidden]{display:none}
+.api-error{font-family:var(--mono);font-size:.74rem;color:var(--bad-ink);background:var(--bad-wash);
+  border:1px solid var(--bad);border-radius:var(--r-sm);padding:.5rem .8rem;margin-bottom:1rem}
+.api-error[hidden]{display:none}
 
 .group{display:flex;flex-direction:column;gap:.5rem;min-width:0}
 .group .group-h{font-family:var(--mono);font-size:.62rem;font-weight:600;letter-spacing:.12em;

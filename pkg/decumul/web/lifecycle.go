@@ -283,12 +283,16 @@ func lifecycleCards(e, immortal decumul.Ensemble, annuitised bool) []Card {
 	if annuitised {
 		horizonHelp += " It carries no annuity: with everyone certain to reach the horizon there is no longevity left to insure, only an income paid for longer than it was priced for, so the fixed horizon cannot price the purchase at all."
 	}
+	brokeYears := "-"
+	if lo.RuinAlive > 0 {
+		brokeYears = fmt.Sprintf("%.0f y", brokeYearsIfRuined(lo))
+	}
 	return []Card{
 		{Label: "Ruin (ignoring mortality)", Value: fmt.Sprintf("%.1f%%", immortal.Outcome().RuinProb*100),
 			Help: horizonHelp},
 		{Label: "Ever alive and broke", Value: fmt.Sprintf("%.1f%%", lo.RuinAlive*100),
 			Help: "Share of households that ran out of money with somebody still there to feel it. The death is drawn inside each future, so this is counted, not estimated."},
-		{Label: "Years broke, when it happens", Value: fmt.Sprintf("%.0f y", brokeYearsIfRuined(lo)),
+		{Label: "Years broke, when it happens", Value: brokeYears,
 			Help: "How long a failure lasts: mean years lived after running out, among the households it happens to. Running dry two years before the end and running dry at 70 are not the same event, and this is what separates them."},
 		{Label: "Still alive at horizon", Value: fmt.Sprintf("%.0f%%", lo.OutlivedPlan*100),
 			Help: "Share of households still alive when the plan's horizon ends, so their estate is read there rather than at a drawn death."},

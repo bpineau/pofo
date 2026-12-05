@@ -167,7 +167,7 @@ func replayMarketPlate(kicker, title string, start int, idx []float64, ymax floa
 func figReplayRevenus1973() string {
 	return replayIncomePlate("janvier 1973", "Sept revenus dans la même crise",
 		1973, replayIncome1973, 56,
-		"Le fixe ne bouge jamais et finit à 19 k€ de capital. Les autres coupent, plus ou moins tôt, plus ou moins fort.")
+		"Le fixe ne bouge jamais et finit à 20 k€ de capital. Les autres coupent, plus ou moins tôt, plus ou moins fort.")
 }
 
 func figReplayRevenus1985() string {

@@ -153,7 +153,7 @@ func TestTaxControlsShipWithTheirDefaults(t *testing.T) {
 	group := js[strings.Index(js, `{title: "Taxes"`):]
 	group = group[:strings.Index(group, `{title: "Simulation"`)]
 	for _, want := range []string{
-		`r("taxRate", "Tax on gains", 0, 0.40, 0.01, FIRE_DEFAULTS.taxRate, "pct",`,
+		`r("taxRate", "Tax on gains", 0, 0.40, 0.001, FIRE_DEFAULTS.taxRate, "pct",`,
 		`r("gainFrac", "Embedded gain in the capital", 0, 1, 0.05, FIRE_DEFAULTS.gainFrac, "pct",`,
 		`...fold("envelopes",`,
 		`r("peaCapital", "PEA capital", 0, 3000000, 10000, 0, "eur",`,
@@ -173,7 +173,7 @@ func TestTaxControlsShipWithTheirDefaults(t *testing.T) {
 	}
 	// The tax book is a standing fact about the household, so it rides in
 	// the personal-defaults cookie beside the situation.
-	for _, k := range []string{"gainFrac", "peaCapital", "avCapital"} {
+	for _, k := range []string{"gainFrac", "peaCapital", "avCapital", "targetRuin"} {
 		if !strings.Contains(js[strings.Index(js, "const SAVEKEYS"):strings.Index(js, "const PREF_COOKIE")], `"`+k+`"`) {
 			t.Errorf("%s is not saved as a personal default", k)
 		}

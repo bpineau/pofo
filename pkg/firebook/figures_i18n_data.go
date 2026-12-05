@@ -712,7 +712,7 @@ var figureDict = map[string]string{
 	"0 à 34 k€ par an": "$0 to $34k a year",
 	"0 à 56 k€ par an": "$0 to $56k a year",
 	"0 à 85 k€ par an": "$0 to $85k a year",
-	"Le fixe ne bouge jamais et finit à 19 k€ de capital. Les autres coupent, plus ou moins tôt, plus ou moins fort.": "The fixed rule never moves and ends with $19k of capital. The others cut, some earlier, some deeper.",
+	"Le fixe ne bouge jamais et finit à 20 k€ de capital. Les autres coupent, plus ou moins tôt, plus ou moins fort.": "The fixed rule never moves and ends with $20k of capital. The others cut, some earlier, some deeper.",
 	"Personne ne manque d'argent. La question devient : qui a osé dépenser ce que le portefeuille pouvait payer ?":    "Nobody runs short of money. The question becomes: who dared spend what the portfolio could afford?",
 	"Vingt-six ans sur quarante. Six règles sur sept ont déjà fait vivre le ménage en dessous de son plan.":           "Twenty-six years out of forty. Six rules out of seven have already had the household living below its plan.",
 	"Retrait fixe":          "Fixed (inflation-adjusted)",

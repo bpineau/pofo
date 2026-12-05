@@ -37,6 +37,8 @@
 
 <main class="page">
 
+<div id="apiError" class="api-error" role="status" hidden></div>
+
 <!-- Hero: the live verdict readout on the left, the epistemic range across
      return models on the right. -->
 <section class="hero" id="hero">
@@ -208,6 +210,7 @@
 <li><b>Fixed real</b> (the 4%-rule shape): take the same inflation-adjusted amount every year, whatever happens. Maximum lifestyle certainty, all the risk lands on ruin. The benchmark everything else is measured against.</li>
 <li><b>Flex cut</b>: fixed real, but cut a bounded slice (say 10-20%) while the portfolio is in a deep drawdown, restore it after. The mildest adaptive rule: a known, capped sacrifice in bad years roughly halves ruin.</li>
 <li><b>Guyton-Klinger guardrails</b>: ±10% spending moves whenever the current withdrawal rate leaves a ±20% band around the initial one. Powerful but unbounded downward: in a persistent bear the cuts compound (60k → 54k → 49k → …), which is exactly where its spectacular ruin reduction comes from. The floor slider bounds that descent at your incompressible standard.</li>
+<li><b>Risk-based guardrails (Kitces / Morningstar)</b>: the same ±10% moves on a ±20% band, but centered on the withdrawal rate still safe for the remaining horizon (read on total wealth, discounted pension included) rather than the starting rate. The floor slider bounds cuts; the raise ceiling (1.00× by default, protective only) caps raises.</li>
 <li><b>Ratchet</b>: only-up moves, raise the standard when wealth is well above start, never cut. Prices the lifestyle option; slightly raises ruin.</li>
 <li><b>Percent of portfolio</b>: spend a fixed share of whatever remains (not VPW proper, whose rate rises with age). Mathematically cannot run out, but income swings one-for-one with the market.</li>
 <li><b>Bounded % (Vanguard dynamic spending)</b>: the percent of portfolio smoothed, the yearly change in real spending is capped at +5%/-2.5%. Livable income path; some ruin risk returns because the descent is capped.</li>
@@ -224,7 +227,7 @@
 <li><b>Taxes gross up every sale:</b> withdrawing 60 k€ net sells more than 60 k€ of assets, and an annuity premium is a sale like any other, so raising it costs its capital-gains tax before a euro of income is bought. Only the gain share is taxable, and the embedded-gain slider says how large that share is on day one (half the capital by default); the basis is then tracked as you spend, so the effective burden climbs toward the full rate. Naming a PEA or an assurance-vie under the envelopes fold replaces the single blended rate with ordered pockets, drained taxable account first.</li>
 <li><b>The annuity is priced where mortality is drawn</b> (section 05) and nowhere else: a joint-life, inflation-linked income at a 1% real rate, on the regulatory annuitant table (TGF05, generation 1978, for both members), less the insurer margin you set. Under the fixed horizon of every other section, a lifelong income is paid for longer than it was priced for, which is a free lunch rather than a plan.</li>
 </ul>
-<p class="book-link"><a href="/firebook/fr/">Le FIRE tranquille</a></p>
+<p class="book-link"><a href="/firebook/fr/">Le FIRE tranquille</a> · <a href="/firebook/en/">The Quiet FIRE</a></p>
 </div>
 </details>
 

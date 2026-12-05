@@ -589,6 +589,14 @@ func computeFrom(pr Params, p decumul.Plan) Result {
 	if pr.Capital > 0 {
 		wr = pr.NeedAnnual / pr.Capital * 100
 	}
+	underwaterCard := Card{Label: "Median years below peak wealth", Value: fmt.Sprintf("%.0f y", o.MedianYearsUnderwater)}
+	worstCAGRCard := Card{Label: "Worst 10y real wealth CAGR (surviving p5)", Value: fmtMetric("%.1f%%/yr", so.Worst10yP5*100)}
+	if pr.ABW {
+		underwaterCard.Value = "n/a (draws down by design)"
+		underwaterCard.Help = "ABW intentionally amortizes wealth to zero over the horizon, so years below peak wealth are not meaningful."
+		worstCAGRCard.Value = "n/a (draws down by design)"
+		worstCAGRCard.Help = "ABW intentionally amortizes wealth to zero over the horizon, so wealth CAGR net of withdrawals is not meaningful."
+	}
 	return Result{
 		// The hero strip (/api/models) carries the multi-model ruin and safe
 		// withdrawal shown in the UI; these detail metrics are computed for the
@@ -598,8 +606,8 @@ func computeFrom(pr Params, p decumul.Plan) Result {
 			{Label: "Withdrawal rate", Value: fmtMetric("%.2f%%", wr)},
 			{Label: "Terminal wealth (p50)", Value: fmtWealth(o.TerminalP50)},
 			{Label: "Terminal wealth (p5)", Value: fmtWealth(o.TerminalP5)},
-			{Label: "Median years underwater", Value: fmt.Sprintf("%.0f y", o.MedianYearsUnderwater)},
-			{Label: "Worst 10y real CAGR (surviving p5)", Value: fmtMetric("%.1f%%/yr", so.Worst10yP5*100)},
+			underwaterCard,
+			worstCAGRCard,
 			{Label: "Worst drawdown (surviving 5%)", Value: fmtMetric("%.1f%%", so.CDaR*100)},
 			{Label: "Median cumulative tax", Value: fmtWealth(o.MedianCumTax)},
 			{Label: "Effective tax rate", Value: fmtMetric("%.1f%%", o.EffectiveTaxRate*100)},

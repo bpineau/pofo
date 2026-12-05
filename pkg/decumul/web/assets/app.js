@@ -49,7 +49,7 @@ const GROUPS = [
     c("guardrails", "Guyton-Klinger guardrails",
       "Adjust spending ±10% whenever the current withdrawal rate leaves a ±20% band around the initial rate. It trades ruin risk for LIFESTYLE risk: cuts repeat while the portfolio keeps underperforming, so in the bad tail income decays step after step (section 04 shows the lived cost; the frontier in section 06 shows the trade). The guardrails ruin figure is therefore not comparable to the fixed rule's: it means 'even cutting without limit was not enough'. Set a floor below to bound the descent."),
     c("riskGuard", "Risk-based guardrails (Kitces / Morningstar)",
-      "The state of the art of the guardrails family, and the same machinery as the line above with a better sensor. Guyton-Klinger compares your withdrawal rate to a band around the rate you STARTED at, a sensor blind to everything since: it cuts a 78-year-old whose remaining horizon makes 6% perfectly sustainable, and stays quiet on a 52-year-old drifting into trouble. Here the band follows the rate that is still safe for the horizon you have LEFT, and the rate is read on total wealth, so the pension you are owed counts before it starts, discounted. Same +-20% band, same +-10% moves, same floor slider; raises stop at 150% of your planned spending, so the rule cannot ratchet a lifestyle you never asked for. TWO THINGS TO KNOW. The safe-rate table is solved under the model SELECTED in the strip above and then lived with, so planning on a rosy fitted history buys a permissive table that a harsher column will then catch out: that gap is the model risk, shown rather than hidden. And late in the horizon the band opens wide on purpose, because a plan that ends at the horizon is meant to be spent, which is the ABW behaviour arriving through the guardrails door."),
+      "The state of the art of the guardrails family, and the same machinery as the line above with a better sensor. Guyton-Klinger compares your withdrawal rate to a band around the rate you STARTED at, a sensor blind to everything since: it cuts a 78-year-old whose remaining horizon makes 6% perfectly sustainable, and stays quiet on a 52-year-old drifting into trouble. Here the band follows the rate that is still safe for the horizon you have LEFT, and the rate is read on total wealth, so the pension you are owed counts before it starts, discounted. Same +-20% band, same +-10% moves, same floor slider; raises stop at the raise ceiling slider below (1.00x by default, protective only), so the rule cannot ratchet a lifestyle you never asked for. TWO THINGS TO KNOW. The safe-rate table is solved under the model SELECTED in the strip above and then lived with, so planning on a rosy fitted history buys a permissive table that a harsher column will then catch out: that gap is the model risk, shown rather than hidden. And late in the horizon the band opens wide on purpose, because a plan that ends at the horizon is meant to be spent, which is the ABW behaviour arriving through the guardrails door."),
     r("gkRaiseCap", "Risk-guardrail raise ceiling (x planned spend)", 1, 2, 0.05, 1, "mult",
       "How far the risk-based rule may ratchet your spending UP when the sensor says you have room. The default is 1.00, protective only: it cuts when the plan drifts into trouble and never raises, which is the setting that makes its ruin figure comparable to the fixed rule's, since both then deliver the same lifestyle until something breaks. Above 1.00 the rule also spends the good news, and its ruin figure then measures a RICHER life: 1.50 means it may work its way up to half again your planned spending, so comparing that ruin to the fixed rule's is the same category error as comparing Guyton-Klinger's to Bengen's. Section 04 shows which lifestyle each number is actually buying. Only applies while the risk-based guardrails are on."),
     r("gkFloor", "Guardrails floor (% of initial, 0 = none)", 0, 0.9, 0.05, 0, "pct",
@@ -100,7 +100,7 @@ const GROUPS = [
       "The melting buffer: stop refilling after the sequence-risk window (e.g. year 8) and let it run down: a bond-tent glidepath."),
   ]},
   {title: "Taxes", col: 1, items: [
-    r("taxRate", "Tax on gains", 0, 0.40, 0.01, FIRE_DEFAULTS.taxRate, "pct",
+    r("taxRate", "Tax on gains", 0, 0.40, 0.001, FIRE_DEFAULTS.taxRate, "pct",
       "Your country's rate on realised investment gains. It is charged on the GAIN SHARE of every sale, never on the sale: with the embedded gain below at 50%, half of each sale is taxable, and the sale is grossed up so that withdrawing 60k net really sells more than 60k of assets. The basis is tracked as you spend (a weighted average, carried pro rata), so the effective burden starts at the gain fraction of your rate and drifts toward the full rate as unrealised gains compound. Use your blended effective rate across accounts, gain-weighted rather than capital-weighted, e.g. ~31-35% for a plain French taxable account (the 2026 flat tax is 31.4%, plus the PUMa levy), less where part of the capital sits in sheltered wrappers, or name those wrappers under the envelopes below instead."),
     r("gainFrac", "Embedded gain in the capital", 0, 1, 0.05, FIRE_DEFAULTS.gainFrac, "pct",
       "How much of today's capital is unrealised GAIN rather than the money you put in: 50% means the book has doubled, so half of every euro you sell is taxable from the first year. This is what the rate above bites on, and it is the tax input that moves the plan most: dropping it to zero (a book entirely made of cost basis, which no long accumulation ever is) flatters the sustainable withdrawal rate by about 0.30 point. Read it off your broker's statements; a capital built over a couple of decades usually lands between 40 and 60%."),
@@ -519,8 +519,17 @@ function applyConservative() {
 // ---------------------------------------------------------------------------
 const SAVEKEYS = ["capital", "age", "years", "needAnnual", "pensionAnnual", "pensionYear", "pensionDrift",
   "annuityShare", "annuityYear", "annuityLoad",
-  "gainFrac", "peaCapital", "avCapital"];
+  "gainFrac", "peaCapital", "avCapital", "targetRuin"];
 const PREF_COOKIE = "fire_defaults";
+const targetRuinEl = document.getElementById("targetRuin");
+function readTargetRuin() {
+  return (parseFloat(targetRuinEl && targetRuinEl.value) || 5) / 100;
+}
+function setTargetRuin(v) {
+  if (!targetRuinEl || isNaN(v)) return;
+  const pct = Math.max(0.5, Math.min(30, v * 100));
+  targetRuinEl.value = String(Math.round(pct * 10) / 10);
+}
 function readCookie(name) {
   const m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
   return m ? decodeURIComponent(m[1]) : "";
@@ -530,11 +539,16 @@ function applySavedDefaults() {
   if (!raw) return;
   const p = new URLSearchParams(raw);
   for (const k of SAVEKEYS)
-    if (p.has(k)) { const v = parseFloat(p.get(k)); if (!isNaN(v)) setSliderVal(k, v); }
+    if (p.has(k)) {
+      const v = parseFloat(p.get(k));
+      if (isNaN(v)) continue;
+      if (k === "targetRuin") setTargetRuin(v);
+      else setSliderVal(k, v);
+    }
 }
 function saveDefaults() {
   const p = new URLSearchParams();
-  for (const k of SAVEKEYS) p.set(k, state[k]);
+  for (const k of SAVEKEYS) p.set(k, k === "targetRuin" ? String(readTargetRuin()) : state[k]);
   // A year, path-wide, readable by this script (not sensitive; it only seeds
   // the sliders). Re-saving overwrites it.
   document.cookie = PREF_COOKIE + "=" + encodeURIComponent(p.toString()) +
@@ -551,6 +565,10 @@ const sharedWeights = shared.has("w")
 function applySharedSliders() {
   for (const k of Object.keys(UNIT))
     if (shared.has(k)) { const v = parseFloat(shared.get(k)); if (!isNaN(v)) setSliderVal(k, v); }
+  if (shared.has("targetRuin")) {
+    const v = parseFloat(shared.get("targetRuin"));
+    if (!isNaN(v)) setTargetRuin(v);
+  }
 }
 applySavedDefaults();  // cookie over the generic defaults...
 applySharedSliders();  // ...then a shared #hash overrides everything it names
@@ -569,6 +587,7 @@ syncPolicy();
 function syncURL() {
   const p = new URLSearchParams();
   for (const k of Object.keys(UNIT)) p.set(k, state[k]);
+  p.set("targetRuin", String(readTargetRuin()));
   if (state.central) p.set("central", state.central);
   for (const k of CHECKKEYS) if (state[k]) p.set(k, "1");
   for (const f of state.flows) p.append("f", encodeFlow(f));
@@ -591,9 +610,27 @@ function schedule() {
 // (pofo -fire) or mounted under a sub-path (pofo -serve serves it at
 // /firesimulator/, where document.baseURI ends in "/firesimulator/").
 const apiURL = p => new URL(p.replace(/^\//, ""), document.baseURI).href;
-const post = (url, body) =>
-  fetch(apiURL(url), {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})
-    .then(r => r.json());
+const apiErrorEl = document.getElementById("apiError");
+function clearError() {
+  if (!apiErrorEl) return;
+  apiErrorEl.hidden = true;
+  apiErrorEl.textContent = "";
+}
+function showError(err, id) {
+  if (!apiErrorEl) return;
+  if (id !== undefined && !fresh(id)) return;
+  const msg = (err && err.message) ? err.message : "Simulation request failed";
+  apiErrorEl.textContent = "Simulation error: " + msg + " (showing previous figures)";
+  apiErrorEl.hidden = false;
+}
+const post = async (url, body) => {
+  const r = await fetch(apiURL(url), {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (!r.ok) {
+    const msg = (await r.text()).trim() || `HTTP ${r.status}`;
+    throw new Error(msg);
+  }
+  return r.json();
+};
 // fresh(id) is true while no newer run started: renderers check it before
 // touching the DOM so a slow older response never overwrites a newer one.
 const fresh = id => id === runId;
@@ -601,7 +638,7 @@ const fresh = id => id === runId;
 function body() {
   const b = {...state};
   for (const k of INTKEYS) b[k] = Math.round(b[k]);
-  b.targetRuin = (parseFloat(document.getElementById("targetRuin").value) || 5) / 100;
+  b.targetRuin = readTargetRuin();
   b.central = state.central || "";
   if (weights) b.weights = weights;
   return b;
@@ -610,6 +647,7 @@ function body() {
 let run = async function() {
   runId++;
   const id = runId;
+  clearError();
   // In portfolio mode the parametric models read mu/sigma, not the weights,
   // so a weight change re-fits mu/sigma from the panel before computing.
   if (weights && hasPanel && weightsChanged() && !state.conservative) {
@@ -618,7 +656,7 @@ let run = async function() {
       if (typeof f.mu === "number") setSliderVal("mu", f.mu);
       if (typeof f.sigma === "number") setSliderVal("sigma", f.sigma);
       if (typeof f.df === "number") setSliderVal("df", f.df);
-    } catch (e) { /* keep the current mu/sigma on failure */ }
+    } catch (e) { showError(e, id); }
     lastFitW = weights.slice();
   }
   const b = body();
@@ -652,8 +690,10 @@ let run = async function() {
 function updateCmd() {
   const el = document.getElementById("cmdEcho");
   if (!el) return;
-  const rule = state.abw ? "abw" : state.bounded ? "bounded%" : state.percent > 0 ? "vpw"
-    : state.guardrails ? "guardrails" : state.flexCut > 0 ? "flex" : "fixed·real";
+  const rule = state.abw ? "abw" : state.bounded ? "bounded%" : state.percent > 0 ? "pct"
+    : state.riskGuard ? "risk-guard" : state.guardrails ? "guardrails"
+    : state.flexCut > 0 ? (state.ratchet ? "flex+ratchet" : "flex")
+    : state.ratchet ? "fixed+ratchet" : "fixed·real";
   const model = {hist: "historical", boot: "bootstrap", stress: "seq-stress", broad: "broad-sample", lost: "lost-decade"}[state.central]
     || (state.conservative ? "prior" : state.capeAdjust ? "cape" : "student-t");
   const f = (k) => fmtVal(k, state[k]).replace(/\s?€/, "").replace(/\s/g, "");
@@ -807,8 +847,8 @@ async function runSlow() {
     if (!fresh(id)) return;
     setSVG("horizonSvg", r.horizonSvg);
     setSVG("capitalSvg", r.capitalSvg);
-	 document.getElementById("curvesNote").textContent = r.note || "";
-  } catch (e) { /* keep the previous curves */ }
+    document.getElementById("curvesNote").textContent = r.note || "";
+  } catch (e) { showError(e, id); }
 }
 
 function weightsChanged() {
@@ -1254,7 +1294,7 @@ async function openFuture(p) {
   if (!s) return;
   let r;
   try { r = await post("/api/path", {...body(), pathModel: p.fan.name, pathIndex: s.index}); }
-  catch (e) { return; }
+  catch (e) { showError(e); return; }
   if (r.note) return;
   dtable.textContent = "";
   const box = document.createElement("div");
@@ -1400,7 +1440,7 @@ function beadColor(r) {
 // ---------------------------------------------------------------------------
 async function renderModels(b, id) {
   let r;
-  try { r = await post("/api/models", b); } catch (e) { return; }
+  try { r = await post("/api/models", b); } catch (e) { showError(e, id); return; }
   if (!fresh(id)) return;
   document.getElementById("verdict").textContent = r.verdict || "";
   const conf = document.getElementById("confidence");
@@ -1526,7 +1566,7 @@ async function renderPaths(b, id) {
       el.__fan = {name: r.fans[i].name, samples: r.fans[i].samples || []};
       enhanceChart(el);
     });
-  } catch (e) { /* keep the previous charts */ }
+  } catch (e) { showError(e, id); }
 }
 
 // §01 first row: the market each model imagines, before any withdrawal.
@@ -1537,14 +1577,14 @@ async function renderMarket(b, id) {
     document.getElementById("marketGrid").innerHTML =
       (r.fans || []).map(f => `<div class="fan">${f.svg || ""}</div>`).join("");
     for (const el of document.querySelectorAll("#marketGrid .fan")) enhanceChart(el);
-  } catch (e) { /* keep the previous charts */ }
+  } catch (e) { showError(e, id); }
 }
 
 async function renderFrontier(b, id) {
   try {
     const r = await post("/api/frontier", b);
     if (fresh(id)) setSVG("frontierSvg", r.frontierSvg);
-  } catch (e) { /* keep the previous chart */ }
+  } catch (e) { showError(e, id); }
 }
 
 async function renderPolicyFrontier(b, id) {
@@ -1554,14 +1594,14 @@ async function renderPolicyFrontier(b, id) {
       setSVG("policyFrontierSvg", r.policyFrontierSvg);
       document.getElementById("policyFrontierNote").textContent = r.note || "";
     }
-  } catch (e) { /* keep the previous chart */ }
+  } catch (e) { showError(e, id); }
 }
 
 async function renderSensitivity(b, id) {
   try {
     const r = await post("/api/sensitivity", b);
     if (fresh(id)) setSVG("sensitivitySvg", r.sensitivitySvg);
-  } catch (e) { /* keep the previous chart */ }
+  } catch (e) { showError(e, id); }
 }
 
 async function renderSpending(b, id) {
@@ -1570,7 +1610,7 @@ async function renderSpending(b, id) {
     if (!fresh(id)) return;
     setSVG("spendingSvg", r.spendingSvg);
     document.getElementById("spendingCards").innerHTML = cardsHTML(r.cards);
-  } catch (e) { /* keep the previous chart */ }
+  } catch (e) { showError(e, id); }
 }
 
 // §02: the plan replayed through the infamous historical start dates.
@@ -1581,7 +1621,7 @@ async function renderVintages(b, id) {
     setSVG("vintagesSvg", r.vintagesSvg);
     document.getElementById("vintagesCards").innerHTML =
       cardsHTML(r.cards) + (r.note ? `<p class="cardnote">${esc(r.note)}</p>` : "");
-  } catch (e) { /* keep the previous chart */ }
+  } catch (e) { showError(e, id); }
 }
 
 // §03: ruin decomposed by the first decade's market return.
@@ -1591,7 +1631,7 @@ async function renderDecade(b, id) {
     if (!fresh(id)) return;
     setSVG("decadeSvg", r.decadeSvg);
     document.getElementById("decadeCards").innerHTML = cardsHTML(r.cards);
-  } catch (e) { /* keep the previous chart */ }
+  } catch (e) { showError(e, id); }
 }
 
 // §04 second row: the median path's funding mix.
@@ -1601,7 +1641,7 @@ async function renderIncome(b, id) {
     if (!fresh(id)) return;
     setSVG("incomeSvg", r.incomeSvg);
     document.getElementById("incomeCards").innerHTML = cardsHTML(r.cards);
-  } catch (e) { /* keep the previous chart */ }
+  } catch (e) { showError(e, id); }
 }
 
 async function renderLifecycle(b, id) {
@@ -1617,7 +1657,7 @@ async function renderLifecycle(b, id) {
     // one is held, rather than leaving a reader wondering why the sections
     // above did not move.
     document.getElementById("annuityNote").hidden = !r.annuitised;
-  } catch (e) { /* keep the previous chart */ }
+  } catch (e) { showError(e, id); }
 }
 
 async function renderSim(b, id) {
@@ -1629,13 +1669,13 @@ async function renderSim(b, id) {
     setSVG("arbitrage2Svg", r.arbitrage2Svg);
     setSVG("recoverySvg", r.recoverySvg);
     document.getElementById("cards").innerHTML = cardsHTML(r.cards);
-  } catch (e) { /* keep the previous cards */ }
+  } catch (e) { showError(e, id); }
 }
 
 // Solver menu: the equivalent ways to reach the acceptable ruin.
 async function renderSolver(b, id) {
   let m;
-  try { m = await post("/api/solvemenu", b); } catch (e) { return; }
+  try { m = await post("/api/solvemenu", b); } catch (e) { showError(e, id); return; }
   if (!fresh(id)) return;
   const head = m.met
     ? `<b>Your plan meets the target</b> (ruin ${(m.currentRuin * 100).toFixed(1)}% ≤ ${(m.targetRuin * 100).toFixed(1)}%):`
@@ -2252,7 +2292,8 @@ fetch(apiURL("/api/meta")).then(r => r.json()).then(m => {
   weights = (sharedWeights && sharedWeights.length === labels.length) ? sharedWeights.slice()
     : (m.weights && m.weights.length === labels.length) ? m.weights.slice()
     : labels.map(() => 1 / labels.length);
-  lastFitW = weights.slice(); // mu/sigma seeded below; avoid a redundant refit
+  const sharedParams = shared.has("mu") || shared.has("sigma") || shared.has("df");
+  lastFitW = (sharedWeights && !sharedParams) ? null : weights.slice(); // refit when a shared URL supplies weights without mu/sigma/df
   for (const [k, v] of [["mu", m.mu], ["sigma", m.sigma], ["df", m.df]])
     if (typeof v === "number") setSliderVal(k, v);
   applySharedSliders(); // a shared mu/sigma/df overrides the historical seed
