@@ -109,6 +109,21 @@ func (s *Service) Execute(ctx context.Context, name string, input json.RawMessag
 		if err = Decode(input, &in); err == nil {
 			r.Data, err = s.solve(ctx, in, r)
 		}
+	case "compare_pair":
+		var in PairInput
+		if err = Decode(input, &in); err == nil {
+			r.Data, err = s.comparePair(ctx, in, r)
+		}
+	case "optimize_portfolio":
+		var in OptimizeInput
+		if err = Decode(input, &in); err == nil {
+			r.Data, err = s.optimizePortfolio(ctx, in, r)
+		}
+	case "suggest_portfolio":
+		var in SuggestInput
+		if err = Decode(input, &in); err == nil {
+			r.Data, err = s.suggestPortfolio(ctx, in, r)
+		}
 	default:
 		return nil, invalid("", "Unknown operation.")
 	}
@@ -265,6 +280,7 @@ func date(t time.Time) string {
 	}
 	return t.UTC().Format(time.DateOnly)
 }
+
 var bundledIDSet = sync.OnceValue(func() map[string]bool {
 	out := map[string]bool{}
 	for _, id := range marketdata.BundledIDs() {

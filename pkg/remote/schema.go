@@ -10,7 +10,7 @@ import (
 const ProtocolVersion = "2025-11-25"
 
 // Instructions is the compact workflow guidance returned by MCP initialize.
-const Instructions = `Search canonical asset IDs, then analyze, simulate_fire or solve_fire. Percentages use 5 for 5%, dates use YYYY-MM-DD. SIM IDs or history=extended explicitly request reconstructed history; default analysis uses observed quotes. Asset/portfolio returns are nominal; FIRE amounts are real EUR with annual withdrawal steps. Portfolio FIRE uses fixed monthly weights, not the analysis rebalancing strategy. Inspect model basis: broad_sample is an external domestic 60/40 reference, not your allocation. Historical results sample overlapping cohorts with replacement, not independent historical evidence. The default tax rate is a French taxable-account planning assumption: verify or override it and inspect meta.defaulted. Zero simulated failures does not prove zero risk. safe_spending is explicitly a fixed_real reference even for adaptive simulations. solve_fire supports fixed_real only: adaptive capital risk is not monotone. A boundary result is not a global optimum; an unreachable target has no solution. Use sections for details and cache_only to forbid network work. No portfolios are saved.`
+const Instructions = `Search canonical IDs (scope=catalog|bundled|all), then analyze, compare_pair, optimize_portfolio, suggest_portfolio, simulate_fire or solve_fire. Percentages use 5 for 5%, dates YYYY-MM-DD. SIM IDs or history=extended request reconstructed history; default uses observed quotes. Asset/portfolio returns are nominal unless inflation_id is supplied; FIRE amounts are real EUR with annual steps. Portfolio FIRE uses fixed monthly weights. Check model basis: broad_sample is a domestic 60/40 reference; historical samples overlapping cohorts. Default FIRE tax is a French taxable-account assumption: verify or override and inspect meta.defaulted. Zero failures does not prove zero risk. solve_fire supports fixed_real only. Use train_end in optimize_portfolio for out-of-sample checks and inspect feasible. Use cache_only to forbid network work. No portfolios are saved.`
 
 // Tool is one MCP input contract. Outputs are documented in OpenAPI and returned once as text.
 type Tool struct {
@@ -28,9 +28,12 @@ type operation struct {
 var operations = []operation{
 	{"search_assets", "/api/v1/assets/search", "Search catalog or bundled reference IDs; no network. Scope: catalog (default), bundled, all. Limit 1-50.", reflect.TypeFor[SearchInput](), reflect.TypeFor[SearchData]()},
 	{"analyze_assets", "/api/v1/assets/analyze", "Analyze 1-10 exact IDs. Nominal (plus real with inflation_id), optional risk_free_pct, benchmark_id, metadata, annual_returns, drawdowns.", reflect.TypeFor[AssetsInput](), reflect.TypeFor[AssetsData]()},
-	{"analyze_portfolio", "/api/v1/portfolios/analyze", "Compare 1-4 allocations (1-20 holdings each) on one common window. Weights sum to 100%; rebalance_days=0 is buy-and-hold, default 90.", reflect.TypeFor[PortfoliosInput](), reflect.TypeFor[PortfoliosData]()},
-	{"simulate_fire", "/api/v1/fire/simulate", "Simulate real-EUR annual withdrawals with six models. Default central, paths 2000, seed 7. Portfolio or explicit parametric market. Optional annual_bands, outcome_metrics, fixed-rule safe_spending.", reflect.TypeFor[SimulationInput](), reflect.TypeFor[SimulationData]()},
-	{"solve_fire", "/api/v1/fire/solve", "Solve fixed_real annual_spending or capital at a target ruin percent (default 5). Omit solved amount. Explicit bounds/statuses; default brackets 0-15% capital or EUR 200000-6000000.", reflect.TypeFor[SolveInput](), reflect.TypeFor[SolveData]()},
+	{"analyze_portfolio", "/api/v1/portfolios/analyze", "Compare 1-4 allocations (1-20 holdings, weights sum to 100%) on one common window. rebalance_days=0 is buy-and-hold, default 90.", reflect.TypeFor[PortfoliosInput](), reflect.TypeFor[PortfoliosData]()},
+	{"compare_pair", "/api/v1/series/pair", "Compare series A vs reference B on shared overlap: CAGR gap with SE, level gap, correlation, tracking error, beta, alpha.", reflect.TypeFor[PairInput](), reflect.TypeFor[PairData]()},
+	{"optimize_portfolio", "/api/v1/portfolios/optimize", "Optimize long-only weights over 2-20 holdings for one objective, with optional bounds, limits, Ledoit-Wolf shrinkage, train_end OOS split and frontier.", reflect.TypeFor[OptimizeInput](), reflect.TypeFor[OptimizeData]()},
+	{"suggest_portfolio", "/api/v1/portfolios/suggest", "Audit portfolio regime or factor coverage, flag redundant holdings, and rank advisable catalog additions.", reflect.TypeFor[SuggestInput](), reflect.TypeFor[SuggestData]()},
+	{"simulate_fire", "/api/v1/fire/simulate", "Simulate real-EUR annual withdrawals with six models. Default central, paths 2000, seed 7. Portfolio or explicit parametric market.", reflect.TypeFor[SimulationInput](), reflect.TypeFor[SimulationData]()},
+	{"solve_fire", "/api/v1/fire/solve", "Solve fixed_real annual_spending or capital at target ruin percent (default 5). Omit solved amount. Explicit bounds and statuses.", reflect.TypeFor[SolveInput](), reflect.TypeFor[SolveData]()},
 }
 
 // Tools returns deterministic, independent compact input definitions without output schemas.
@@ -125,6 +128,21 @@ func inputSchema(o operation) map[string]any {
 		p["sections"].(map[string]any)["items"] = enum("statistics", "composition", "holdings", "correlations", "attribution", "annual_returns", "drawdowns")
 		p["portfolios"].(map[string]any)["maxItems"] = 4
 		p["portfolios"].(map[string]any)["minItems"] = 1
+	case "compare_pair":
+		p["currency"].(map[string]any)["enum"] = evaluationCurrencies
+	case "optimize_portfolio":
+		p["currency"].(map[string]any)["enum"] = evaluationCurrencies
+		p["objective"] = enum(allowedObjectives...)
+		p["frequency"] = enum("monthly", "daily")
+		p["holdings"].(map[string]any)["minItems"] = 2
+		p["holdings"].(map[string]any)["maxItems"] = 20
+		p["frontier_vol_caps_pct"].(map[string]any)["maxItems"] = 12
+		p["frontier_vol_caps_pct"].(map[string]any)["items"] = map[string]any{"type": "number", "exclusiveMinimum": 0, "maximum": 200}
+	case "suggest_portfolio":
+		p["currency"].(map[string]any)["enum"] = evaluationCurrencies
+		p["framework"] = enum("regime", "factor")
+		p["max_suggestions"].(map[string]any)["minimum"] = 1
+		p["max_suggestions"].(map[string]any)["maximum"] = 10
 	case "simulate_fire":
 		p["sections"].(map[string]any)["items"] = enum("annual_bands", "safe_spending", "outcome_metrics")
 		plan := p["plan"].(map[string]any)
@@ -211,7 +229,7 @@ func decorateSchema(s map[string]any) {
 			p["maxLength"] = 200
 		case "label":
 			p["maxLength"] = 80
-		case "from", "to":
+		case "from", "to", "train_end":
 			p["format"] = "date"
 		case "capital":
 			p["exclusiveMinimum"] = 0
@@ -250,6 +268,21 @@ func decorateSchema(s map[string]any) {
 		case "weight_pct", "initial_gain_pct", "target_ruin_pct":
 			p["minimum"] = 0
 			p["maximum"] = 100
+		case "max_weight_pct":
+			p["exclusiveMinimum"] = 0
+			p["maximum"] = 100
+		case "min_weight_pct":
+			p["minimum"] = 0
+			p["exclusiveMaximum"] = 100
+		case "max_vol_pct":
+			p["exclusiveMinimum"] = 0
+			p["maximum"] = 200
+		case "min_return_pct":
+			p["minimum"] = -100
+			p["maximum"] = 100
+		case "max_drawdown_pct":
+			p["minimum"] = -100
+			p["maximum"] = 0
 		case "risk_free_pct":
 			p["minimum"] = -20
 			p["maximum"] = 50
@@ -272,7 +305,7 @@ func OpenAPI(version string) []byte {
 		if o.name == "search_assets" {
 			method = "get"
 			var ps []any
-			for _, k := range []string{"query", "asset_class", "currency", "limit", "cursor"} {
+			for _, k := range []string{"query", "asset_class", "currency", "scope", "limit", "cursor"} {
 				ps = append(ps, map[string]any{"name": k, "in": "query", "schema": input["properties"].(map[string]any)[k]})
 			}
 			op["parameters"] = ps
