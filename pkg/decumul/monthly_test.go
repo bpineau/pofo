@@ -1,7 +1,9 @@
 package decumul
 
 import (
+	"context"
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/bpineau/pofo/pkg/scenario"
@@ -118,5 +120,103 @@ func TestRunPathMonthlyCashflowYearValued(t *testing.T) {
 	wantWithdrawn := 2*24000.0 + 1*12000.0
 	if math.Abs(res.Withdrawn-wantWithdrawn) > 1e-6 {
 		t.Errorf("Withdrawn = %.0f, want %.0f", res.Withdrawn, wantWithdrawn)
+	}
+}
+
+// Wealth-based rules (Percent, Bounded, Amortize) always run on the annual
+// kernel. Under Monthly, Simulate and RunLedger must compound each 12-month
+// block into an annual return so the result matches the annual twin on the
+// compounded sequence bit for bit.
+func TestMonthlyWealthBasedRulesCompoundBy12(t *testing.T) {
+	const years = 25
+	monthlySrc := scenario.ParametricSource{Mu: 0.004, Sigma: 0.032, Df: 5, Periods: years * 12}
+	annualSrc := scenario.Compounded{Inner: monthlySrc, Group: 12}
+
+	rules := []struct {
+		name  string
+		apply func(*Plan)
+	}{
+		{"percent", func(p *Plan) { p.Percent = 0.04 }},
+		{"bounded", func(p *Plan) { p.Bounded = BoundedPct{Pct: 0.04, Up: 0.05, Down: 0.025} }},
+		{"amortize", func(p *Plan) { p.Amortize = true; p.AmortReturn = 0.04 }},
+	}
+	for _, rc := range rules {
+		t.Run(rc.name, func(t *testing.T) {
+			monthly := Plan{
+				Capital: 1_000_000, NeedAnnual: 40_000, Years: years,
+				Tax: CTOFlatTax{Rate: 0.30}, Monthly: true, Source: monthlySrc,
+			}
+			rc.apply(&monthly)
+			annual := monthly
+			annual.Monthly = false
+			annual.Source = annualSrc
+
+			mDraws, err := monthly.DrawContext(context.Background(), 200, 2, 7)
+			if err != nil {
+				t.Fatalf("monthly DrawContext: %v", err)
+			}
+			aDraws := Draws{Returns: make([]scenario.Sequence, len(mDraws.Returns))}
+			for i, seq := range mDraws.Returns {
+				aDraws.Returns[i] = scenario.Annualize(seq, 12)
+			}
+
+			mEns, err := monthly.SimulateOnContext(context.Background(), mDraws, 2)
+			if err != nil {
+				t.Fatalf("monthly SimulateOnContext: %v", err)
+			}
+			aEns, err := annual.SimulateOnContext(context.Background(), aDraws, 2)
+			if err != nil {
+				t.Fatalf("annual SimulateOnContext: %v", err)
+			}
+			for i := range mEns.Paths {
+				if !slices.Equal(mEns.Paths[i].Wealth, aEns.Paths[i].Wealth) ||
+					!slices.Equal(mEns.Paths[i].Spend, aEns.Paths[i].Spend) ||
+					mEns.Paths[i].Ruined != aEns.Paths[i].Ruined {
+					t.Fatalf("path %d differs from compounded annual twin", i)
+				}
+			}
+
+			// RunLedger on a Monthly plan must also compound the monthly draw.
+			mSeq, mLives := monthly.DrawPath(7, 3)
+			mPath, mLed := monthly.RunLedger(mSeq, mLives)
+			aPath, aLed := annual.RunLedger(scenario.Annualize(mSeq, 12), mLives)
+			if !slices.Equal(mPath.Wealth, aPath.Wealth) || len(mLed) != len(aLed) {
+				t.Fatalf("RunLedger on monthly plan differs from annual twin")
+			}
+		})
+	}
+}
+
+// DrawContext, SimulateOnContext and RuinProbOnContext reject a source or draw
+// shorter than the plan requires (Years*12 when Monthly, Years otherwise).
+// Direct RunPath still accepts shorter sequences (used by historical vintages).
+func TestDrawAndSimulateRejectShortSources(t *testing.T) {
+	ctx := context.Background()
+	p := Plan{Capital: 1_000_000, NeedAnnual: 40_000, Years: 20, Source: scenario.ParametricSource{Mu: 0.04, Sigma: 0.12, Df: 5, Periods: 10}}
+	if _, err := p.DrawContext(ctx, 10, 1, 7); err == nil {
+		t.Error("DrawContext accepted 10-period source for 20-year plan")
+	}
+	pNil := p
+	pNil.Source = nil
+	if _, err := pNil.DrawContext(ctx, 10, 1, 7); err == nil {
+		t.Error("DrawContext accepted nil source")
+	}
+	pm := Plan{Capital: 1_000_000, NeedAnnual: 40_000, Years: 20, Monthly: true, Source: scenario.ParametricSource{Mu: 0.04, Sigma: 0.12, Df: 5, Periods: 20}}
+	if _, err := pm.DrawContext(ctx, 10, 1, 7); err == nil {
+		t.Error("DrawContext accepted 20-period annual source for 20-year Monthly plan")
+	}
+
+	shortDraws := Draws{Returns: []scenario.Sequence{make(scenario.Sequence, 20)}}
+	if _, err := pm.SimulateOnContext(ctx, shortDraws, 1); err == nil {
+		t.Error("SimulateOnContext accepted 20-period draw for 20-year Monthly plan")
+	}
+	if _, err := pm.RuinProbOnContext(ctx, shortDraws, 1); err == nil {
+		t.Error("RuinProbOnContext accepted 20-period draw for 20-year Monthly plan")
+	}
+
+	// Direct RunPath keeps accepting shorter sequences (vintages).
+	res := p.RunPath(make(scenario.Sequence, 10), Lives{})
+	if len(res.Wealth) != 21 {
+		t.Errorf("direct RunPath Wealth len = %d, want 21", len(res.Wealth))
 	}
 }

@@ -46,9 +46,13 @@ type LedgerYear struct {
 // RunLedger is RunPath with the accounts kept: the same path, bit for bit, and
 // one LedgerYear per year the household lived. It is the reading of ONE
 // simulated future, the drill-down beneath every percentile on a fan, and it
-// always runs the annual kernel (a ledger is a yearly reading), so a Monthly
-// plan's ledger is the one its annual twin would keep.
+// always runs the annual kernel (a ledger is a yearly reading). When Plan.Monthly
+// is set, returns is compounded by 12 (scenario.Annualize) before running the
+// annual kernel.
 func (p Plan) RunLedger(returns scenario.Sequence, lives Lives) (PathResult, []LedgerYear) {
+	if p.Monthly {
+		returns = scenario.Annualize(returns, 12)
+	}
 	led := make([]LedgerYear, 0, p.Years)
 	res := p.runPathAnnual(returns, lives, nil, &led)
 	return res, led

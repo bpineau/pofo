@@ -182,6 +182,7 @@ func TestCentralResolvesLegacySelectors(t *testing.T) {
 		{Params{Model: "bootstrap"}, "boot", true},
 		{Params{Model: "cohorts"}, "hist", true},
 		{Params{Model: "parametric"}, "", true},
+		{Params{Glidepath: true}, "", false},
 		// An explicit selection wins over both legacy fields.
 		{Params{Central: "hist", Regime: true, Model: "bootstrap"}, "hist", true},
 	} {
@@ -196,6 +197,9 @@ func TestCentralResolvesLegacySelectors(t *testing.T) {
 	// the checkbox says.
 	if p := (Params{Monthly: true, Regime: true, Years: 10}).plan(); p.Monthly {
 		t.Error("the annual regime source must not step a monthly plan")
+	}
+	if p := (Params{Monthly: true, Glidepath: true, Years: 10}).plan(); p.Monthly {
+		t.Error("the annual glidepath source must not step a monthly plan")
 	}
 }
 
@@ -222,11 +226,37 @@ func TestSourceMonthlyPanelModels(t *testing.T) {
 			t.Errorf("%s monthly source Len = %d, want %d", c.central, got, 20*12)
 		}
 	}
-	// Without weights there is nothing to resample the panel through, so the
-	// selection falls back to the annual detail source.
+	// Without explicit weights, the panel's own weights are used so the
+	// monthly plan keeps a monthly source (never an annual/monthly mismatch).
 	pr.Central, pr.Weights = "boot", nil
-	if got := pr.source(&panel).Len(); got != 20 {
-		t.Errorf("weightless monthly source Len = %d, want the annual 20", got)
+	if got := pr.source(&panel).Len(); got != 20*12 {
+		t.Errorf("weightless monthly source Len = %d, want %d", got, 20*12)
+	}
+	if res := ComputeWithPanel(pr, &panel); res.Note != "" && len(res.Cards) == 0 {
+		t.Errorf("weightless monthly bootstrap failed: %s", res.Note)
+	}
+
+	// Monthly central mode must apply centralParams (short-panel blend and CAPE)
+	// rather than raw slider values.
+	shortPanel := monthlyPanel(120) // 10y < 20y triggers short-history blend
+	prCentral := Params{Capital: 1e6, NeedAnnual: 4e4, Years: 20, Mu: 0.08, Sigma: 0.08, Df: 20, Monthly: true}
+	src, ok := prCentral.source(&shortPanel).(scenario.ParametricSource)
+	if !ok {
+		t.Fatalf("monthly central source = %T, want ParametricSource", prCentral.source(&shortPanel))
+	}
+	wantMu, wantSigma, wantDf := centralParams(prCentral, &shortPanel)
+	if math.Abs(math.Pow(1+src.Mu, 12)-1-wantMu) > 1e-9 || math.Abs(src.Sigma*math.Sqrt(12)-wantSigma) > 1e-9 || math.Abs(src.Df-wantDf) > 1e-9 {
+		t.Errorf("monthly central source (%v, %v, %v) does not match centralParams (%v, %v, %v)",
+			math.Pow(1+src.Mu, 12)-1, src.Sigma*math.Sqrt(12), src.Df, wantMu, wantSigma, wantDf)
+	}
+	prCentral.CapeAdjust = true
+	srcCape, ok := prCentral.source(nil).(scenario.ParametricSource)
+	if !ok {
+		t.Fatalf("monthly CAPE source = %T, want ParametricSource", prCentral.source(nil))
+	}
+	capeMu, _, _ := centralParams(prCentral, nil)
+	if math.Abs(math.Pow(1+srcCape.Mu, 12)-1-capeMu) > 1e-9 {
+		t.Errorf("monthly CAPE source annualised mu = %v, want %v", math.Pow(1+srcCape.Mu, 12)-1, capeMu)
 	}
 }
 

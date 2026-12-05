@@ -414,9 +414,12 @@ func (pr Params) central() string {
 }
 
 // monthlyCapable reports whether the selected model can feed the monthly
-// kernel (only the parametric central and the panel models have a monthly
-// form; the regime and pooled sources are annual).
+// kernel (only the parametric central without a glidepath and the panel models
+// have a monthly form; the glidepath, regime and pooled sources are annual).
 func (pr Params) monthlyCapable() bool {
+	if pr.Glidepath {
+		return false
+	}
 	switch pr.central() {
 	case "", "hist", "boot":
 		return true
@@ -427,21 +430,33 @@ func (pr Params) monthlyCapable() bool {
 // source picks the return model for the /api/sim views: the selected strip
 // column (detailSource), except that a monthly plan gets a monthly-frequency
 // source when the selection has one (the panel models resampled monthly, or
-// monthly i.i.d. parametric draws compounding to the annual mu/sigma).
+// monthly i.i.d. parametric draws compounding to the calibrated annual
+// mu/sigma).
 func (pr Params) source(panel *scenario.Panel) scenario.Source {
-	months := pr.Years * 12
-	if pr.Monthly && panel != nil && pr.Weights != nil {
-		switch pr.central() {
-		case "boot":
-			return scenario.StationaryBootstrap{Panel: *panel, Weights: pr.Weights, MeanBlock: 24, Periods: months}
-		case "hist":
-			return scenario.HistoricalCohorts{Panel: *panel, Weights: pr.Weights, Periods: months}
-		}
+	if panel != nil && panel.Periods() < minPanelMonths {
+		panel = nil
 	}
-	if pr.Monthly && pr.central() == "" {
-		// Monthly i.i.d. parametric draws that compound to the annual mu/sigma.
+	months := pr.Years * 12
+	if pr.Monthly && pr.monthlyCapable() {
+		w := pr.Weights
+		if panel != nil && w == nil {
+			w = panel.Weights
+		}
+		if panel != nil {
+			switch pr.central() {
+			case "boot":
+				return scenario.StationaryBootstrap{Panel: *panel, Weights: w, MeanBlock: 24, Periods: months}
+			case "hist":
+				c := scenario.HistoricalCohorts{Panel: *panel, Weights: w, Periods: months}
+				if c.Count() > 0 {
+					return c
+				}
+			}
+		}
+		cMu, cSigma, cDf := centralParams(pr, panel)
+		// Monthly i.i.d. parametric draws that compound to the calibrated annual mu/sigma.
 		return scenario.ParametricSource{
-			Mu: math.Pow(1+pr.Mu, 1.0/12) - 1, Sigma: pr.Sigma / math.Sqrt(12), Df: pr.Df, Periods: months}
+			Mu: math.Pow(1+cMu, 1.0/12) - 1, Sigma: cSigma / math.Sqrt(12), Df: cDf, Periods: months}
 	}
 	return pr.detailSource(panel, pr.Years)
 }

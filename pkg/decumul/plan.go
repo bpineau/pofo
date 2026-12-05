@@ -415,7 +415,11 @@ type Plan struct {
 	// factor of 1; nil means constant real spending.
 	SpendSchedule []float64
 	// Monthly steps the kernel monthly (RunPathMonthly) instead of annually;
-	// the Source must then yield monthly returns (Years*12 per path).
+	// the Source must then yield monthly returns (Years*12 per path). The
+	// wealth-based rules (Percent, Amortize, Bounded) are yearly rebalancing
+	// decisions: under Monthly, Simulate and RunLedger compound each 12-month
+	// block into one annual return (scenario.Annualize) before running the
+	// annual kernel.
 	Monthly bool
 	// MarketDrawdown measures the drawdown that taps the buffer and triggers
 	// the flex cut on the growth sleeve's RETURNS (a flow-neutral index of its
@@ -501,16 +505,34 @@ func (p *Plan) planYears() int {
 	return p.Years
 }
 
+// monthlyKernel reports whether this plan steps through the monthly kernel.
+func (p *Plan) monthlyKernel() bool {
+	return p.Monthly && p.Percent <= 0 && !p.Amortize && !p.Bounded.active()
+}
+
+// requiredPeriods is the minimum number of return periods a source or draw
+// must supply for this plan (Years*12 when Monthly, Years otherwise).
+func (p *Plan) requiredPeriods() int {
+	if p.Monthly {
+		return p.Years * 12
+	}
+	return p.Years
+}
+
 // runPath dispatches to the monthly or the annual kernel; Simulate and the
 // sweeps go through it so a monthly plan is simulated end to end, while the
 // annual RunPath stays the validated reference (and its golden tests). The
 // wealth-based rules (percent of portfolio, ABW, bounded %) are yearly rebalancing decisions
-// and always run on the annual kernel.
+// and always run on the annual kernel, compounding monthly sequences by 12
+// first when Monthly is set.
 // buf, when long enough, backs the path's two series (see newPathResult); nil
 // lets the kernel allocate them itself.
 func (p *Plan) runPath(seq scenario.Sequence, lives Lives, buf []float64) PathResult {
-	if p.Monthly && p.Percent <= 0 && !p.Amortize && !p.Bounded.active() {
+	if p.monthlyKernel() {
 		return p.runPathMonthly(seq, lives, buf)
+	}
+	if p.Monthly {
+		seq = scenario.Annualize(seq, 12)
 	}
 	return p.runPathAnnual(seq, lives, buf, nil)
 }
