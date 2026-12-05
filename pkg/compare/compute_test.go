@@ -214,7 +214,7 @@ func TestExplicitInflationAndPublicRealStats(t *testing.T) {
 	if col.RealStats == nil || col.RealStats.CAGR != col.Stats.CAGR {
 		t.Fatal("constant chosen basket did not preserve nominal result")
 	}
-	opt.Inflation = marketdata.Trim(cpi, end, time.Time{})
+	opt.Inflation = cpi.Trim(end, time.Time{})
 	if _, err := Compute(context.Background(), c, []*portfolio.Spec{spec}, opt); err == nil {
 		t.Fatal("explicit incomplete CPI accepted")
 	}

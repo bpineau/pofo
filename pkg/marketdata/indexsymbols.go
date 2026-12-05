@@ -63,5 +63,5 @@ func (c *Client) fetchWithdrawnIndex(symbol string, from time.Time, spec fetchSp
 	}
 	c.Logf("%s: Yahoo no longer serves it, reading the bundled %s", symbol, w.ref)
 	s.Symbol, s.Name, s.Source, s.Currency = symbol, w.name, "refdata", w.currency
-	return Trim(s, from, time.Time{}), nil
+	return s.Trim(from, time.Time{}), nil
 }

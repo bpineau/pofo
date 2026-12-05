@@ -168,7 +168,7 @@ func Asset(ctx context.Context, src Source, id string, opt Options) (*AssetStudy
 	if err != nil {
 		return nil, fmt.Errorf("analyze: %s: %w", id, err)
 	}
-	s = marketdata.Trim(s, opt.From, opt.To)
+	s = s.Trim(opt.From, opt.To)
 	if s.Currency == "" && opt.Currency != "" {
 		warnings = append(warnings, "unknown currency, left unconverted")
 	}

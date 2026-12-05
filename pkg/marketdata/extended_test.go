@@ -221,10 +221,10 @@ func TestTrim(t *testing.T) {
 	for i, d := range days {
 		s.Points = append(s.Points, Point{Date: d, Close: 100 + float64(i)})
 	}
-	if got := Trim(s, time.Time{}, time.Time{}); got != s {
+	if got := s.Trim(time.Time{}, time.Time{}); got != s {
 		t.Error("an open window must return the series untouched")
 	}
-	got := Trim(s, days[1], days[3])
+	got := s.Trim(days[1], days[3])
 	if len(got.Points) != 3 || !got.First().Date.Equal(days[1]) || !got.Last().Date.Equal(days[3]) {
 		t.Errorf("Trim window wrong: %+v", got.Points)
 	}
@@ -235,7 +235,7 @@ func TestTrim(t *testing.T) {
 		t.Error("Trim must keep the series metadata")
 	}
 	empty := &Series{}
-	if got := Trim(empty, days[0], days[1]); got != empty {
+	if got := empty.Trim(days[0], days[1]); got != empty {
 		t.Error("an empty series must pass through")
 	}
 }

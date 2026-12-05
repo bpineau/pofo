@@ -136,7 +136,7 @@ func TestTrimClipsDividends(t *testing.T) {
 	}, Dividends: []Dividend{
 		{Date: days[0], Amount: 1}, {Date: days[2], Amount: 2}, {Date: days[4], Amount: 3},
 	}}
-	out := Trim(s, days[1], days[3])
+	out := s.Trim(days[1], days[3])
 	if len(out.Points) != 1 || len(out.Dividends) != 1 || out.Dividends[0].Amount != 2 {
 		t.Fatalf("Trim should clip dividends with points: %+v / %+v", out.Points, out.Dividends)
 	}

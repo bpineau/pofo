@@ -331,7 +331,7 @@ func (st *PairStudy) contextWarnings(wa, wb *marketdata.Series) []string {
 		side PairSide
 		w    *marketdata.Series
 	}{{"A " + st.A.ID, st.A, wa}, {"B " + st.B.ID, st.B, wb}} {
-		for _, w := range seriesWarnings(marketdata.Trim(s.w, st.Start, st.End)) {
+		for _, w := range seriesWarnings(s.w.Trim(st.Start, st.End)) {
 			out = append(out, s.name+": "+w)
 		}
 		if s.side.PeriodsPerYear <= 12 && labelsMonthStarts(s.w) {

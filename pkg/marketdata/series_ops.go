@@ -107,6 +107,35 @@ func (s *Series) Stats() (metrics.Stats, error) {
 	return st, nil
 }
 
+// Trim returns s restricted to [from, to] (inclusive civil dates; a zero bound
+// leaves that side open). Dividends are clipped to the same window. When s is
+// nil, empty, or already fits the window it is returned as is; otherwise the
+// result is a copy with fresh Points/Dividends slices and the same metadata.
+func (s *Series) Trim(from, to time.Time) *Series {
+	if s == nil || len(s.Points) == 0 ||
+		((from.IsZero() || !s.First().Date.Before(from)) &&
+			(to.IsZero() || !s.Last().Date.After(to))) {
+		return s
+	}
+	inWindow := func(d time.Time) bool {
+		return (from.IsZero() || !d.Before(from)) && (to.IsZero() || !d.After(to))
+	}
+	out := *s
+	out.Points = nil
+	for _, p := range s.Points {
+		if inWindow(p.Date) {
+			out.Points = append(out.Points, p)
+		}
+	}
+	out.Dividends = nil
+	for _, d := range s.Dividends {
+		if inWindow(d.Date) {
+			out.Dividends = append(out.Dividends, d)
+		}
+	}
+	return &out
+}
+
 // LessFee returns a copy of s with an annual charge deducted continuously on
 // the calendar: each close is multiplied by (1 - annual) raised to the years
 // elapsed since the first point (365.25-day years), so a full year costs

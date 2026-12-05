@@ -558,7 +558,7 @@ func monthly(a, b *marketdata.Series, from, to time.Time) (t metrics.Tracking, n
 	if resume := later(resumes(a, lo, hi), resumes(b, lo, hi)); resume.After(lo) {
 		lo, note = resume, "months before "+resume.Format("2006-01")+" left out: one side skips a month there"
 	}
-	p, err := pairPanel(marketdata.Monthly, marketdata.Trim(a, lo, hi), marketdata.Trim(b, lo, hi))
+	p, err := pairPanel(marketdata.Monthly, a.Trim(lo, hi), b.Trim(lo, hi))
 	if err != nil {
 		return metrics.Tracking{}, note, err
 	}
@@ -574,7 +574,7 @@ func monthly(a, b *marketdata.Series, from, to time.Time) (t metrics.Tracking, n
 func resumes(s *marketdata.Series, from, to time.Time) time.Time {
 	var at, prev time.Time
 	month := func(d time.Time) int { return d.Year()*12 + int(d.Month()) }
-	for _, p := range marketdata.Trim(s, from, to).Points {
+	for _, p := range s.Trim(from, to).Points {
 		if !prev.IsZero() && month(p.Date)-month(prev) > 1 {
 			at = p.Date
 		}

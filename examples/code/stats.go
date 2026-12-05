@@ -78,7 +78,7 @@ func main() {
 			log.Fatal("the series share no window")
 		}
 		for i, s := range list {
-			list[i] = marketdata.Trim(s, start, end)
+			list[i] = s.Trim(start, end)
 		}
 	}
 

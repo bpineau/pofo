@@ -36,7 +36,7 @@ func (src SeriesSource) FetchExtended(ctx context.Context, id string, opt market
 	if opt.NoSim && s.SimulatedBefore.After(start) {
 		start = s.SimulatedBefore
 	}
-	out, err := marketdata.Trim(s, start, opt.To).Resample(marketdata.Daily)
+	out, err := s.Trim(start, opt.To).Resample(marketdata.Daily)
 	return out, err
 }
 

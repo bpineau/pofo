@@ -120,7 +120,7 @@ func main() {
 			// The close at or before the episode's start, then every one
 			// inside it.
 			_, on, _ := s.At(e.From)
-			w := marketdata.Trim(s, on, e.To)
+			w := s.Trim(on, e.To)
 			return fmt.Sprintf("%.1f %%", metrics.MaxDrawdown(w.Dates(), w.Values()).Depth*100)
 		})
 	}

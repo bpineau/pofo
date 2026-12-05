@@ -401,7 +401,7 @@ func (c *Client) fetchIndexAsset(canonical string, from time.Time, spec fetchSpe
 		return nil, fmt.Errorf("index %s: quotes in %s, want %s: %w",
 			canonical, s.Currency, spec.wantCurrency, ErrWrongCurrency)
 	}
-	return Trim(s, from, time.Time{}), nil
+	return s.Trim(from, time.Time{}), nil
 }
 
 // cachedResolutionHistory serves an identifier from its cached resolution,

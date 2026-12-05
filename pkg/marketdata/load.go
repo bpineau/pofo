@@ -90,14 +90,14 @@ func (c *Client) load(ctx context.Context, id string, opt FetchOptions) (*Series
 	if err != nil {
 		return nil, err
 	}
-	return Trim(s.WithoutEstimates(), opt.From, opt.To), nil
+	return s.WithoutEstimates().Trim(opt.From, opt.To), nil
 }
 
 // localTo applies opt's window and currency to a series read from the
 // bundle or a file, which no source fetched and FetchExtended never shaped.
 // origin names where a missing currency would have been stated, for the log.
 func (c *Client) localTo(ctx context.Context, s *Series, origin string, opt FetchOptions) (*Series, error) {
-	s = Trim(s, opt.From, opt.To)
+	s = s.Trim(opt.From, opt.To)
 	if opt.Currency == "" || s.Currency == opt.Currency || s.Len() == 0 {
 		return s, nil
 	}

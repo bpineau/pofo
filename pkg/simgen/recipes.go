@@ -1362,7 +1362,7 @@ func eresLegChain(f Fetcher, from time.Time, l eresLeg, world *marketdata.Series
 			if perr != nil {
 				return nil, fmt.Errorf("ERESMONDEM: donor %s: bad Since %q: %w", d.ID, d.Since, perr)
 			}
-			s = marketdata.Trim(s, since, time.Time{})
+			s = s.Trim(since, time.Time{})
 			if len(s.Points) < 300 {
 				fmt.Fprintf(os.Stderr, "ERESMONDEM: donor %s quotes too briefly after %s, the leg reads the next series behind it\n", d.ID, d.Since)
 				continue
@@ -1807,7 +1807,7 @@ func trimToAnchor(f Fetcher, ref TrendAnchor, s *marketdata.Series) (*marketdata
 	if err != nil {
 		return nil, err
 	}
-	out := marketdata.Trim(s, start, time.Time{})
+	out := s.Trim(start, time.Time{})
 	if len(out.Points) < 250 {
 		return nil, fmt.Errorf("%s: only %d points from %s", ref.ID, len(out.Points), start.Format("2006-01-02"))
 	}
@@ -1889,7 +1889,7 @@ func btop50Local(f Fetcher, from time.Time) (*marketdata.Series, error) {
 	if last.Before(lastWeekday) {
 		end = nextMonth.AddDate(0, -1, -1)
 	}
-	anchor = marketdata.Trim(anchor, time.Time{}, end)
+	anchor = anchor.Trim(time.Time{}, end)
 	if len(anchor.Points) < 2 || !anchor.Last().Date.After(shape.First().Date) {
 		return nil, fmt.Errorf("%s: no complete overlap with %s", NetTrendAnchor.ID, PureTrendAnchor.ID)
 	}

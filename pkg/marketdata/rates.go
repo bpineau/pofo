@@ -129,7 +129,7 @@ func (c *Client) fetchPolicyRate(ctx context.Context, symbol string, from time.T
 		for _, src := range spec.sources {
 			pts, err := c.fetchRateFrom(ctx, src, spec.monthly)
 			if err == nil {
-				return Trim(&Series{Symbol: symbol, Name: spec.name, Source: src.provider, Points: pts}, from, time.Time{}), nil
+				return (&Series{Symbol: symbol, Name: spec.name, Source: src.provider, Points: pts}).Trim(from, time.Time{}), nil
 			}
 			if ctx.Err() != nil {
 				return nil, err

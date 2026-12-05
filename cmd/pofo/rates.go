@@ -37,7 +37,7 @@ func runRates(ctx context.Context, opt *options, c *marketdata.Client, list stri
 			return fmt.Errorf("%s: %w", sym, err)
 		}
 		if !opt.end.IsZero() {
-			s = marketdata.Trim(s, opt.start, opt.end)
+			s = s.Trim(opt.start, opt.end)
 		}
 		if len(s.Points) == 0 {
 			return fmt.Errorf("%s: no observation in the requested window", sym)

@@ -227,7 +227,7 @@ func ExampleVerifyAsset() {
 
 // Trim restricts a series to a window; a zero bound is open on that side, and
 // dividends are clipped along with the points.
-func ExampleTrim() {
+func ExampleSeries_Trim() {
 	day := func(i int) time.Time { return time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC).AddDate(0, 0, i) }
 	s := &marketdata.Series{Symbol: "DEMO", Currency: "USD", Points: []marketdata.Point{
 		{Date: day(0), Close: 100}, {Date: day(1), Close: 101},
@@ -235,9 +235,9 @@ func ExampleTrim() {
 	}, Dividends: []marketdata.Dividend{
 		{Date: day(0), Amount: 0.5}, {Date: day(2), Amount: 0.6},
 	}}
-	window := marketdata.Trim(s, day(1), day(2))
+	window := s.Trim(day(1), day(2))
 	fmt.Println(len(window.Points), window.First().Close, window.Last().Close, len(window.Dividends))
-	open := marketdata.Trim(s, day(2), time.Time{})
+	open := s.Trim(day(2), time.Time{})
 	fmt.Println(len(open.Points), open.First().Close)
 	// Output:
 	// 2 101 102 1

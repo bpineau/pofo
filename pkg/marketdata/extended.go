@@ -127,7 +127,7 @@ func (c *Client) fetchExtended(ctx context.Context, id string, opt FetchOptions)
 				return nil, err
 			}
 		}
-		return Trim(s, time.Time{}, opt.To), nil
+		return s.Trim(time.Time{}, opt.To), nil
 	}
 
 	simdata := opt.Simdata
@@ -140,7 +140,7 @@ func (c *Client) fetchExtended(ctx context.Context, id string, opt FetchOptions)
 		c.Logf("warning: simdata %s unreadable: %v", canonical, simErr)
 	}
 	if simOK {
-		sim = Trim(sim, opt.From, time.Time{})
+		sim = sim.Trim(opt.From, time.Time{})
 		simOK = len(sim.Points) >= 2
 	}
 	s, err := c.fetch(ctx, base, opt.From, spec)
@@ -187,7 +187,7 @@ func (c *Client) fetchExtended(ctx context.Context, id string, opt FetchOptions)
 			return nil, err
 		}
 	}
-	return Trim(s, time.Time{}, opt.To), nil
+	return s.Trim(time.Time{}, opt.To), nil
 }
 
 // simOnly serves a SIM request from its bundled history alone, when the real
@@ -224,7 +224,7 @@ func (c *Client) simOnly(ctx context.Context, sim *Series, canonical, base strin
 			return nil, err
 		}
 	}
-	return Trim(sim, time.Time{}, opt.To), nil
+	return sim.Trim(time.Time{}, opt.To), nil
 }
 
 // proxyHistory fetches the proxy symbol sym for an asset quoted in currency,
@@ -271,33 +271,4 @@ func (c *Client) convertTo(ctx context.Context, s *Series, currency string, from
 			s.Symbol, s.Currency, currency, extrapolated.Format("2006-01-02"))
 	}
 	return out, nil
-}
-
-// Trim returns s restricted to [from, to]; a zero bound is open on that
-// side. Dividends are clipped to the same window. When the series already
-// fits the window it is returned as is, otherwise the result is a copy
-// with fresh slices and the same metadata.
-func Trim(s *Series, from, to time.Time) *Series {
-	if len(s.Points) == 0 ||
-		((from.IsZero() || !s.First().Date.Before(from)) &&
-			(to.IsZero() || !s.Last().Date.After(to))) {
-		return s
-	}
-	inWindow := func(d time.Time) bool {
-		return (from.IsZero() || !d.Before(from)) && (to.IsZero() || !d.After(to))
-	}
-	out := *s
-	out.Points = nil
-	for _, p := range s.Points {
-		if inWindow(p.Date) {
-			out.Points = append(out.Points, p)
-		}
-	}
-	out.Dividends = nil
-	for _, d := range s.Dividends {
-		if inWindow(d.Date) {
-			out.Dividends = append(out.Dividends, d)
-		}
-	}
-	return &out
 }

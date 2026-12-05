@@ -62,7 +62,7 @@ func (c *Client) fetchAirfund(ctx context.Context, id string, res resolution, fr
 	if res.Currency != "" {
 		s.Currency = res.Currency
 	}
-	return Trim(s, from, time.Time{}), nil
+	return s.Trim(from, time.Time{}), nil
 }
 
 // parseAirfundNAVs decodes the chart payload: the fund name and one

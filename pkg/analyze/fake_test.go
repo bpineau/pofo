@@ -43,7 +43,7 @@ func (f *fakeSource) FetchExtended(_ context.Context, id string, opt marketdata.
 	if b, ok := f.backcast[base]; sim && ok {
 		s = b
 	}
-	out := marketdata.Trim(s, opt.From, opt.To)
+	out := s.Trim(opt.From, opt.To)
 	if opt.Currency != "" && out.Currency != "" && out.Currency != opt.Currency {
 		cp := *out
 		cp.Currency = opt.Currency
@@ -157,7 +157,7 @@ func newFake() *fakeSource {
 	}
 	igSim := synth(gold)
 	igSim.SimulatedBefore, igSim.ProxySymbol = igRealStart, "simdata"
-	igReal := marketdata.Trim(igSim, igRealStart, time.Time{})
+	igReal := igSim.Trim(igRealStart, time.Time{})
 	igReal = &marketdata.Series{Symbol: igReal.Symbol, Name: igReal.Name, Source: igReal.Source, Currency: igReal.Currency, Points: igReal.Points}
 
 	return &fakeSource{

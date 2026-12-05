@@ -25,7 +25,7 @@ func TestDeflateAndExcess(t *testing.T) {
 	if math.Abs(excess.Last().Close-1.1025) > 1e-12 {
 		t.Fatalf("arithmetic excess end %v", excess.Last().Close)
 	}
-	late := Trim(cpi, ds[1], time.Time{})
+	late := cpi.Trim(ds[1], time.Time{})
 	if _, err := s.Deflate(late, AdjustmentOptions{}); err == nil {
 		t.Fatal("uncovered CPI accepted")
 	}

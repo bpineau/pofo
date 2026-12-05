@@ -42,7 +42,7 @@ func runPair(ctx context.Context, c *marketdata.Client, w io.Writer, arg string,
 		if err != nil {
 			return err
 		}
-		if list[i] = marketdata.Trim(s, opt.start, opt.end); list[i].Len() == 0 {
+		if list[i] = s.Trim(opt.start, opt.end); list[i].Len() == 0 {
 			return fmt.Errorf("%s: no point between -start and -end", id)
 		}
 	}

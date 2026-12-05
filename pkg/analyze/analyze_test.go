@@ -305,7 +305,7 @@ func TestBenchmarkOutage(t *testing.T) {
 // A benchmark sharing no date with the study says so.
 func TestBenchmarkNoOverlap(t *testing.T) {
 	src := newFake()
-	src.series["MSCIWORLD"] = marketdata.Trim(src.series["MSCIWORLD"], time.Time{}, time.Date(2012, 12, 31, 0, 0, 0, 0, time.UTC))
+	src.series["MSCIWORLD"] = src.series["MSCIWORLD"].Trim(time.Time{}, time.Date(2012, 12, 31, 0, 0, 0, 0, time.UTC))
 	ps, err := analyze.Portfolio(ctx, src, threeFunds(t), analyze.Options{Benchmark: "MSCIWORLD"})
 	if err != nil {
 		t.Fatal(err)

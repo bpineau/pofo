@@ -44,7 +44,7 @@ func runDump(ctx context.Context, c *marketdata.Client, w io.Writer, ids []strin
 		if err != nil {
 			return err
 		}
-		s = marketdata.Trim(s, opt.start, opt.end)
+		s = s.Trim(opt.start, opt.end)
 		if s.Len() == 0 {
 			return fmt.Errorf("%s: no point between -start and -end", id)
 		}

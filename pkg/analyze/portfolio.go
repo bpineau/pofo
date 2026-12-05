@@ -129,7 +129,7 @@ func Portfolio(ctx context.Context, src Source, spec *portfolio.Spec, opt Option
 			if err != nil {
 				return nil, err
 			}
-			return marketdata.Trim(s, opt.From, opt.To), nil
+			return s.Trim(opt.From, opt.To), nil
 		},
 		Fees: func(id string) (float64, bool) {
 			base, _ := marketdata.SplitSim(id)
@@ -210,7 +210,7 @@ func Portfolio(ctx context.Context, src Source, spec *portfolio.Spec, opt Option
 	series := make([]*marketdata.Series, len(p.Assets))
 	for i, a := range p.Assets {
 		series[i] = a.Series
-		h, err := study(a.ID, marketdata.Trim(a.Series, start, end), bench)
+		h, err := study(a.ID, a.Series.Trim(start, end), bench)
 		if err == nil {
 			err = adjustStudy(h, opt)
 		}
@@ -235,7 +235,7 @@ func Portfolio(ctx context.Context, src Source, spec *portfolio.Spec, opt Option
 	ps.Aligned = al
 	correlationSeries := make([]*marketdata.Series, len(series))
 	for i, s := range series {
-		cp := *marketdata.Trim(s, start, end)
+		cp := *s.Trim(start, end)
 		cp.Symbol = fmt.Sprintf("holding-%d", i)
 		correlationSeries[i] = &cp
 	}

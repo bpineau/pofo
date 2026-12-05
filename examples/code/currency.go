@@ -74,7 +74,7 @@ func main() {
 	}
 	if !extrapolated.IsZero() {
 		fmt.Printf("no %s%s rate before %s: the comparison starts there\n", s.Currency, *target, extrapolated.Format(time.DateOnly))
-		s, conv = marketdata.Trim(s, extrapolated, time.Time{}), marketdata.Trim(conv, extrapolated, time.Time{})
+		s, conv = s.Trim(extrapolated, time.Time{}), conv.Trim(extrapolated, time.Time{})
 	}
 
 	tw := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', tabwriter.AlignRight)
