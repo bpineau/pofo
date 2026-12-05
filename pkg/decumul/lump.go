@@ -44,7 +44,7 @@ func (p *Plan) applyLumps(k int, pks pocketOps, buffer float64, res *PathResult)
 			pks.deposit(l.Amount)
 		default:
 			want := -l.Amount
-			got := pks.sell(want, &res.TaxPaid)
+			got := pks.sell(want, &res.TaxPaid, &res.GrossSold)
 			take := min(want-got, buffer)
 			buffer -= take
 			if got+take < want-1e-6 {

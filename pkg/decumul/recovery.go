@@ -39,6 +39,9 @@ func (e Ensemble) RecoveryTimeDistribution() []RecoveryBucket {
 // the running peak and closes (recording its length) when it regains that
 // peak; an episode still open at the horizon is recorded at its length.
 func underwaterSpells(w []float64) []int {
+	if len(w) == 0 {
+		return nil
+	}
 	var spells []int
 	peak := w[0]
 	under := 0

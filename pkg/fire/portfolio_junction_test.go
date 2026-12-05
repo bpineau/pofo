@@ -18,7 +18,8 @@ func TestMonthlyDefinitionChangesSplitHistory(t *testing.T) {
 	}
 	for _, junction := range []time.Time{points[4].Date, points[3].Date.AddDate(0, 0, 1)} {
 		assets := []AssetSeries{{Weight: .5, Points: points, Junctions: []time.Time{junction}}, {Weight: .5, Points: points, Junctions: []time.Time{junction}}}
-		panel, coverage, err := BuildMonthlyPanel(assets, []marketdata.Point{{Date: mo(2019, 12), Close: 100}})
+		hicp := []marketdata.Point{{Date: mo(2019, 12), Close: 100}, {Date: mo(2020, 12), Close: 100}}
+		panel, coverage, err := BuildMonthlyPanel(assets, hicp)
 		if err != nil {
 			t.Fatal(err)
 		}

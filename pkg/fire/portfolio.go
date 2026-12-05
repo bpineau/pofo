@@ -34,6 +34,12 @@ type Coverage struct {
 	// nothing was cut.
 	DeflatorStart time.Time
 
+	// DeflatorEnd is the deflator's last date when nominal history ran past
+	// it, and those trailing months were left out: holding the last level
+	// flat forward would read later nominal returns as zero-inflation real
+	// ones. Zero when nothing was cut.
+	DeflatorEnd time.Time
+
 	// GapMonths counts the months shared by every holding that lay outside
 	// the panel's one contiguous run (the longest; the latest on a tie):
 	// the scenario models chain consecutive months, so two runs joined
@@ -60,6 +66,10 @@ func (c Coverage) Notes() []string {
 		out = append(out, fmt.Sprintf("History before %s is left out: the inflation series starts there, and a real return needs the price level at both ends.",
 			c.DeflatorStart.Format("2006-01")))
 	}
+	if !c.DeflatorEnd.IsZero() {
+		out = append(out, fmt.Sprintf("History after %s is left out: the inflation series ends there, and later months cannot be deflated.",
+			c.DeflatorEnd.Format("2006-01")))
+	}
 	if c.GapMonths > 0 {
 		out = append(out, fmt.Sprintf("%d month(s) of history outside the longest unbroken stretch are left out: the models chain consecutive months and must not join two stretches across a hole.",
 			c.GapMonths))
@@ -78,11 +88,12 @@ func (c Coverage) Notes() []string {
 // the bootstrap captures intra-year regimes and the cohorts model has many
 // more windows.
 //
-// Five rules keep a month from being wrong, each reported in the Coverage:
+// Six rules keep a month from being wrong, each reported in the Coverage:
 // only genuine one-month returns count (a return spanning a hole is dropped);
 // intervals crossing AssetSeries.Junctions are excluded;
 // a holding's unfinished last month is dropped; a return starting before the
-// deflator's first date is dropped (it would be nominal, read as real); and
+// deflator's first date or ending after its last date is dropped (it would be
+// nominal, read as real); and
 // the panel is ONE contiguous run of months, the longest the holdings share,
 // since every scenario model treats consecutive columns as consecutive months.
 func BuildMonthlyPanel(assets []AssetSeries, hicp []marketdata.Point) (scenario.Panel, Coverage, error) {
@@ -101,6 +112,8 @@ func BuildMonthlyPanel(assets []AssetSeries, hicp []marketdata.Point) (scenario.
 	counts := make(map[int]int)
 	junctionMonths := make(map[int]bool)
 	floor := hicp[0].Date
+	ceiling := hicp[len(hicp)-1].Date
+	minKey, maxKey := 0, 0
 	for i, a := range assets {
 		pts := lastPerMonth(a.Points)
 		if n := len(pts); n > 0 && !monthComplete(pts[n-1].Date) {
@@ -110,6 +123,15 @@ func BuildMonthlyPanel(assets []AssetSeries, hicp []marketdata.Point) (scenario.
 			}
 			pts = pts[:n-1]
 		}
+		if len(pts) > 0 {
+			lo, hi := monthKey(pts[0].Date), monthKey(pts[len(pts)-1].Date)
+			if i == 0 || lo > minKey {
+				minKey = lo
+			}
+			if i == 0 || hi < maxKey {
+				maxKey = hi
+			}
+		}
 		rets := scenario.Deflate(pts, hicp)
 		m := make(map[int]float64, len(rets))
 	months:
@@ -118,15 +140,19 @@ func BuildMonthlyPanel(assets []AssetSeries, hicp []marketdata.Point) (scenario.
 			if key != monthKey(pts[j].Date)+1 {
 				continue // not calendar-consecutive: a spanning return, drop it
 			}
+			if pts[j].Date.Before(floor) {
+				cov.DeflatorStart = floor // no price level at the start
+				continue
+			}
+			if pts[j+1].Date.After(ceiling) {
+				cov.DeflatorEnd = ceiling // no price level at the end
+				continue
+			}
 			for _, junction := range a.Junctions {
 				if junction.After(pts[j].Date) && !junction.After(pts[j+1].Date) {
 					junctionMonths[key] = true
 					continue months
 				}
-			}
-			if pts[j].Date.Before(floor) {
-				cov.DeflatorStart = floor // no price level at the start
-				continue
 			}
 			m[key] = r
 			counts[key]++
@@ -134,7 +160,11 @@ func BuildMonthlyPanel(assets []AssetSeries, hicp []marketdata.Point) (scenario.
 		perAsset[i] = m
 		weights[i] = a.Weight
 	}
-	cov.JunctionMonths = len(junctionMonths)
+	for key := range junctionMonths {
+		if key >= minKey && key <= maxKey {
+			cov.JunctionMonths++
+		}
+	}
 	// Months covered by every asset, in ascending order.
 	var common []int
 	for key, c := range counts {
@@ -151,6 +181,12 @@ func BuildMonthlyPanel(assets []AssetSeries, hicp []marketdata.Point) (scenario.
 	cov.First, cov.Last = monthStart(run[0]), monthStart(run[len(run)-1])
 	if !cov.DeflatorStart.IsZero() && cov.First.After(cov.DeflatorStart.AddDate(0, 1, 0)) {
 		cov.DeflatorStart = time.Time{} // the holdings start after it anyway
+	}
+	if !cov.DeflatorEnd.IsZero() {
+		endMonth := time.Date(cov.DeflatorEnd.Year(), cov.DeflatorEnd.Month(), 1, 0, 0, 0, 0, time.UTC)
+		if cov.Last.Before(endMonth.AddDate(0, -1, 0)) {
+			cov.DeflatorEnd = time.Time{} // another holding ended earlier anyway
+		}
 	}
 	rows := make([][]float64, len(assets))
 	for i := range assets {

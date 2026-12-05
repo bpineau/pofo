@@ -115,6 +115,14 @@ func firePanel(ctx context.Context, opt *options, c *marketdata.Client, specs []
 	var b fireBuild
 	if len(specs) > 0 {
 		b.notes = specNotes(specs[0])
+		// The FIRE simulator deflates in EUR against ^HICP-FR; force EUR so a
+		// non-EUR -currency flag never deflates USD/foreign quotes with French
+		// inflation.
+		fireOpt := *opt
+		if fireOpt.currency != "" && !strings.EqualFold(fireOpt.currency, "EUR") {
+			b.notes = append(b.notes, fmt.Sprintf("Currency %s overridden to EUR for the FIRE simulator (deflated against ^HICP-FR).", fireOpt.currency))
+		}
+		fireOpt.currency = "EUR"
 		var assets []web.AssetSeries
 		var missing []string
 		for _, h := range specs[0].Holdings {
@@ -124,10 +132,10 @@ func firePanel(ctx context.Context, opt *options, c *marketdata.Client, specs []
 			// history; real-only overlaps of recent funds are often too
 			// short to fit or resample a retirement-length horizon.
 			fetchID := portfolio.SimFetchID(h.ID, specs[0].Sim)
-			s, err := fetchAsset(ctx, c, fetchID, opt)
+			s, err := fetchAsset(ctx, c, fetchID, &fireOpt)
 			if err != nil && fetchID != h.ID {
 				log.Printf("fire: %s: no simulated history, using real quotes", h.ID)
-				s, err = fetchAsset(ctx, c, h.ID, opt)
+				s, err = fetchAsset(ctx, c, h.ID, &fireOpt)
 			}
 			if err != nil {
 				log.Printf("warning: fire: %s unreadable, no historical panel: %v", h.ID, err)

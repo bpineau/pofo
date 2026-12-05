@@ -160,12 +160,22 @@ func (p *Plan) newPockets(dst []pocket, growth float64) []pocket {
 	}
 	sum := 0.0
 	for _, e := range p.Envelopes {
+		if e.Amount < 0 {
+			panic("decumul: Plan.Envelopes contains a negative Amount")
+		}
 		sum += e.Amount
 	}
+	if growth > 0 && sum <= 0 && len(p.Envelopes) > 1 {
+		panic("decumul: Plan.Envelopes with multiple pockets requires positive total Amount")
+	}
 	for _, e := range p.Envelopes {
-		v := growth
-		if sum > 0 {
-			v = growth * e.Amount / sum
+		v := 0.0
+		if growth > 0 {
+			if sum > 0 {
+				v = growth * e.Amount / sum
+			} else {
+				v = growth // single envelope rescaled from a zero-growth template
+			}
 		}
 		g := min(max(e.GainFrac, 0), 1)
 		dst = append(dst, pocket{value: v, cost: v * (1 - g), tax: defaulted(e.Tax)})
@@ -186,9 +196,10 @@ func (ps pocketOps) total() float64 {
 }
 
 // sell delivers up to want net euros by draining pockets in order, updating
-// values and cost bases and accruing tax into taxPaid. It returns the net
-// actually delivered (below want when every pocket is exhausted).
-func (ps pocketOps) sell(want float64, taxPaid *float64) float64 {
+// values and cost bases and accruing tax into taxPaid and gross sales into
+// grossSold (when non-nil). It returns the net actually delivered (below want
+// when every pocket is exhausted).
+func (ps pocketOps) sell(want float64, taxPaid, grossSold *float64) float64 {
 	delivered := 0.0
 	for i := range ps {
 		if want-delivered <= 1e-9 {
@@ -202,6 +213,9 @@ func (ps pocketOps) sell(want float64, taxPaid *float64) float64 {
 		pk.value -= gross
 		pk.cost = nc
 		*taxPaid += paid
+		if grossSold != nil {
+			*grossSold += gross
+		}
 		delivered += gross - paid
 	}
 	return delivered
@@ -255,7 +269,7 @@ func (ps pocketOps) liquidationNet() float64 {
 		cp[i] = pocket{value: pk.value, cost: pk.cost, tax: t}
 	}
 	var tax float64
-	return cp.sell(math.MaxFloat64/4, &tax)
+	return cp.sell(math.MaxFloat64/4, &tax, nil)
 }
 
 // newYear signals a year boundary to every stateful tax.

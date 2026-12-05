@@ -59,6 +59,9 @@ func (p *Plan) runPathMonthly(returns scenario.Sequence, lives Lives, buf []floa
 	lastRaise := -p.Ratchet.Cooldown // so a first raise is never cooldown-blocked
 
 	drawBuffer := func(want float64) float64 {
+		if want <= 0 {
+			return 0
+		}
 		take := want
 		if take > buffer {
 			take = buffer
@@ -179,9 +182,9 @@ func (p *Plan) runPathMonthly(returns scenario.Sequence, lives Lives, buf []floa
 			var delivered float64
 			if dd > drawTh && buffer > 0 {
 				delivered = drawBuffer(need)
-				delivered += pks.sell(need-delivered, &res.TaxPaid)
+				delivered += pks.sell(need-delivered, &res.TaxPaid, &res.GrossSold)
 			} else {
-				delivered = pks.sell(need, &res.TaxPaid)
+				delivered = pks.sell(need, &res.TaxPaid, &res.GrossSold)
 				delivered += drawBuffer(need - delivered)
 				if refill := target - buffer; refill > 0 && pks.total() > 0 && p.Buffer.refillsAt(k) && p.Buffer.refillsBelow(dd) {
 					if cap := pks.total() * refillCap / 12; refill > cap {
@@ -190,7 +193,7 @@ func (p *Plan) runPathMonthly(returns scenario.Sequence, lives Lives, buf []floa
 					if refill > monthlyNeedCap {
 						refill = monthlyNeedCap
 					}
-					buffer += pks.sell(refill, &res.TaxPaid)
+					buffer += pks.sell(refill, &res.TaxPaid, &res.GrossSold)
 				}
 			}
 			res.Withdrawn += delivered

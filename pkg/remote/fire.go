@@ -197,21 +197,13 @@ func (s *Service) prepareMarket(ctx context.Context, in MarketInput, years int, 
 	warnings(r, inflation.DataWarnings(), "^HICP-FR")
 	for i := range assets {
 		assets[i].Junctions = append(assets[i].Junctions, inflation.Junctions...)
-		points := assets[i].Points
-		if len(points) > 0 && points[len(points)-1].Date.After(inflation.Last().Date) {
-			kept := points[:0:0]
-			for _, pt := range points {
-				if !pt.Date.After(inflation.Last().Date) {
-					kept = append(kept, pt)
-				}
-			}
-			assets[i].Points = kept
-			warn(r, "inflation_coverage_trimmed", "Portfolio history ends at the last known inflation observation; later nominal prices were excluded.", "market")
-		}
 	}
 	panel, coverage, err := fire.BuildMonthlyPanel(assets, inflation.Points)
 	if err != nil {
 		return m, nil, &Error{Code: "no_common_period", Message: "No usable consecutive monthly portfolio/inflation window."}
+	}
+	if !coverage.DeflatorEnd.IsZero() {
+		warn(r, "inflation_coverage_trimmed", "Portfolio history ends at the last known inflation observation; later nominal prices were excluded.", "market")
 	}
 	if panel.Periods() < fire.MinPanelMonths {
 		return m, nil, &Error{Code: "unsupported_configuration", Message: "Portfolio FIRE requires at least 24 consecutive real-return months."}

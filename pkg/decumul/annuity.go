@@ -2,24 +2,33 @@ package decumul
 
 import "math"
 
-// annuityHorizon is how far the annuity sums run. Survival vanishes well
-// before it at any adult age, so the truncation is not material.
-const annuityHorizon = 60
+// annuityHorizon is the upper bound on how many years an annuity sum can run.
+// The loop stops earlier once survival drops below 1e-12 (matching
+// Gompertz.LifeExpectancy), while 150 years covers young FIRE buyers on
+// generational tables such as FrenchAnnuitants without truncation.
+const annuityHorizon = 150
 
 // AnnuityFactorFor is the present value of 1 unit of real income per year,
 // paid at the START of every year while surv lasts (an annuity-due, matching
 // the kernel's begin-of-year withdrawal), discounted at a real rate. It is the
 // law-agnostic core of AnnuityFactor: premium = income * factor, so
-// income = premium / factor.
+// income = premium / factor. A realRate at or below -1 returns NaN.
 //
 // surv(t) is the probability that the covered life, or lives, are still going
 // t years after the purchase.
 func AnnuityFactorFor(surv func(years float64) float64, realRate float64) float64 {
+	if realRate <= -1 {
+		return math.NaN()
+	}
 	factor := 0.0
 	disc := 1.0
 	step := 1 / (1 + realRate)
 	for t := 0; t < annuityHorizon; t++ {
-		factor += surv(float64(t)) * disc
+		s := surv(float64(t))
+		if s < 1e-12 {
+			break
+		}
+		factor += s * disc
 		disc *= step
 	}
 	return factor
@@ -146,7 +155,7 @@ func (p *Plan) buyAnnuity(k int, pks pocketOps, res *PathResult, lf *life) {
 		return
 	}
 	survival := a.survivalOf(p.Lifetime, k, selfAlive, partnerAlive)
-	premium := pks.sell(want, &res.TaxPaid)
+	premium := pks.sell(want, &res.TaxPaid, &res.GrossSold)
 	factor := AnnuityFactorFor(survival, a.Rate)
 	if premium <= 0 || factor <= 0 {
 		return

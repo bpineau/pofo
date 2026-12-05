@@ -25,7 +25,7 @@ type Outcome struct {
 	Worst10yP5            float64 // p5 of defined paths' worst 10-year CAGR; NaN without one
 	CDaR                  float64 // mean of the worst 5% path drawdowns (0.30 = 30%)
 	MedianCumTax          float64 // median cumulative tax paid over a path
-	EffectiveTaxRate      float64 // median tax / gross withdrawn over paths with positive gross withdrawals; NaN if none
+	EffectiveTaxRate      float64 // median tax / gross sales over paths with positive gross sales; NaN if none
 }
 
 // Outcome computes the bundle. An empty ensemble has NaN in every field.
@@ -50,6 +50,10 @@ func (e Ensemble) Outcome() Outcome {
 	forEachPath(len(e.Paths), aggregateWorkers(len(e.Paths)), func(_ int, loop func(func(int))) {
 		loop(func(i int) {
 			p := &e.Paths[i]
+			if len(p.Wealth) == 0 {
+				taxRates[i] = math.NaN()
+				return
+			}
 			lived := p.Wealth[:p.end()+1]
 			terminals[i] = lived[len(lived)-1]
 			under, dd := pathPeakStats(lived)
@@ -57,7 +61,11 @@ func (e Ensemble) Outcome() Outcome {
 			maxDDs[i] = dd
 			taxes[i] = p.TaxPaid
 			taxRates[i] = math.NaN()
-			if gross := p.Withdrawn + p.TaxPaid; gross > 0 {
+			gross := p.GrossSold
+			if gross <= 0 {
+				gross = p.Withdrawn + p.TaxPaid
+			}
+			if gross > 0 {
 				taxRates[i] = p.TaxPaid / gross
 			}
 			decade[i], hasDecade[i] = worst10y(lived)
@@ -128,6 +136,9 @@ func (o Outcome) MarshalJSON() ([]byte, error) {
 // per episode rather than once per underwater point: the same maximum, bit for
 // bit, at a fraction of the divisions.
 func pathPeakStats(w []float64) (under int, maxDD float64) {
+	if len(w) == 0 {
+		return 0, 0
+	}
 	peak, trough := w[0], w[0]
 	settle := func() {
 		if trough < peak && peak > 0 {

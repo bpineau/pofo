@@ -280,10 +280,11 @@ func (g Guardrails) adjust(spending, portfolio float64) float64 {
 func (g Guardrails) move(spending, wr float64) float64 {
 	switch {
 	case wr > g.Upper:
-		spending *= 1 - g.Cut
-		if g.Floor > 0 && spending < g.Floor {
-			spending = g.Floor
+		cut := spending * (1 - g.Cut)
+		if g.Floor > 0 {
+			cut = math.Max(cut, math.Min(spending, g.Floor))
 		}
+		spending = cut
 	case wr < g.Lower:
 		raised := spending * (1 + g.Raise)
 		if g.Cap > 0 {
@@ -419,6 +420,11 @@ type Plan struct {
 	// Envelopes optionally splits the growth sleeve across tax wrappers
 	// (CTO/PEA/AV), drained in slice order; nil keeps the single sleeve
 	// taxed by Tax. See Envelope.
+	// Envelopes splits the growth sleeve into ordered tax pockets (CTO, PEA,
+	// AV), drained in slice order. nil keeps the historical single pocket
+	// taxed by Tax with zero initial embedded gain. When non-empty, each
+	// Envelope.Amount must be non-negative and their sum must be positive
+	// (otherwise the kernel panics rather than duplicating starting capital).
 	Envelopes []Envelope
 	// Inflation is the expected inflation rate per year, a FRACTION (0.02 =
 	// 2 %/yr); 0 taxes real gains, the historical behaviour. The kernel runs
@@ -626,15 +632,17 @@ func (g RiskGuardrails) adjust(spending, wealth float64, k int) float64 {
 	}
 	switch wr := spending / wealth; {
 	case wr > safe*(1+g.Band):
-		spending *= 1 - g.Cut
-		if g.Floor > 0 && spending < g.Floor {
-			spending = g.Floor
+		cut := spending * (1 - g.Cut)
+		if g.Floor > 0 {
+			cut = math.Max(cut, math.Min(spending, g.Floor))
 		}
+		spending = cut
 	case wr < safe*(1-g.Band):
-		spending *= 1 + g.Raise
-		if g.Cap > 0 && spending > g.Cap {
-			spending = g.Cap
+		raised := spending * (1 + g.Raise)
+		if g.Cap > 0 {
+			raised = math.Min(raised, math.Max(spending, g.Cap))
 		}
+		spending = raised
 	}
 	return spending
 }
@@ -675,12 +683,13 @@ func (b BoundedPct) clampStep(target, prev float64) float64 {
 
 // pmt is the begin-of-year payment that exhausts wealth exactly over n
 // periods at rate r (the kernel withdraws first, then applies the return, so
-// the annuity is due, not ordinary). n <= 0 spends everything.
+// the annuity is due, not ordinary). n <= 0 or r <= -1 spends everything;
+// near-zero rates (|r| < 1e-9) spread wealth linearly.
 func pmt(wealth, r float64, n int) float64 {
-	if n <= 0 {
+	if n <= 0 || r <= -1 {
 		return wealth
 	}
-	if r <= 0 {
+	if math.Abs(r) < 1e-9 {
 		return wealth / float64(n)
 	}
 	f := math.Pow(1+r, float64(n))
@@ -727,6 +736,9 @@ func (p *Plan) cashflowPV(from int, r float64, l life) float64 {
 	}
 	if len(p.Cashflows) == 0 && len(p.Lumps) == 0 && l.annuity == 0 {
 		return 0 // no income to discount; skip the whole horizon scan
+	}
+	if r <= -1 {
+		return 0
 	}
 	// The discount factor is (1+r)^-(j-from): it starts at 1 for j==from and is
 	// one extra division of (1+r) per year, so accumulate it multiplicatively

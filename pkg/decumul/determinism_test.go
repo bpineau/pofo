@@ -71,7 +71,7 @@ func (d *digest) sum() string { return hex.EncodeToString(d.h.Sum(nil)) }
 // path mixes every field of one simulated path, series included.
 func (d *digest) path(p PathResult) *digest {
 	return d.fs(p.Wealth).fs(p.Spend).b(p.Ruined).i(p.RuinYear).i(p.FirstCut).i(p.CutYears).
-		f(p.TaxPaid).f(p.Withdrawn).f(p.Ret10).i(p.LifeYears).b(p.Outlived).
+		f(p.TaxPaid).f(p.GrossSold).f(p.Withdrawn).f(p.Ret10).i(p.LifeYears).b(p.Outlived).
 		f(p.Estate).f(p.Annuity).f(p.Premium).f(p.Received)
 }
 
@@ -234,21 +234,21 @@ func determinismPlans() []struct {
 // every envelope arrangement and the lifetime kernel.
 func TestDeterminismPlans(t *testing.T) {
 	want := map[string]string{
-		"fixed":             "69256edbb1056c04b5fa6b84dc8051dd5ee5429016fb430779d79d66aefd61f7",
-		"ratchet":           "acd7e52953faa17a47a7e34debaa8bc60d019beebeb81f5fc5427355fa004106",
-		"guardrails":        "0f7defc3c6aeaa57265af3a2f734935a2c8dda8eb55b36b03c5d6c87e9d33073",
-		"riskguard":         "1a6cf017b600f29abfca2946405be1d448ee960f1ec361b1a9daeaea390dd141",
-		"percent":           "de0b4831a3dcfccf2318d105b6fda16101d526d2c8fcb01be6aec2f8ada946b7",
-		"bounded":           "34b5e30f6628f7c984346bd57e9734d2efd7c32f664906cb72322fd68b068c44",
-		"amortize":          "91034a9c6b6e64f32e199818231339319d097e23d0cdf6c2015a4db36e3cc44a",
-		"envelopes":         "720e17528e8d54cb86969c9e1a02205392efb2490d54bdfffdb6a8b545d11af7",
-		"monthly":           "50a8fdaabb8a7d01de431ea8fe95836878dcedf5f804d299511647acf48a5489",
-		"monthly-riskguard": "d9ab5a63fdf0cb5f4db11171c1dfb7399dc086fba1fade62cfa772bf0c6db24d",
-		"schedule":          "69926640b9433dccf0303e63ee520c3e919c2b7fbbcfc2c77c4ddc8dcc90a6da",
-		"lifetime-single":   "d7de2389d542ddb2662ebf1ae8e83394d0f4d936b152e0ad4c639aea63a84a26",
-		"lifetime-couple":   "8caac299bff265dec174ec09c7b40a5de7a2420fa606f4b42800da5aca7052f7",
-		"lifetime-annuity":  "1dbada2b29714d5429e7ec8f07d97aa8c19a5a04b9160fbcf4a02584c1c87045",
-		"lifetime-amortize": "36bda999b1b35a153524e292ab0f88f1006aa03be87dc1c879c6eba06247ae08",
+		"fixed":             "a959e7ba53cf16057d1827842800bae64516c5db560b034eebe29de4d458cadc",
+		"ratchet":           "f5a0049b0880ebf548296d603f0a0c35528e5c7417017e145b0712423a276561",
+		"guardrails":        "3316df2333bc731152556712a29f130b2169912780e1a3dbd081c85ac7f5f677",
+		"riskguard":         "557e8a79b59d73e5960c97332aa966dc7ca4615d460248e7794a6322107cda0b",
+		"percent":           "8592a3145e0ea14226782bee1facbef78d5167ea7c65554e2f138ed2afc7a1be",
+		"bounded":           "0b042ede2ba16df7c9a5fbe47a9b9796bf7a3e6b57a142918c8446b28011474d",
+		"amortize":          "7b4614efbb1aebe0825df91c5500f06ab49920e786be388411325d6e8b696ac7",
+		"envelopes":         "666b76c6738ae837b45a55057ca6b11fdd50e7c6ee735b9a837bffddfe463180",
+		"monthly":           "68c787b03a84bddc1b124fb4ce46365db15d7badd65a3b58eb1b83737a6c3128",
+		"monthly-riskguard": "702e45b2de68655b81e114d274e5267b5e065de056c5d79d58b5af1d73a14e4a",
+		"schedule":          "a796d96ddc812dda374b021bedf685f670b6ee6830cd6ababf1eff2e5027ef1b",
+		"lifetime-single":   "dbc58a96f63ef94aa7fa0d067db5488db1c1fa3d7c99f79d816280414c00dc0e",
+		"lifetime-couple":   "ae02857b43ab142ec1b879265f84c6ad3f8fcb6b720724d7a67f346efc5fca6e",
+		"lifetime-annuity":  "0907a920197bf39aaedaf7bc1f7b40c78d1928dbce542ef16d3590a51532e160",
+		"lifetime-amortize": "ad64f7e6d106cc2f9a69fc94df88de9547d180cf41a1762db80e469fffd9d3cf",
 	}
 	for _, c := range determinismPlans() {
 		d := newDigest()
@@ -306,15 +306,15 @@ func determinismSources() []struct {
 // full plan run on each of them.
 func TestDeterminismSources(t *testing.T) {
 	want := map[string]string{
-		"parametric":           "314f2e3f4bfc353c49d813f9a2889902cd1b9f45ae044694613c10b1745a1f59",
-		"parametric-normal":    "dfed3be7ae653138095df1de51acba990194c978ed397f02c868daf036a424d9",
-		"markov-regime":        "36a4898194d40dab5798e2644d7932c829ea815e995f193fbc6f86b95e5eb399",
-		"lost-decade":          "44cdc2d631cc8b9e4231f9fc153c8975da5ff55d3af63e78da8474d5c8715765",
-		"glidepath":            "a9a38ddbca1a80b30aa56d9f607d481d3213e3d757f19adae14f01845f4db369",
-		"block-bootstrap":      "77652b7162cd09d1acde72aa6fa86e86a309f40f0086b2bb6aa420cc3464b13b",
-		"stationary-bootstrap": "3668128bc14b7ae2189086302e0a9dfc89e72b5c5589dc7e7135c4c8e9ee8694",
-		"historical-cohorts":   "efba101dbadc7611bb1093fab34c7911f88f19b29291a66ae80234399926fef6",
-		"pooled-bootstrap":     "42ad8a25aac7d2337b82f152403991919e937e429958347ced5279acd5b7c416",
+		"parametric":           "fe878814531f6399673eba2b3924bd1336ff80ad866ba8f3ec863c7ad90e4606",
+		"parametric-normal":    "7f4e6c8f61c4142e068e4b49d6f9bf7b50b3d99bd1e192b5fa62db0feefb688f",
+		"markov-regime":        "e4ed46651f035189c1d1d4910b03453fc4c94a95a87ae727af96c4381ca07596",
+		"lost-decade":          "91beb54938043c3f2a1157d25acdfb3f5fdb0b74989a6babc5f007ff3154ce30",
+		"glidepath":            "64efaf7d2508c2b979b9d53015ed6087fcf3e883e070f91f640264a580b682fa",
+		"block-bootstrap":      "cbd58edd340d18ef7bf1f822a7fdad2920d9720a39160c7d3b2095a307a9c826",
+		"stationary-bootstrap": "0acbd9fc3214573c60a5fd7419c6e1e1a2fc9fd52cac77c37ca21a1a29eb2696",
+		"historical-cohorts":   "0404178bd989607cdb3f14e2ce209102ea05b85821e5c69fd858b04c90849f41",
+		"pooled-bootstrap":     "23760841d4c943e0ba00b4ba9c7d44d6e644e9ff1b04ff116ba7edc03f38abd3",
 	}
 	for _, c := range determinismSources() {
 		d := newDigest()

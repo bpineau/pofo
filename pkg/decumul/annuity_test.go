@@ -54,3 +54,21 @@ func TestDeferredAnnuityReadsObservedDeaths(t *testing.T) {
 			r.Premium, r.Annuity, want)
 	}
 }
+
+// AnnuityFactorFor integrates past 60 years so a young FIRE buyer on a
+// generational table (FrenchAnnuitants) is not truncated at age 100, and
+// returns NaN for realRate <= -1.
+func TestAnnuityFactorBeyond60Years(t *testing.T) {
+	surv := func(years float64) float64 { return FrenchAnnuitants.CoupleSurvival(40, years) }
+	trunc60 := 0.0
+	for y := 0; y < 60; y++ {
+		trunc60 += surv(float64(y))
+	}
+	got := AnnuityFactorFor(surv, 0)
+	if !(got > trunc60+3.0) {
+		t.Errorf("age-40 joint TGF05 factor = %.2f, want > %.2f (truncated at 60y)", got, trunc60+3.0)
+	}
+	if !math.IsNaN(AnnuityFactorFor(surv, -1)) || !math.IsNaN(AnnuityFactorFor(surv, -1.5)) {
+		t.Error("realRate <= -1 must return NaN")
+	}
+}

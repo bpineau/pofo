@@ -37,6 +37,7 @@ type PathResult struct {
 	FirstCut  int       // the first year below the uncut standard; -1 when never
 	CutYears  int       // how many years were
 	TaxPaid   float64   // cumulative real tax on sales
+	GrossSold float64   // cumulative real gross sales out of the growth sleeve (net + tax)
 	Withdrawn float64   // cumulative real net amount delivered (the sum of Spend)
 	Ret10     float64   // annualized real market return of the first decade (sequence risk)
 	LifeYears int       // whole years the household lived, capped at the horizon
@@ -221,6 +222,9 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 	// drawBuffer takes up to want euros from the buffer (no tax), returning the
 	// amount actually taken.
 	drawBuffer := func(want float64) float64 {
+		if want <= 0 {
+			return 0
+		}
 		take := want
 		if take > buffer {
 			take = buffer
@@ -274,12 +278,23 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 			// unfunded (emptyFrom) before the sleeves, which have nothing
 			// left to do, stop being simulated. The spending series stays at
 			// 0: what the portfolio delivers from here is nothing.
-			res.brokeYear(k, p.needAtWith(k, lf, inc))
+			needK := p.needAtWith(k, lf, inc)
+			res.brokeYear(k, needK)
 			res.emptyFrom(p, k+1, end, lf)
 			if led != nil {
-				for j := k; j < end; j++ {
+				row.Income = inc
+				row.Need = needK
+				row.Sold = row.Sold - growth
+				row.Tax = res.TaxPaid - row.Tax
+				row.Cut = needK > 1e-6
+				row.Broke = needK > 1e-6
+				*led = append(*led, row)
+				for j := k + 1; j < end; j++ {
+					jInc := p.income(j, lf)
+					jNeed := p.needAtWith(j, lf, jInc)
+					unfunded := jNeed > 1e-6
 					*led = append(*led, LedgerYear{Year: j, Return: ret(returns, j),
-						Income: p.income(j, lf), Broke: true})
+						Income: jInc, Need: jNeed, Cut: unfunded, Broke: unfunded})
 				}
 			}
 			break
@@ -367,9 +382,9 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 		var delivered, fromBuffer float64
 		if dd > drawTh && buffer > 0 {
 			fromBuffer = drawBuffer(need)
-			delivered = fromBuffer + pks.sell(need-fromBuffer, &res.TaxPaid)
+			delivered = fromBuffer + pks.sell(need-fromBuffer, &res.TaxPaid, &res.GrossSold)
 		} else {
-			delivered = pks.sell(need, &res.TaxPaid)
+			delivered = pks.sell(need, &res.TaxPaid, &res.GrossSold)
 			fromBuffer = drawBuffer(need - delivered)
 			delivered += fromBuffer
 			if refill := target - buffer; refill > 0 && p.Buffer.refillsAt(k) && p.Buffer.refillsBelow(dd) {
@@ -380,7 +395,7 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 					if refill > p.NeedAnnual {
 						refill = p.NeedAnnual
 					}
-					buffer += pks.sell(refill, &res.TaxPaid)
+					buffer += pks.sell(refill, &res.TaxPaid, &res.GrossSold)
 				}
 			}
 		}

@@ -99,7 +99,7 @@ func (s SpendStats) MarshalJSON() ([]byte, error) {
 //
 // Each year's quantiles are taken over the households still ALIVE that year,
 // which is the conditional a reader wants ("of those still here, how are they
-// living?"); a year nobody reaches keeps zeros.
+// living?"); a year nobody reaches holds math.NaN.
 func (e Ensemble) SpendBands(pcts []float64) [][]float64 {
 	bands := make([][]float64, len(pcts))
 	if len(e.Paths) == 0 || e.Years == 0 {
@@ -117,6 +117,9 @@ func (e Ensemble) SpendBands(pcts []float64) [][]float64 {
 			}
 		}
 		if len(col) == 0 {
+			for p := range pcts {
+				bands[p][y] = math.NaN()
+			}
 			continue
 		}
 		q := metrics.Quantiles(col, pcts...)

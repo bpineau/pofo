@@ -49,7 +49,7 @@ func TestBuildMonthlyPanelAndFit(t *testing.T) {
 // Mar,Apr,May). The common months are Mar and Apr, so each row must hold those
 // two returns in order, not three position-truncated ones.
 func TestBuildMonthlyPanelDateKeyed(t *testing.T) {
-	hicp := []marketdata.Point{{Date: mo(1999, time.January), Close: 100}}
+	hicp := []marketdata.Point{{Date: mo(1999, time.January), Close: 100}, {Date: mo(2000, time.June), Close: 100}}
 	a := AssetSeries{Weight: 1, Points: []marketdata.Point{
 		{Date: mo(2000, time.January), Close: 100},
 		{Date: mo(2000, time.February), Close: 110}, // Feb +0.10
@@ -178,7 +178,7 @@ func TestMonthlySourceAndPlan(t *testing.T) {
 // return: a month missing from one asset drops only that month from the common
 // grid, and the multi-month return across the gap is excluded.
 func TestBuildMonthlyPanelSkipsGaps(t *testing.T) {
-	hicp := []marketdata.Point{{Date: mo(1999, time.January), Close: 100}}
+	hicp := []marketdata.Point{{Date: mo(1999, time.January), Close: 100}, {Date: mo(2000, time.June), Close: 100}}
 	full := AssetSeries{Weight: 1, Points: []marketdata.Point{
 		{Date: mo(2000, time.January), Close: 100},
 		{Date: mo(2000, time.February), Close: 110},
@@ -214,7 +214,10 @@ func TestBuildMonthlyPanelStopsAtTheDeflator(t *testing.T) {
 		pts = append(pts, marketdata.Point{Date: mo(1954, time.October+time.Month(i)), Close: v})
 		v *= 1.10
 	}
-	hicp := []marketdata.Point{{Date: time.Date(1955, time.January, 1, 0, 0, 0, 0, time.UTC), Close: 10}}
+	hicp := []marketdata.Point{
+		{Date: time.Date(1955, time.January, 1, 0, 0, 0, 0, time.UTC), Close: 10},
+		{Date: time.Date(1955, time.April, 1, 0, 0, 0, 0, time.UTC), Close: 10},
+	}
 	panel, cov, err := BuildMonthlyPanel([]AssetSeries{{Weight: 1, Points: pts}}, hicp)
 	if err != nil {
 		t.Fatal(err)
@@ -235,7 +238,7 @@ func TestBuildMonthlyPanelStopsAtTheDeflator(t *testing.T) {
 // longest), since every scenario model chains its columns as consecutive
 // months, and counts what it left out.
 func TestBuildMonthlyPanelKeepsOneRun(t *testing.T) {
-	hicp := []marketdata.Point{{Date: mo(1999, time.January), Close: 100}}
+	hicp := []marketdata.Point{{Date: mo(1999, time.January), Close: 100}, {Date: mo(2025, time.December), Close: 100}}
 	closes := map[time.Month]float64{
 		time.January: 100, time.February: 110, // Feb: a one-month run
 		time.May: 121, time.June: 133.1, time.July: 146.41, time.August: 161.051, // Jun..Aug
@@ -260,7 +263,7 @@ func TestBuildMonthlyPanelKeepsOneRun(t *testing.T) {
 
 // A last quote a few sessions into a month is not that month's return.
 func TestBuildMonthlyPanelDropsTheUnfinishedMonth(t *testing.T) {
-	hicp := []marketdata.Point{{Date: mo(1999, time.January), Close: 100}}
+	hicp := []marketdata.Point{{Date: mo(1999, time.January), Close: 100}, {Date: mo(2025, time.December), Close: 100}}
 	pts := []marketdata.Point{
 		{Date: mo(2025, time.January), Close: 100},
 		{Date: mo(2025, time.February), Close: 105},

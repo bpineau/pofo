@@ -30,4 +30,14 @@ func TestSpendUndefined(t *testing.T) {
 	if fields["FirstCutMedian"] != nil {
 		t.Fatalf("no-cut JSON %s", b)
 	}
+
+	// SpendBands returns NaN (never 0) for years no household reaches.
+	deadEarly := Ensemble{
+		Years: 5,
+		Paths: []PathResult{{Wealth: make([]float64, 6), Spend: []float64{100, 100, 0, 0, 0}, LifeYears: 2}},
+	}
+	bands := deadEarly.SpendBands([]float64{0.50})
+	if bands[0][1] != 100 || !math.IsNaN(bands[0][2]) || !math.IsNaN(bands[0][4]) {
+		t.Errorf("SpendBands = %v, want 100 at year 1 and NaN from year 2 on", bands[0])
+	}
 }

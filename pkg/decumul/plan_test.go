@@ -410,3 +410,77 @@ func TestCashflowDriftRaisesRuin(t *testing.T) {
 		}
 	}
 }
+
+// pmt handles negative real returns exactly (exhausting wealth on a constant
+// negative-return path), avoids 0/0 NaN for tiny positive rates, and guards r<=-1.
+func TestPMTRateEdgeCases(t *testing.T) {
+	const r, years = -0.02, 30
+	flat := make(scenario.Sequence, years)
+	for i := range flat {
+		flat[i] = r
+	}
+	p := Plan{Capital: 1e6, NeedAnnual: 40_000, Years: years, Amortize: true, AmortReturn: r}
+	res := p.RunPath(flat, Lives{})
+	if res.Ruined {
+		t.Fatalf("ABW at -2%% ruined at %d", res.RuinYear)
+	}
+	wantPay := pmt(1e6, r, years)
+	if !(wantPay < 1e6/float64(years)*0.8) {
+		t.Errorf("pmt(-2%%, 30) = %.2f, should be materially below linear 1M/30", wantPay)
+	}
+	for k, s := range res.Spend {
+		if math.Abs(s-wantPay) > 1.0 {
+			t.Errorf("year %d spend = %.2f, want constant %.2f", k, s, wantPay)
+			break
+		}
+	}
+	if res.Wealth[years] > 1.0 {
+		t.Errorf("terminal wealth = %.2f, want ~0 (exact exhaustion)", res.Wealth[years])
+	}
+	if tiny := pmt(1e6, 1e-17, 20); math.IsNaN(tiny) || math.Abs(tiny-50_000) > 1e-6 {
+		t.Errorf("pmt(1e-17) = %v, want 50000", tiny)
+	}
+	if wipe := pmt(1e6, -1.0, 20); wipe != 1e6 {
+		t.Errorf("pmt(-1) = %v, want 1e6", wipe)
+	}
+}
+
+// Guardrails.move and RiskGuardrails.adjust never invert direction when
+// spending already sits outside [Floor, Cap].
+func TestGuardrailBoundsDoNotInvertDirection(t *testing.T) {
+	g := Guardrails{Upper: 0.05, Lower: 0.03, Cut: 0.10, Raise: 0.10, Floor: 30_000, Cap: 50_000}
+	if got := g.move(25_000, 0.08); got != 25_000 {
+		t.Errorf("Guardrails cut below floor raised spending: got %.0f, want 25000", got)
+	}
+	if got := g.move(60_000, 0.02); got != 60_000 {
+		t.Errorf("Guardrails raise above cap cut spending: got %.0f, want 60000", got)
+	}
+	rg := RiskGuardrails{SafeWR: []float64{0.04}, Band: 0.20, Cut: 0.10, Raise: 0.10, Floor: 30_000, Cap: 50_000}
+	if got := rg.adjust(25_000, 200_000, 0); got != 25_000 {
+		t.Errorf("RiskGuardrails cut below floor raised spending: got %.0f, want 25000", got)
+	}
+	if got := rg.adjust(60_000, 5_000_000, 0); got != 60_000 {
+		t.Errorf("RiskGuardrails raise above cap cut spending: got %.0f, want 60000", got)
+	}
+}
+
+// Multi-pocket Plan.Envelopes with zero total Amount panics instead of
+// duplicating starting capital across pockets. Empty PathResult.Wealth does
+// not panic in Outcome or RecoveryTimeDistribution.
+func TestKernelDefensiveInvariants(t *testing.T) {
+	defer func() {
+		if r := recover(); r == nil {
+			t.Error("expected panic for multi-pocket Envelopes with zero total Amount")
+		}
+	}()
+	// Empty Wealth must not panic before we trigger the envelope panic.
+	e := Ensemble{Years: 3, Paths: []PathResult{{}}}
+	_ = e.Outcome()
+	_ = e.RecoveryTimeDistribution()
+
+	bad := Plan{
+		Capital: 1e6, NeedAnnual: 40_000, Years: 5,
+		Envelopes: []Envelope{{Name: "A", Amount: 0}, {Name: "B", Amount: 0}},
+	}
+	bad.RunPath(zeros(5), Lives{})
+}

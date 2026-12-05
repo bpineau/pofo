@@ -89,3 +89,35 @@ func TestDrawPathReplaysTheEnsemble(t *testing.T) {
 		}
 	}
 }
+
+// Converting 100% of capital into an annuity that covers the whole spending
+// empties the portfolio without ruining the household: year 0's ledger row
+// must preserve Open/Sold/Tax and Broke must stay false throughout.
+func TestLedgerFullAnnuityPreservesYearKAndNotBroke(t *testing.T) {
+	p := Plan{
+		Capital: 1_000_000, NeedAnnual: 20_000, Years: 10,
+		Envelopes: []Envelope{{Name: "CTO", Amount: 1_000_000, GainFrac: 0.5, Tax: CTOFlatTax{Rate: 0.30}}},
+		Lifetime:  &Lifetime{Self: Life{Age: 65, Law: diesAt{10}}},
+		Annuity:   &Annuity{Year: 0, Share: 1.0, Rate: 0.02},
+	}
+	res, led := p.RunLedger(zeros(10), Lives{Self: 10})
+	if res.Ruined {
+		t.Fatalf("annuity covers 20k/yr, unexpected ruin at %d", res.RuinYear)
+	}
+	if len(led) != 10 {
+		t.Fatalf("ledger len = %d, want 10", len(led))
+	}
+	if led[0].Open != 1_000_000 || led[0].Sold <= 0 || led[0].Tax <= 0 {
+		t.Errorf("year 0 ledger lost annuity conversion flows: %+v", led[0])
+	}
+	for k, y := range led {
+		if y.Broke {
+			t.Errorf("year %d falsely marked Broke on funded full-annuity plan: %+v", k, y)
+		}
+	}
+	// Outcome.EffectiveTaxRate must reflect tax / gross sales (~15%), not 100%.
+	o := Ensemble{Paths: []PathResult{res}, Years: 10}.Outcome()
+	if !(o.EffectiveTaxRate > 0.10 && o.EffectiveTaxRate < 0.25) {
+		t.Errorf("EffectiveTaxRate = %.3f, want ~0.15 (not 1.0)", o.EffectiveTaxRate)
+	}
+}

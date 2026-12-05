@@ -88,7 +88,7 @@ func TestDofFromKurtosis(t *testing.T) {
 // Mar,Apr,May). The common months are Mar and Apr, so each row must hold those
 // two returns in order, not three position-truncated ones.
 func TestBuildMonthlyPanelDateKeyed(t *testing.T) {
-	hicp := []marketdata.Point{{Date: mo(1999, time.January), Close: 100}}
+	hicp := []marketdata.Point{{Date: mo(1999, time.January), Close: 100}, {Date: mo(2000, time.June), Close: 100}}
 	a := AssetSeries{Weight: 1, Points: []marketdata.Point{
 		{Date: mo(2000, time.January), Close: 100},
 		{Date: mo(2000, time.February), Close: 110}, // Feb +0.10
@@ -117,5 +117,30 @@ func TestBuildMonthlyPanelDateKeyed(t *testing.T) {
 		if math.Abs(panel.Returns[1][k]-wantB[k]) > 1e-9 {
 			t.Errorf("asset B month %d = %.4f, want %.4f", k, panel.Returns[1][k], wantB[k])
 		}
+	}
+}
+
+// Trailing asset months past the deflator's last date are dropped rather than
+// deflated with zero inflation, and Coverage.DeflatorEnd records the cutoff.
+func TestBuildMonthlyPanelStopsAtDeflatorEnd(t *testing.T) {
+	hicp := []marketdata.Point{
+		{Date: time.Date(2020, time.January, 1, 0, 0, 0, 0, time.UTC), Close: 100},
+		{Date: time.Date(2020, time.April, 1, 0, 0, 0, 0, time.UTC), Close: 100},
+	}
+	pts := []marketdata.Point{
+		{Date: mo(2020, time.January), Close: 100},
+		{Date: mo(2020, time.February), Close: 105},
+		{Date: mo(2020, time.March), Close: 110},
+		{Date: mo(2020, time.April), Close: 120}, // ends Apr 30 > Apr 1 ceiling
+	}
+	panel, cov, err := BuildMonthlyPanel([]AssetSeries{{Weight: 1, Points: pts}}, hicp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if panel.Periods() != 2 {
+		t.Fatalf("periods = %d, want 2 (Feb and Mar only)", panel.Periods())
+	}
+	if !cov.DeflatorEnd.Equal(hicp[1].Date) || len(cov.Notes()) != 1 {
+		t.Errorf("coverage %+v notes %q, want DeflatorEnd set and noted", cov, cov.Notes())
 	}
 }
