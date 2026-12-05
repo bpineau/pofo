@@ -21,8 +21,14 @@ type Glidepath struct {
 	BondMu, BondSigma      float64 // the same for bonds
 	Df                     float64 // shared tail; <=2 falls back to Normal
 	Corr                   float64 // equity/bond correlation in [-1,1]
-	StartEquity, EndEquity float64 // equity weight at year 0 and the final year
+	StartEquity, EndEquity float64 // equity weight at year 0 and at the end of the climb
 	Periods                int     // path length
+	// Climb is the number of periods the weight takes to move from
+	// StartEquity to EndEquity, holding EndEquity after it; 0 means Periods.
+	// A path longer than the plan it serves (a lifetime run past the horizon)
+	// keeps the plan's climb this way, and its first Climb periods are then
+	// exactly the draws of a Climb-period path.
+	Climb int
 }
 
 // Len reports the path length.
@@ -70,11 +76,19 @@ func (g Glidepath) drawContext(ctx context.Context, rng *rand.Rand) Sequence {
 }
 
 // weightAt is the equity weight in a given year, linear from StartEquity to
-// EndEquity; a single-period path uses StartEquity.
+// EndEquity over the climb, EndEquity after it; a single-period climb uses
+// StartEquity.
 func (g Glidepath) weightAt(t int) float64 {
-	if g.Periods <= 1 {
+	climb := g.Periods
+	if g.Climb > 0 {
+		climb = g.Climb
+	}
+	if climb <= 1 {
 		return g.StartEquity
 	}
-	frac := float64(t) / float64(g.Periods-1)
+	if t >= climb {
+		return g.EndEquity
+	}
+	frac := float64(t) / float64(climb-1)
 	return g.StartEquity + (g.EndEquity-g.StartEquity)*frac
 }

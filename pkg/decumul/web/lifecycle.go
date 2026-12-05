@@ -65,13 +65,18 @@ func Lifecycle(pr Params, panel *scenario.Panel) LifecycleResult {
 	}
 	base := pr.plan()
 	base.Monthly = false
-	base.Source = pr.detailSource(panel, simYears)
+	// The longer source keeps the plan's glidepath climb (then holds its end
+	// weight), so its first pr.Years draws are the plan's own.
+	src := pr
+	src.glideClimb = pr.Years
+	base.Source = src.detailSource(panel, simYears)
 
 	// A couple of the same age, each drawn from the bundled French law, and no
 	// survivor adjustment: exactly the household the page's survival curve
 	// assumed, now sampled per path instead of applied as a weight.
 	mortal := base
 	mortal.Years, mortal.PlanHorizon = simYears, pr.Years
+	mortal.SpendSchedule = pr.spendScheduleOver(simYears)
 	mortal.Lifetime = &decumul.Lifetime{
 		Self:    decumul.Life{Age: age},
 		Partner: &decumul.Life{Age: age},

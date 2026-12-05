@@ -446,3 +446,57 @@ func TestLifecycleRunsPastThePlanHorizon(t *testing.T) {
 		t.Errorf("alive at the plan horizon (age 80) = %q, want most couples", got)
 	}
 }
+
+// The lifecycle run is longer than the plan, so its source must keep the
+// plan's own first years: the "ignoring mortality" card must equal the plan's
+// ruin on a plan-length source, under every lens that has a longer form.
+func TestLifecycleTwinMatchesPlanLengthRuin(t *testing.T) {
+	for _, lens := range []string{"", "glide", "stress", "lost", "broad"} {
+		pr := testParams()
+		pr.Age, pr.NPaths = 50, 300
+		if lens == "glide" {
+			pr.Glidepath = true
+		} else {
+			pr.Central = lens
+		}
+		var got string
+		for _, c := range Lifecycle(pr, nil).Cards {
+			if c.Label == "Ruin (ignoring mortality)" {
+				got = c.Value
+			}
+		}
+		p := pr.plan()
+		p.Monthly = false
+		p.Source = pr.detailSource(nil, pr.Years)
+		want := fmt.Sprintf("%.1f%%", p.Simulate(pr.NPaths, simWorkers, 7).RuinProb()*100)
+		if got != want {
+			t.Errorf("lens %q: lifecycle twin ruin %s, plan-length ruin %s", lens, got, want)
+		}
+	}
+}
+
+// Past the plan's horizon the lifecycle run keeps the spending drift: the
+// schedule it uses carries on compounding instead of snapping back to 1.
+func TestSpendScheduleOverRunsPastTheHorizon(t *testing.T) {
+	pr := Params{Years: 42, SpendDrift: 0.01}
+	s := pr.spendScheduleOver(70)
+	if len(s) != 70 || len(pr.spendSchedule()) != 42 {
+		t.Fatalf("lengths %d and %d, want 70 and 42", len(s), len(pr.spendSchedule()))
+	}
+	if r := s[42] / s[41]; math.Abs(r-1.01) > 1e-12 {
+		t.Errorf("drift across the horizon = %.6f, want 1.01", r)
+	}
+}
+
+// The safe-rate table's tax book, which keys its cache, depends on the
+// envelope mix and not on the plan's size: moving capital or spending on a
+// single taxable sleeve must not miss the cache.
+func TestUnitEnvelopesIgnorePlanSize(t *testing.T) {
+	a := Params{Capital: 600_000, NeedAnnual: 24_000, BufferYears: 3, GainFrac: 0.5, TaxRate: 0.314}
+	b := a
+	b.Capital, b.NeedAnnual = 1_500_000, 50_000
+	ka, kb := fmt.Sprintf("%+v", a.unitEnvelopes(riskUnit)), fmt.Sprintf("%+v", b.unitEnvelopes(riskUnit))
+	if ka != kb {
+		t.Errorf("tax book moved with the plan's size:\n%s\n%s", ka, kb)
+	}
+}

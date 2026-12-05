@@ -172,6 +172,7 @@ func centralSource(pr Params, mu, sigma, df float64, periods int) scenario.Sourc
 			EquityMu: mu, EquitySigma: sigma, Df: df,
 			BondMu: 0.015, BondSigma: 0.06, Corr: 0.15,
 			StartEquity: 0.30, EndEquity: 0.75, Periods: periods,
+			Climb: pr.glideClimb,
 		}
 	}
 	return scenario.ParametricSource{Mu: mu, Sigma: sigma, Df: df, Periods: periods}

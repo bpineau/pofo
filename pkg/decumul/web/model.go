@@ -71,6 +71,11 @@ type Params struct {
 	abwRate  float64
 	abwKnown bool
 
+	// glideClimb, when positive, is the number of years the glidepath takes to
+	// climb, for a source longer than the plan (the lifecycle run past the
+	// horizon); 0 climbs over the source's own length. Server-side only.
+	glideClimb int
+
 	// tableMu/tableSigma/tableDf are the central assumptions the risk-based
 	// guardrail's safe-rate table is solved on: the blended, CAPE-anchored
 	// values centralParams derives once the portfolio panel is known, stamped
@@ -312,11 +317,16 @@ const (
 
 // spendSchedule builds the per-year real spending multipliers from the drift
 // and smile options; nil when spending is constant.
-func (pr Params) spendSchedule() []float64 {
+func (pr Params) spendSchedule() []float64 { return pr.spendScheduleOver(pr.Years) }
+
+// spendScheduleOver is spendSchedule over the given number of years: the
+// lifecycle run goes past the plan's horizon, and its households keep the
+// drift and the smile there rather than snapping back to a factor of 1.
+func (pr Params) spendScheduleOver(years int) []float64 {
 	if pr.SpendDrift == 0 && !pr.Smile {
 		return nil
 	}
-	s := make([]float64, pr.Years)
+	s := make([]float64, years)
 	for k := range s {
 		m := math.Pow(1+pr.SpendDrift, float64(k))
 		if pr.Smile {

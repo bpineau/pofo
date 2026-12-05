@@ -214,14 +214,23 @@ func (pr Params) withCentral(panel *scenario.Panel) Params {
 const riskUnit = 1e6
 
 // unitEnvelopes is the plan's own tax book (Params.envelopes) carried onto the
-// unit-capital table plan. Envelope amounts are pro-rata weights, so they need
-// no rescaling; the assurance-vie allowance is a statutory amount in euros and
-// is scaled from the plan's capital to the table's. Approximation: the table
+// unit-capital table plan. Envelope amounts are pro-rata weights, normalized
+// here to shares of unit so the book (and the cache key built on it) depends
+// on the mix, not on the plan's capital or spending; the assurance-vie
+// allowance is a statutory amount in euros and is scaled from the plan's
+// capital to the table's. Approximation: the table
 // applies the initial GainFrac and envelope mix to every remaining horizon
 // rather than evolving them per path.
 func (pr Params) unitEnvelopes(unit float64) []decumul.Envelope {
 	envs := pr.envelopes()
+	sum := 0.0
+	for _, e := range envs {
+		sum += e.Amount
+	}
 	for i, e := range envs {
+		if sum > 0 {
+			envs[i].Amount = unit * e.Amount / sum
+		}
 		if av, ok := e.Tax.(decumul.AVTax); ok && pr.Capital > 0 {
 			av.Allowance *= unit / pr.Capital
 			envs[i].Tax = av

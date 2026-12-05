@@ -1653,6 +1653,7 @@ async function renderLifecycle(b, id) {
     setSVG("causesSvg", r.causesSvg);
     setSVG("bequestSvg", r.bequestSvg);
     document.getElementById("lifecycleCards").innerHTML = cardsHTML(r.cards);
+    document.getElementById("lifecycleNote").textContent = r.note || "";
     // The annuity is bought here and only here, so the section says so while
     // one is held, rather than leaving a reader wondering why the sections
     // above did not move.
