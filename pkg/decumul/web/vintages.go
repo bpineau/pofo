@@ -2,6 +2,8 @@ package web
 
 import (
 	"fmt"
+	"math"
+	"strings"
 
 	"github.com/bpineau/pofo/pkg/chart"
 	"github.com/bpineau/pofo/pkg/decumul"
@@ -51,13 +53,18 @@ func Vintages(pr Params, _ *scenario.Panel) VintagesResult {
 	for _, c := range broadSampleCountries() {
 		byISO[c.ISO] = c
 	}
+	return replayVintages(pr, vintageList, byISO)
+}
+
+func replayVintages(pr Params, list []vintage, byISO map[string]countrySeries) VintagesResult {
 	var series []chart.XYSeries
 	// Set-aware colors: five or six vintages on one chart need hues chosen
 	// together, not the palette's first five slots (chart.PaletteFor).
-	pal := chart.PaletteFor(len(vintageList))
+	pal := chart.PaletteFor(len(list))
 	var cards []Card
+	var skipped []string
 	truncated := false
-	for i, v := range vintageList {
+	for i, v := range list {
 		c, ok := byISO[v.iso]
 		if !ok {
 			continue
@@ -71,6 +78,10 @@ func Vintages(pr Params, _ *scenario.Panel) VintagesResult {
 		if len(seq) < years {
 			years, truncated = len(seq), true
 		}
+		if hasMissingReturn(seq[:years]) {
+			skipped = append(skipped, v.label)
+			continue
+		}
 		// The plan keeps the household's OWN horizon even where the record
 		// stops early, and only the covered prefix is read back. A withdrawal
 		// path is causal, so this is identical to running the prefix, except
@@ -83,7 +94,7 @@ func Vintages(pr Params, _ *scenario.Panel) VintagesResult {
 		// through decumul's bounds-checked accessor), and they are never shown.
 		p := pr.plan()
 		p.Monthly = false
-		res := p.RunPath(seq, decumul.Lives{})
+		res := p.RunPath(seq[:years], decumul.Lives{})
 
 		wealth := res.Wealth[:years+1]
 		xs := make([]float64, len(wealth))
@@ -102,6 +113,9 @@ func Vintages(pr Params, _ *scenario.Panel) VintagesResult {
 	if truncated {
 		note += " Paths stop where the record ends (2020)."
 	}
+	if len(skipped) > 0 {
+		note += fmt.Sprintf(" Skipped %s: missing annual returns in the historical record.", strings.Join(skipped, ", "))
+	}
 	return VintagesResult{
 		SVG: darkMultiLine(
 			chart.Options{Title: "Your plan through the worst retirements on record (real wealth, M€)", Width: 1180, Height: 400},
@@ -109,6 +123,15 @@ func Vintages(pr Params, _ *scenario.Panel) VintagesResult {
 		Cards: cards,
 		Note:  note,
 	}
+}
+
+func hasMissingReturn(seq []float64) bool {
+	for _, r := range seq {
+		if math.IsNaN(r) || math.IsInf(r, 0) {
+			return true
+		}
+	}
+	return false
 }
 
 // vintageVerdict is the one-line outcome of a vintage replay.

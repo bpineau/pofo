@@ -196,4 +196,25 @@ func TestVintagesPlanOverTheHouseholdHorizon(t *testing.T) {
 				label, got, pr.Years)
 		}
 	}
+	// Japan 1990 spans 1990..2020 (31 years), not the shifted 1992..2020 (29 years).
+	if !strings.Contains(byLabel["Japan 1990"], "year 31") {
+		t.Errorf("Japan 1990 = %q, want year 31 (1990..2020)", byLabel["Japan 1990"])
+	}
+}
+
+// A vintage window containing a missing (NaN) return is skipped with a note
+// rather than silently substituting a 0% return.
+func TestVintagesSkipNaNGap(t *testing.T) {
+	byISO := map[string]countrySeries{}
+	for _, c := range broadSampleCountries() {
+		byISO[c.ISO] = c
+	}
+	pr := Params{Capital: 1_000_000, NeedAnnual: 40_000, Years: 10}.bounded()
+	res := replayVintages(pr, []vintage{{"JPN", 1940, "Japan 1940", "spans 1946-47 gap"}}, byISO)
+	if len(res.Cards) != 0 {
+		t.Errorf("expected Japan 1940 (spanning 1946-47 NaN gap) to be skipped, got %+v", res.Cards)
+	}
+	if !strings.Contains(res.Note, "Skipped Japan 1940") {
+		t.Errorf("expected skip note, got %q", res.Note)
+	}
 }

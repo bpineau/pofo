@@ -1,6 +1,7 @@
 package fire
 
 import (
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -10,14 +11,15 @@ import (
 	"github.com/bpineau/pofo/pkg/scenario"
 )
 
-// CountrySeries is one JST country's annual real returns, year-indexed so a
-// specific historical start date (a "vintage") can be replayed. Returns
-// (equity) is contiguous from FirstYear; Bonds carries the same years with
-// math.NaN where the bond record is missing (war breaks, defaults).
+// CountrySeries is one JST country's annual real returns, year-indexed from
+// FirstYear (index y-FirstYear is calendar year y) so a specific historical
+// start date (a "vintage") can be replayed. Missing calendar years (such as
+// war breaks like Japan 1946-1947) are padded with math.NaN in both Returns
+// and Bonds; Bonds also carries math.NaN where only the bond record is missing.
 type CountrySeries struct {
 	ISO       string    // country code in the bundled reference
 	FirstYear int       // calendar year of Returns[0]
-	Returns   []float64 // contiguous annual equity real-return fractions
+	Returns   []float64 // year-indexed annual equity real-return fractions; NaN for missing years
 	Bonds     []float64 // matching bond real returns; NaN for missing years
 }
 
@@ -31,10 +33,11 @@ var broadSampleCountries = sync.OnceValue(func() []CountrySeries {
 	return parseBroadSample(datasets.BroadSample())
 })
 
-// BroadSampleEquity is the bare per-country equity series. The vintage
-// replays (section 02) consume it: the named worst cases are equity
-// disasters, explicitly labelled as a growth-sleeve proxy. The Broad-sample
-// model itself resamples broadSampleMixed, not this.
+// BroadSampleEquity is the bare per-country year-indexed equity series (with
+// math.NaN for missing calendar years). The vintage replays (section 02)
+// consume CountrySeries directly: the named worst cases are equity disasters,
+// explicitly labelled as a growth-sleeve proxy. The Broad-sample model itself
+// resamples broadSampleMixed, not this.
 func BroadSampleEquity() [][]float64 {
 	cs := broadSampleCountries()
 	out := make([][]float64, len(cs))
@@ -70,7 +73,7 @@ var broadSampleMixed = sync.OnceValue(func() [][]float64 {
 		}
 		for i, e := range c.Returns {
 			b := c.Bonds[i]
-			if math.IsNaN(b) {
+			if math.IsNaN(e) || math.IsNaN(b) {
 				flush()
 				continue
 			}
@@ -95,33 +98,53 @@ func BroadSampleSource(years int) scenario.Source {
 }
 
 // parseBroadSample reads the iso,year,equity,bond,bill CSV (comment lines start
-// with '#') into one year-indexed real-equity-return series per country,
-// ordered as the file is (ascending year within each country).
+// with '#') into one year-indexed real-return series per country, ordered as
+// the file is (ascending year within each country). Gaps between consecutive
+// rows of a country are padded with NaN in both Returns and Bonds so index
+// year-FirstYear always names that calendar year. Malformed numbers in the
+// embedded reference panic immediately.
 func parseBroadSample(csv []byte) []CountrySeries {
 	byISO := map[string]*CountrySeries{}
+	lastYear := map[string]int{}
 	var order []string
+	lineNo := 0
 	for line := range strings.SplitSeq(string(csv), "\n") {
+		lineNo++
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "iso,") {
 			continue
 		}
 		f := strings.Split(line, ",")
-		if len(f) < 4 || f[2] == "" {
+		if len(f) < 4 || strings.TrimSpace(f[2]) == "" {
 			continue
 		}
-		iso := f[0]
+		iso := strings.TrimSpace(f[0])
+		year, err := strconv.Atoi(strings.TrimSpace(f[1]))
+		if err != nil {
+			panic(fmt.Sprintf("fire: broadsample line %d: invalid year %q: %v", lineNo, f[1], err))
+		}
+		eq := mustParseFloat(f[2], lineNo, "equity")
+		bond := math.NaN()
+		if strings.TrimSpace(f[3]) != "" {
+			bond = mustParseFloat(f[3], lineNo, "bond")
+		}
 		c, seen := byISO[iso]
 		if !seen {
-			c = &CountrySeries{ISO: iso, FirstYear: int(atof(f[1]))}
+			c = &CountrySeries{ISO: iso, FirstYear: year}
 			byISO[iso] = c
+			lastYear[iso] = year - 1
 			order = append(order, iso)
 		}
-		c.Returns = append(c.Returns, atof(f[2]))
-		bond := math.NaN()
-		if f[3] != "" {
-			bond = atof(f[3])
+		if year <= lastYear[iso] {
+			panic(fmt.Sprintf("fire: broadsample line %d: %s year %d is not after %d", lineNo, iso, year, lastYear[iso]))
 		}
+		for y := lastYear[iso] + 1; y < year; y++ {
+			c.Returns = append(c.Returns, math.NaN())
+			c.Bonds = append(c.Bonds, math.NaN())
+		}
+		c.Returns = append(c.Returns, eq)
 		c.Bonds = append(c.Bonds, bond)
+		lastYear[iso] = year
 	}
 	out := make([]CountrySeries, 0, len(order))
 	for _, iso := range order {
@@ -130,8 +153,11 @@ func parseBroadSample(csv []byte) []CountrySeries {
 	return out
 }
 
-func atof(s string) float64 {
-	v, _ := strconv.ParseFloat(strings.TrimSpace(s), 64)
+func mustParseFloat(s string, lineNo int, col string) float64 {
+	v, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
+	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
+		panic(fmt.Sprintf("fire: broadsample line %d: invalid %s %q", lineNo, col, s))
+	}
 	return v
 }
 
