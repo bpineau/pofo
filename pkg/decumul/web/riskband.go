@@ -133,14 +133,18 @@ func (pr Params) safeRateTable() []float64 {
 		lens = ""
 	}
 	// Use exact input values. The former rounded key could return another
-	// plan's rate, as could omitting the glidepath from the source identity.
+	// plan's rate, as could omitting the glidepath, tax book or buffer rules
+	// from the source identity.
 	cache := pr.tables
 	if cache == nil {
 		cache = &rawRiskTables
 	}
-	key := fmt.Sprintf("%d|%g|%g|%g|%g|%g|%g|%g|%d|%s|%t|%t|%t|%v",
-		pr.Years, pr.Mu, pr.Sigma, pr.Df, target, pr.TaxRate, pr.BufferYears, pr.BufferReturn,
-		pr.BufferStopYear, lens, pr.Glidepath, pr.CapeAdjust, pr.tableSigma > 0, pr.Weights)
+	peaW, avW, avAllow := pr.unitEnvelopeKey(1e6)
+	key := fmt.Sprintf("%d|%g|%g|%g|%g|%g|%g|%g|%g|%g|%g|%d|%g|%t|%g|%g|%g|%s|%t|%t|%t|%v",
+		pr.Years, pr.Mu, pr.Sigma, pr.Df, target, pr.TaxRate, pr.GainFrac, pr.Inflation,
+		pr.BufferYears, pr.BufferReturn, pr.BufferRefill, pr.BufferStopYear,
+		peaW, pr.MarketDrawdown, avW, avAllow, pr.tableMu,
+		lens, pr.Glidepath, pr.CapeAdjust, pr.tableSigma > 0, pr.Weights)
 	return cache.get(pr.computationContext(), key, func() []float64 { return pr.buildRateTable(target) })
 }
 
@@ -199,14 +203,84 @@ func (pr Params) withCentral(panel *scenario.Panel) Params {
 	if panel != nil && pr.tables == nil {
 		pr.tables = &riskTables{}
 	}
-	if pr.ABW { // 5 to 10 ms of draws: measured only when a plan amortizes
+	if pr.ABW || (pr.RiskGuard && (pr.central() != "" || pr.Glidepath)) { // 5 to 10 ms of draws: measured only when needed
 		pr.abwRate, pr.abwKnown = pr.abwReturn(), true
 	}
 	return pr
 }
 
+// unitEnvelopeKey summarises the scale-invariant envelope shares and scaled AV
+// allowance for unit capital, used both to key the safe-rate cache and to build
+// the unit-capital tax book. All three are zero for a single CTO sleeve.
+func (pr Params) unitEnvelopeKey(unit float64) (peaShare, avShare, avAllow float64) {
+	if pr.PEACapital <= 0 && pr.AVCapital <= 0 {
+		return 0, 0, 0
+	}
+	growth := pr.growthSleeve()
+	cto := math.Max(0, growth-pr.PEACapital-pr.AVCapital)
+	total := cto + pr.PEACapital + pr.AVCapital
+	if total <= 0 {
+		return 0, 0, 0
+	}
+	peaShare = pr.PEACapital / total
+	avShare = pr.AVCapital / total
+	if pr.AVCapital > 0 {
+		avAllow = 9200
+		if pr.Capital > 0 {
+			avAllow *= unit / pr.Capital
+		}
+	}
+	return peaShare, avShare, avAllow
+}
+
+// unitEnvelopes mirrors Params.envelopes on a unit-capital plan, keeping the
+// same drain order, GainFrac and envelope shares (and scaling the statutory AV
+// allowance to unit capital). Approximation: the table applies the initial
+// GainFrac and envelope mix to every remaining horizon rather than evolving
+// them per path.
+func (pr Params) unitEnvelopes(unit float64) []decumul.Envelope {
+	if pr.PEACapital <= 0 && pr.AVCapital <= 0 && pr.GainFrac <= 0 {
+		return nil
+	}
+	peaShare, avShare, avAllow := pr.unitEnvelopeKey(unit)
+	if peaShare == 0 && avShare == 0 {
+		return []decumul.Envelope{{
+			Name:     "CTO",
+			Amount:   unit,
+			GainFrac: pr.GainFrac,
+			Tax:      decumul.CTOFlatTax{Rate: pr.TaxRate},
+		}}
+	}
+	out := []decumul.Envelope{{
+		Name:     "CTO",
+		Amount:   math.Max(0, 1-peaShare-avShare) * unit,
+		GainFrac: pr.GainFrac,
+		Tax:      decumul.CTOFlatTax{Rate: pr.TaxRate},
+	}}
+	if peaShare > 0 {
+		out = append(out, decumul.Envelope{
+			Name:     "PEA",
+			Amount:   peaShare * unit,
+			GainFrac: pr.GainFrac,
+			Tax:      decumul.CTOFlatTax{Rate: 0.186},
+		})
+	}
+	if avShare > 0 {
+		out = append(out, decumul.Envelope{
+			Name:     "AV",
+			Amount:   avShare * unit,
+			GainFrac: pr.GainFrac,
+			Tax:      decumul.AVTax{Rate: 0.075, Levies: 0.172, Allowance: avAllow},
+		})
+	}
+	return out
+}
+
 // safeRateAt solves the safe withdrawal rate for one remaining horizon, on the
-// unit-capital, pension-free, fixed-rule plan the table is defined on.
+// unit-capital, pension-free, fixed-rule plan the table is defined on, using
+// the same tax book (envelopes, initial GainFrac, Inflation) and buffer/drawdown
+// settings as the plan itself. Applying the initial GainFrac to every remaining
+// horizon is a deliberate planning approximation so the table stays state-free.
 func (pr Params) safeRateAt(years int, target float64) float64 {
 	const unit = 1e6
 	mu, sigma, df := pr.tableAssumptions()
@@ -214,13 +288,21 @@ func (pr Params) safeRateAt(years int, target float64) float64 {
 	if pr.tableSigma > 0 { // server-side context available: use the selected lens
 		src = pr.detailSource(pr.panel, years)
 	}
+	buf := decumul.BufferSleeve{Years: pr.BufferYears, RealReturn: pr.BufferReturn, RefillStopYear: pr.BufferStopYear}
+	if pr.BufferRefill > 0 {
+		th := pr.BufferRefill
+		buf.RefillThreshold = &th
+	}
 	p := decumul.Plan{
-		Capital:    unit,
-		NeedAnnual: unit * 0.04,
-		Years:      years,
-		Buffer:     decumul.BufferSleeve{Years: pr.BufferYears, RealReturn: pr.BufferReturn, RefillStopYear: pr.BufferStopYear},
-		Tax:        decumul.CTOFlatTax{Rate: pr.TaxRate},
-		Source:     src,
+		Capital:        unit,
+		NeedAnnual:     unit * 0.04,
+		Years:          years,
+		Buffer:         buf,
+		Tax:            decumul.CTOFlatTax{Rate: pr.TaxRate},
+		Envelopes:      pr.unitEnvelopes(unit),
+		Inflation:      pr.Inflation,
+		MarketDrawdown: pr.MarketDrawdown,
+		Source:         src,
 	}
 	ctx := pr.computationContext()
 	draws, err := p.DrawContext(ctx, riskSolvePaths, simWorkers, 11)
@@ -274,10 +356,17 @@ func (pr Params) raiseCap() float64 {
 }
 
 // pvRate is the real rate the risk-based sensor discounts future cashflows
-// with: the central geometric return, kept inside sane bounds so an extreme
-// slider cannot turn a pension into a fortune or a rounding error.
+// with: the selected lens's geometric return (matching abwReturn when a
+// non-parametric lens or glidepath is active, and mu - sigma^2/2 for the plain
+// parametric model), kept inside sane bounds so an extreme slider cannot turn
+// a pension into a fortune or a rounding error.
 func (pr Params) pvRate() float64 {
-	mu, sigma, _ := pr.tableAssumptions()
-	g := mu - sigma*sigma/2
+	var g float64
+	if pr.tableSigma > 0 && (pr.central() != "" || pr.Glidepath) {
+		g = pr.abwReturn()
+	} else {
+		mu, sigma, _ := pr.tableAssumptions()
+		g = mu - sigma*sigma/2
+	}
 	return math.Min(0.06, math.Max(0.005, g))
 }

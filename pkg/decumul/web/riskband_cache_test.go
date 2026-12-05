@@ -70,3 +70,55 @@ func TestRiskTablesBelongToOnePanel(t *testing.T) {
 		t.Fatal("equal-length panels produced the same bootstrap table")
 	}
 }
+
+// The risk-guardrail safe-rate table must reflect the plan's tax book
+// (embedded gain fraction, nominal inflation basis erosion, sheltered
+// envelopes) and buffer/drawdown switches, both in its values and its cache
+// key, and pvRate must follow the selected lens.
+func TestRiskTableReflectsTaxBookAndLens(t *testing.T) {
+	base := Params{
+		Capital: 1e6, NeedAnnual: 40_000, Years: 40,
+		Mu: 0.05, Sigma: 0.11, Df: 5,
+		TaxRate: 0.314, BufferYears: 3, TargetRuin: 0.05,
+	}.withCentral(nil)
+	noGain := base.safeRateTable()
+
+	withTaxDrag := base
+	withTaxDrag.GainFrac = 0.50
+	withTaxDrag.Inflation = 0.02
+	taxed := withTaxDrag.safeRateTable()
+	if !(taxed[0] < noGain[0]-0.002) {
+		t.Errorf("50%% embedded gain + 2%% inflation should materially lower year-0 safe rate: got %.4f vs %.4f", taxed[0], noGain[0])
+	}
+
+	// Sheltering half the growth sleeve in a PEA (18.6% vs 31.4%) must raise
+	// the safe rate back above the pure-CTO book.
+	withPEA := withTaxDrag
+	withPEA.PEACapital = 500_000
+	sheltered := withPEA.safeRateTable()
+	if !(sheltered[0] > taxed[0]) {
+		t.Errorf("PEA shelter should raise year-0 safe rate above pure CTO: pea=%.4f cto=%.4f", sheltered[0], taxed[0])
+	}
+
+	// BufferRefill and MarketDrawdown must be part of the cache key.
+	withRefill := withTaxDrag
+	withRefill.BufferRefill = 0.05
+	if &withRefill.safeRateTable()[0] == &taxed[0] {
+		t.Error("BufferRefill reused the default cache entry")
+	}
+	withMktDD := withTaxDrag
+	withMktDD.MarketDrawdown = true
+	if &withMktDD.safeRateTable()[0] == &taxed[0] {
+		t.Error("MarketDrawdown reused the wealth-drawdown cache entry")
+	}
+
+	// pvRate follows the selected non-parametric lens (lost decade < central).
+	centralPV := base.pvRate()
+	lost := base
+	lost.Central = "lost"
+	lost.RiskGuard = true
+	lost = lost.withCentral(nil)
+	if !(lost.pvRate() < centralPV) {
+		t.Errorf("lost-decade pvRate %.4f should be below central pvRate %.4f", lost.pvRate(), centralPV)
+	}
+}
