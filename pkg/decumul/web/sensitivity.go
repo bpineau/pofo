@@ -106,7 +106,7 @@ func Sensitivity(pr Params, panel *scenario.Panel) SensitivityResult {
 		// as its own readout.
 	}
 	var note string
-	if hasOverridingRule(base) {
+	if base.OverridesFlex() {
 		note = "Downturn-cut and ratchet levers are omitted: overridden by the active spending rule."
 	} else {
 		// Never reduce an existing stronger downturn cut.

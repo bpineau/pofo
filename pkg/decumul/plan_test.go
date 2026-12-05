@@ -484,3 +484,31 @@ func TestKernelDefensiveInvariants(t *testing.T) {
 	}
 	bad.RunPath(zeros(5), Lives{})
 }
+
+// OverridesFlex must agree with the kernel's rule precedence: under any rule
+// it names, a flex cut changes nothing; on the fixed rule, it does.
+func TestOverridesFlexMatchesKernel(t *testing.T) {
+	base := Plan{Capital: 1e6, NeedAnnual: 45000, Years: 30,
+		Source: scenario.ParametricSource{Mu: 0.04, Sigma: 0.14, Df: 5, Periods: 30}}
+	rules := map[string]func(*Plan){
+		"fixed":      func(*Plan) {},
+		"amortize":   func(p *Plan) { p.Amortize, p.AmortReturn = true, 0.03 },
+		"bounded":    func(p *Plan) { p.Bounded = BoundedPct{Pct: 0.045, Up: 0.05, Down: 0.025} },
+		"percent":    func(p *Plan) { p.Percent = 0.04 },
+		"guardrails": func(p *Plan) { p.Guard = Guardrails{Upper: 0.054, Lower: 0.036, Cut: 0.1, Raise: 0.1} },
+		"riskguard": func(p *Plan) {
+			p.RiskGuard = RiskGuardrails{SafeWR: []float64{0.04}, Band: 0.2, Cut: 0.1, Raise: 0.1}
+		},
+	}
+	for name, set := range rules {
+		p := base
+		set(&p)
+		flex := p
+		flex.Flex = FlexRule{Threshold: 0.2, Cut: 0.3}
+		d := p.Draw(400, 2, 3)
+		moved := p.RuinProbOn(d, 2) != flex.RuinProbOn(d, 2) || p.SimulateOn(d, 2).Outcome().TerminalP50 != flex.SimulateOn(d, 2).Outcome().TerminalP50
+		if p.OverridesFlex() == moved {
+			t.Errorf("%s: OverridesFlex = %v but a flex cut moved the result: %v", name, p.OverridesFlex(), moved)
+		}
+	}
+}

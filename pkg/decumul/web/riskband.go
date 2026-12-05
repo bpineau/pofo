@@ -139,11 +139,10 @@ func (pr Params) safeRateTable() []float64 {
 	if cache == nil {
 		cache = &rawRiskTables
 	}
-	peaW, avW, avAllow := pr.unitEnvelopeKey(1e6)
-	key := fmt.Sprintf("%d|%g|%g|%g|%g|%g|%g|%g|%g|%g|%g|%d|%g|%t|%g|%g|%g|%s|%t|%t|%t|%v",
+	key := fmt.Sprintf("%d|%g|%g|%g|%g|%g|%g|%g|%g|%g|%g|%d|%+v|%t|%g|%s|%t|%t|%t|%v",
 		pr.Years, pr.Mu, pr.Sigma, pr.Df, target, pr.TaxRate, pr.GainFrac, pr.Inflation,
 		pr.BufferYears, pr.BufferReturn, pr.BufferRefill, pr.BufferStopYear,
-		peaW, pr.MarketDrawdown, avW, avAllow, pr.tableMu,
+		pr.unitEnvelopes(riskUnit), pr.MarketDrawdown, pr.tableMu,
 		lens, pr.Glidepath, pr.CapeAdjust, pr.tableSigma > 0, pr.Weights)
 	return cache.get(pr.computationContext(), key, func() []float64 { return pr.buildRateTable(target) })
 }
@@ -209,71 +208,26 @@ func (pr Params) withCentral(panel *scenario.Panel) Params {
 	return pr
 }
 
-// unitEnvelopeKey summarises the scale-invariant envelope shares and scaled AV
-// allowance for unit capital, used both to key the safe-rate cache and to build
-// the unit-capital tax book. All three are zero for a single CTO sleeve.
-func (pr Params) unitEnvelopeKey(unit float64) (peaShare, avShare, avAllow float64) {
-	if pr.PEACapital <= 0 && pr.AVCapital <= 0 {
-		return 0, 0, 0
-	}
-	growth := pr.growthSleeve()
-	cto := math.Max(0, growth-pr.PEACapital-pr.AVCapital)
-	total := cto + pr.PEACapital + pr.AVCapital
-	if total <= 0 {
-		return 0, 0, 0
-	}
-	peaShare = pr.PEACapital / total
-	avShare = pr.AVCapital / total
-	if pr.AVCapital > 0 {
-		avAllow = 9200
-		if pr.Capital > 0 {
-			avAllow *= unit / pr.Capital
+// riskUnit is the capital the safe-rate table is solved on: the table is a
+// rate, so any scale works, and euro-sized amounts keep the solver's absolute
+// tolerance meaningful.
+const riskUnit = 1e6
+
+// unitEnvelopes is the plan's own tax book (Params.envelopes) carried onto the
+// unit-capital table plan. Envelope amounts are pro-rata weights, so they need
+// no rescaling; the assurance-vie allowance is a statutory amount in euros and
+// is scaled from the plan's capital to the table's. Approximation: the table
+// applies the initial GainFrac and envelope mix to every remaining horizon
+// rather than evolving them per path.
+func (pr Params) unitEnvelopes(unit float64) []decumul.Envelope {
+	envs := pr.envelopes()
+	for i, e := range envs {
+		if av, ok := e.Tax.(decumul.AVTax); ok && pr.Capital > 0 {
+			av.Allowance *= unit / pr.Capital
+			envs[i].Tax = av
 		}
 	}
-	return peaShare, avShare, avAllow
-}
-
-// unitEnvelopes mirrors Params.envelopes on a unit-capital plan, keeping the
-// same drain order, GainFrac and envelope shares (and scaling the statutory AV
-// allowance to unit capital). Approximation: the table applies the initial
-// GainFrac and envelope mix to every remaining horizon rather than evolving
-// them per path.
-func (pr Params) unitEnvelopes(unit float64) []decumul.Envelope {
-	if pr.PEACapital <= 0 && pr.AVCapital <= 0 && pr.GainFrac <= 0 {
-		return nil
-	}
-	peaShare, avShare, avAllow := pr.unitEnvelopeKey(unit)
-	if peaShare == 0 && avShare == 0 {
-		return []decumul.Envelope{{
-			Name:     "CTO",
-			Amount:   unit,
-			GainFrac: pr.GainFrac,
-			Tax:      decumul.CTOFlatTax{Rate: pr.TaxRate},
-		}}
-	}
-	out := []decumul.Envelope{{
-		Name:     "CTO",
-		Amount:   math.Max(0, 1-peaShare-avShare) * unit,
-		GainFrac: pr.GainFrac,
-		Tax:      decumul.CTOFlatTax{Rate: pr.TaxRate},
-	}}
-	if peaShare > 0 {
-		out = append(out, decumul.Envelope{
-			Name:     "PEA",
-			Amount:   peaShare * unit,
-			GainFrac: pr.GainFrac,
-			Tax:      decumul.CTOFlatTax{Rate: 0.186},
-		})
-	}
-	if avShare > 0 {
-		out = append(out, decumul.Envelope{
-			Name:     "AV",
-			Amount:   avShare * unit,
-			GainFrac: pr.GainFrac,
-			Tax:      decumul.AVTax{Rate: 0.075, Levies: 0.172, Allowance: avAllow},
-		})
-	}
-	return out
+	return envs
 }
 
 // safeRateAt solves the safe withdrawal rate for one remaining horizon, on the
@@ -282,7 +236,7 @@ func (pr Params) unitEnvelopes(unit float64) []decumul.Envelope {
 // settings as the plan itself. Applying the initial GainFrac to every remaining
 // horizon is a deliberate planning approximation so the table stays state-free.
 func (pr Params) safeRateAt(years int, target float64) float64 {
-	const unit = 1e6
+	const unit = riskUnit
 	mu, sigma, df := pr.tableAssumptions()
 	src := scenario.Source(scenario.ParametricSource{Mu: mu, Sigma: sigma, Df: df, Periods: years})
 	if pr.tableSigma > 0 { // server-side context available: use the selected lens

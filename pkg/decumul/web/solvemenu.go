@@ -78,7 +78,7 @@ func SolveMenu(pr Params, panel *scenario.Panel) SolverMenu {
 	var safeResult decumul.SolveResult
 	var safeNote string
 	var flex, buffer SolverOption
-	adaptive := hasOverridingRule(base)
+	adaptive := base.OverridesFlex()
 	flexBase := fixedRule(base)
 	flexBase.Flex.Threshold = 0.20
 	levers := []func(){
@@ -144,16 +144,6 @@ func SolveMenu(pr Params, panel *scenario.Panel) SolverMenu {
 
 	menu.Options = append(menu.Options, flex, buffer)
 	return menu
-}
-
-// hasOverridingRule reports whether p carries a spending rule that takes
-// precedence over FlexRule and Ratchet in the kernel.
-func hasOverridingRule(p decumul.Plan) bool {
-	return p.Amortize ||
-		p.Bounded.Pct > 0 ||
-		p.Percent > 0 ||
-		(p.Guard.Upper > 0 && (p.Guard.Cut > 0 || p.Guard.Raise > 0)) ||
-		(len(p.RiskGuard.SafeWR) > 0 && p.RiskGuard.Band > 0 && (p.RiskGuard.Cut > 0 || p.RiskGuard.Raise > 0))
 }
 
 // flexOption describes the smallest downturn cut reaching the target, checking

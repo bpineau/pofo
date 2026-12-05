@@ -538,6 +538,14 @@ func (p *Plan) monthlyKernel() bool {
 	return p.Monthly && p.Percent <= 0 && !p.Amortize && !p.Bounded.active()
 }
 
+// OverridesFlex reports whether a spending rule that takes precedence over
+// Flex and Ratchet is active: amortization (ABW), bounded or plain percent of
+// portfolio, or either guardrails flavour. Under one, the kernel never reads
+// Flex or Ratchet, so a lever built on them changes nothing.
+func (p Plan) OverridesFlex() bool {
+	return p.Amortize || p.Bounded.active() || p.Percent > 0 || p.Guard.active() || p.RiskGuard.active()
+}
+
 // requiredPeriods is the minimum number of return periods a source or draw
 // must supply for this plan (Years*12 when Monthly, Years otherwise).
 func (p *Plan) requiredPeriods() int {
