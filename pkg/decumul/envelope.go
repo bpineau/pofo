@@ -196,10 +196,9 @@ func (ps pocketOps) total() float64 {
 }
 
 // sell delivers up to want net euros by draining pockets in order, updating
-// values and cost bases and accruing tax into taxPaid and gross sales into
-// grossSold (when non-nil). It returns the net actually delivered (below want
-// when every pocket is exhausted).
-func (ps pocketOps) sell(want float64, taxPaid, grossSold *float64) float64 {
+// values and cost bases and accruing tax into taxPaid. It returns the net
+// actually delivered (below want when every pocket is exhausted).
+func (ps pocketOps) sell(want float64, taxPaid *float64) float64 {
 	delivered := 0.0
 	for i := range ps {
 		if want-delivered <= 1e-9 {
@@ -213,9 +212,6 @@ func (ps pocketOps) sell(want float64, taxPaid, grossSold *float64) float64 {
 		pk.value -= gross
 		pk.cost = nc
 		*taxPaid += paid
-		if grossSold != nil {
-			*grossSold += gross
-		}
 		delivered += gross - paid
 	}
 	return delivered
@@ -269,7 +265,7 @@ func (ps pocketOps) liquidationNet() float64 {
 		cp[i] = pocket{value: pk.value, cost: pk.cost, tax: t}
 	}
 	var tax float64
-	return cp.sell(math.MaxFloat64/4, &tax, nil)
+	return cp.sell(math.MaxFloat64/4, &tax)
 }
 
 // newYear signals a year boundary to every stateful tax.

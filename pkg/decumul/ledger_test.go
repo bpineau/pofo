@@ -115,7 +115,7 @@ func TestLedgerFullAnnuityPreservesYearKAndNotBroke(t *testing.T) {
 			t.Errorf("year %d falsely marked Broke on funded full-annuity plan: %+v", k, y)
 		}
 	}
-	// Outcome.EffectiveTaxRate must reflect tax / gross sales (~15%), not 100%.
+	// Outcome.EffectiveTaxRate must reflect tax over the gross outflow, premium included (~15%), not 100%.
 	o := Ensemble{Paths: []PathResult{res}, Years: 10}.Outcome()
 	if !(o.EffectiveTaxRate > 0.10 && o.EffectiveTaxRate < 0.25) {
 		t.Errorf("EffectiveTaxRate = %.3f, want ~0.15 (not 1.0)", o.EffectiveTaxRate)

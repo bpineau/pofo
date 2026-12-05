@@ -25,7 +25,7 @@ type Outcome struct {
 	Worst10yP5            float64 // p5 of defined paths' worst 10-year CAGR; NaN without one
 	CDaR                  float64 // mean of the worst 5% path drawdowns (0.30 = 30%)
 	MedianCumTax          float64 // median cumulative tax paid over a path
-	EffectiveTaxRate      float64 // median tax / gross sales over paths with positive gross sales; NaN if none
+	EffectiveTaxRate      float64 // median of TaxPaid / (Withdrawn + Premium + LumpsPaid + TaxPaid) over paths where that is positive; NaN if none
 }
 
 // Outcome computes the bundle. An empty ensemble has NaN in every field.
@@ -61,11 +61,7 @@ func (e Ensemble) Outcome() Outcome {
 			maxDDs[i] = dd
 			taxes[i] = p.TaxPaid
 			taxRates[i] = math.NaN()
-			gross := p.GrossSold
-			if gross <= 0 {
-				gross = p.Withdrawn + p.TaxPaid
-			}
-			if gross > 0 {
+			if gross := p.grossOutflow(); gross > 0 {
 				taxRates[i] = p.TaxPaid / gross
 			}
 			decade[i], hasDecade[i] = worst10y(lived)

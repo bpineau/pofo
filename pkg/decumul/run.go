@@ -37,7 +37,6 @@ type PathResult struct {
 	FirstCut  int       // the first year below the uncut standard; -1 when never
 	CutYears  int       // how many years were
 	TaxPaid   float64   // cumulative real tax on sales
-	GrossSold float64   // cumulative real gross sales out of the growth sleeve (net + tax)
 	Withdrawn float64   // cumulative real net amount delivered (the sum of Spend)
 	Ret10     float64   // annualized real market return of the first decade (sequence risk)
 	LifeYears int       // whole years the household lived, capped at the horizon
@@ -45,6 +44,7 @@ type PathResult struct {
 	Estate    float64   // total real wealth at the household's end
 	Annuity   float64   // cumulative real annuity income received over the path
 	Premium   float64   // net premium actually converted into an annuity
+	LumpsPaid float64   // cumulative real amount paid out to dated expense lumps (negative Plan.Lumps)
 	// Received is the cumulative real income from OUTSIDE the portfolio over
 	// the lived years: cashflows after any reversion, plus the annuity (so it
 	// includes Annuity). Spend records only what the portfolio delivered, since
@@ -54,6 +54,14 @@ type PathResult struct {
 	// it. Income does NOT stop at ruin: a household whose portfolio has run dry
 	// still collects its pensions and its annuity until it dies.
 	Received float64
+}
+
+// grossOutflow is everything the path took out of its wealth before tax: the
+// spending delivered, the annuity premium, the dated expense lumps and the tax
+// paid on the sales that funded them. A buffer draw counts at its delivered
+// amount (it sells nothing), and a buffer refill is a transfer, not an outflow.
+func (r *PathResult) grossOutflow() float64 {
+	return r.Withdrawn + r.Premium + r.LumpsPaid + r.TaxPaid
 }
 
 // end is the index in Wealth of the household's last point. A PathResult built
@@ -220,11 +228,10 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 	}
 
 	// drawBuffer takes up to want euros from the buffer (no tax), returning the
-	// amount actually taken.
+	// amount actually taken. A negative want, the rounding excess a sale can
+	// deliver above its target, is handed back to the buffer: money is moved,
+	// never created, so the year still delivers exactly its need.
 	drawBuffer := func(want float64) float64 {
-		if want <= 0 {
-			return 0
-		}
 		take := want
 		if take > buffer {
 			take = buffer
@@ -382,9 +389,9 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 		var delivered, fromBuffer float64
 		if dd > drawTh && buffer > 0 {
 			fromBuffer = drawBuffer(need)
-			delivered = fromBuffer + pks.sell(need-fromBuffer, &res.TaxPaid, &res.GrossSold)
+			delivered = fromBuffer + pks.sell(need-fromBuffer, &res.TaxPaid)
 		} else {
-			delivered = pks.sell(need, &res.TaxPaid, &res.GrossSold)
+			delivered = pks.sell(need, &res.TaxPaid)
 			fromBuffer = drawBuffer(need - delivered)
 			delivered += fromBuffer
 			if refill := target - buffer; refill > 0 && p.Buffer.refillsAt(k) && p.Buffer.refillsBelow(dd) {
@@ -395,7 +402,7 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 					if refill > p.NeedAnnual {
 						refill = p.NeedAnnual
 					}
-					buffer += pks.sell(refill, &res.TaxPaid, &res.GrossSold)
+					buffer += pks.sell(refill, &res.TaxPaid)
 				}
 			}
 		}

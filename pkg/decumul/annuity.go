@@ -155,7 +155,7 @@ func (p *Plan) buyAnnuity(k int, pks pocketOps, res *PathResult, lf *life) {
 		return
 	}
 	survival := a.survivalOf(p.Lifetime, k, selfAlive, partnerAlive)
-	premium := pks.sell(want, &res.TaxPaid, &res.GrossSold)
+	premium := pks.sell(want, &res.TaxPaid)
 	factor := AnnuityFactorFor(survival, a.Rate)
 	if premium <= 0 || factor <= 0 {
 		return

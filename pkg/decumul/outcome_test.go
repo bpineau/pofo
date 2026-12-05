@@ -168,3 +168,15 @@ func TestPathPeakStatsMatchesNaive(t *testing.T) {
 		}
 	}
 }
+
+// The effective tax rate divides the tax by everything that left the
+// household's wealth: spending delivered (buffer draws included, they sell
+// nothing), the annuity premium and the dated expense lumps, plus that tax.
+func TestEffectiveTaxRateCountsPremiumAndLumps(t *testing.T) {
+	o := Ensemble{Years: 1, Paths: []PathResult{
+		{Wealth: []float64{100, 0}, Withdrawn: 20000, Premium: 50000, LumpsPaid: 20000, TaxPaid: 10000},
+	}}.Outcome()
+	if math.Abs(o.EffectiveTaxRate-0.10) > 1e-12 {
+		t.Errorf("EffectiveTaxRate = %.4f, want 10000/100000 = 0.10", o.EffectiveTaxRate)
+	}
+}
