@@ -44,7 +44,7 @@ type Cashflow struct {
 // year. It is the amount promised, before any death: the kernel applies Owner
 // and Reversion on top of it, and the household's own forecasts (the present
 // value the amortization rule and the risk-based guardrail fold into wealth)
-// read it as is.
+// adjust it only for deaths already observed by the decision year.
 func (c Cashflow) AmountAt(year int) float64 {
 	if year < c.FromYear || (c.ToYear != 0 && year >= c.ToYear) {
 		return 0
@@ -53,6 +53,28 @@ func (c Cashflow) AmountAt(year int) float64 {
 		return c.Annual // the historical flow, bit for bit
 	}
 	return c.Annual * math.Pow(1+c.Drift, float64(year-c.FromYear))
+}
+
+// forecastAt is the flow's amount for a future year as forecast by the
+// household at decision year from: anyone alive at from is assumed to stay
+// alive through the planning horizon, while a death already observed before
+// from already applies its reversion.
+func (c Cashflow) forecastAt(from, year int, l life) float64 {
+	amount := c.AmountAt(year)
+	if amount == 0 {
+		return 0
+	}
+	switch c.Owner {
+	case Self, Partner:
+		switch {
+		case l.alive(c.Owner, from):
+			return amount
+		case l.alive(c.Owner.other(), from):
+			return amount * c.Reversion
+		}
+		return 0
+	}
+	return amount
 }
 
 // paidAt is the flow's amount in a given year, after its owner's death and
@@ -696,11 +718,11 @@ func (p *Plan) schedAt(year int) float64 {
 // rule adds it to the portfolio's liquidation value so a future pension raises
 // today's sustainable budget, the TPAW treatment of retirement income.
 //
-// This is the HOUSEHOLD's forecast, so it uses the full flows and the annuity
-// as bought, never the drawn deaths: a rule that discounted the mortality it
-// was dealt would be planning with knowledge no retiree has.
+// This is the HOUSEHOLD's forecast at year from: it adjusts for deaths already
+// observed by year from (reverted pensions, stopped single-life annuities),
+// never for future deaths it cannot know about.
 func (p *Plan) cashflowPV(from int, r float64, l life) float64 {
-	if t := p.tables; t != nil && t.pv != nil && r == t.pvRate && from < len(t.pv) {
+	if t := p.tables; t != nil && t.pv != nil && r == t.pvRate && from < len(t.pv) && from < l.firstDeath() {
 		return t.pv[from]
 	}
 	if len(p.Cashflows) == 0 && len(p.Lumps) == 0 && l.annuity == 0 {
@@ -713,9 +735,9 @@ func (p *Plan) cashflowPV(from int, r float64, l life) float64 {
 	// and math.Pow its dominant cost.
 	pv, disc, inv := 0.0, 1.0, 1/(1+r)
 	for j := from; j < p.planYears(); j++ {
-		cf := l.annuityPlanned(j)
+		cf := l.annuityPlannedAt(from, j)
 		for _, c := range p.Cashflows {
-			cf += c.AmountAt(j)
+			cf += c.forecastAt(from, j, l)
 		}
 		// A lump of year from is already in the portfolio when that year's
 		// budget is set (the kernels apply it first): only later ones are

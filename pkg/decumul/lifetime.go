@@ -251,11 +251,15 @@ func (l life) annuityAt(year int) float64 {
 	return 0
 }
 
-// annuityPlanned is the annuity income as the HOUSEHOLD forecasts it: bought
-// or not, never truncated by a death it cannot know about. It is what the
-// planning rules discount, where annuityAt is what the path receives.
-func (l life) annuityPlanned(year int) float64 {
-	if l.annYear < 0 || year < l.annYear {
+// annuityPlannedAt is the annuity income for year as forecast by the HOUSEHOLD
+// at decision year from: a single-life annuity whose annuitant has already
+// died before from is known to have stopped, while any live annuity is
+// forecast to continue without clairvoyance about future deaths.
+func (l life) annuityPlannedAt(from, year int) float64 {
+	if l.annuity == 0 || l.annYear < 0 || year < l.annYear {
+		return 0
+	}
+	if !l.annJoint && !l.alive(Self, from) {
 		return 0
 	}
 	return l.annuity

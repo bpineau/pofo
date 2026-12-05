@@ -51,7 +51,13 @@ Every spending rule keeps planning over `PlanHorizon` (defaulting to
 liquidate exactly on the drawn death date, risk-based guardrails would band
 against a horizon the retiree cannot know, and the whole ensemble would
 describe a clairvoyant household. The drawn lifespan is an outcome of the
-world, not an input to the policy.
+world, not an input to the policy. Deaths ALREADY observed by the decision
+year are, however, part of the household's state: just as a deferred annuity
+purchase reads who is still alive at its date (§5), `cashflowPV` (the
+discounted future income folded into wealth by `Amortize` and `RiskGuard`)
+applies the reversion of an already-deceased member's pension and drops a
+single-life annuity that has already ended, while never looking ahead to
+future deaths.
 
 The corollary is that `Years` acquires two jobs, which are then split:
 

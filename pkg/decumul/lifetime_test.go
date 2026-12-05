@@ -493,3 +493,55 @@ func TestLifeBandsPartitionLifeStates(t *testing.T) {
 		t.Errorf("empty ensemble bands = %+v", got)
 	}
 }
+
+// cashflowPV conditions on deaths already observed by the decision year without
+// anticipating future deaths: once Self has died, Self's pension forecasts only
+// its reversion and a single-life annuity on Self forecasts zero.
+func TestCashflowPVRespectsObservedDeaths(t *testing.T) {
+	partner := Life{Age: 60}
+	p := Plan{
+		Capital: 100_000, NeedAnnual: 0, Years: 10,
+		Tax: CTOFlatTax{Rate: 0}, Amortize: true, AmortReturn: 0,
+		Lifetime: &Lifetime{Self: Life{Age: 60}, Partner: &partner},
+		Cashflows: []Cashflow{
+			{FromYear: 0, Annual: 10_000, Owner: Self, Reversion: 0.50},
+			{FromYear: 0, Annual: 6_000, Owner: Partner, Reversion: 0},
+		},
+	}
+	// Self dies at year 4, Partner lives to 10; single-life annuity on Self paying 4 000/yr.
+	lf := p.life(Lives{Self: 4, Partner: 10})
+	lf.annuity, lf.annYear, lf.annJoint = 4_000, 0, false
+
+	// At year 3 (both alive): no clairvoyance, full 10k + 6k + 4k = 20k/yr over 7 remaining years.
+	if got, want := p.cashflowPV(3, 0, lf), 7*20_000.0; math.Abs(got-want) > 1e-9 {
+		t.Errorf("cashflowPV(3) = %.0f, want %.0f (no clairvoyance before death)", got, want)
+	}
+	// At year 4 (Self already dead, Partner alive): 5k reverted + 6k partner + 0 single annuity = 11k/yr over 6 remaining years.
+	if got, want := p.cashflowPV(4, 0, lf), 6*11_000.0; math.Abs(got-want) > 1e-9 {
+		t.Errorf("cashflowPV(4) = %.0f, want %.0f (reverted pension + stopped single-life annuity)", got, want)
+	}
+	// Joint annuity continues to be forecast after Self's death.
+	lf.annJoint = true
+	if got, want := p.cashflowPV(4, 0, lf), 6*15_000.0; math.Abs(got-want) > 1e-9 {
+		t.Errorf("cashflowPV(4) joint = %.0f, want %.0f", got, want)
+	}
+
+	// End-to-end ABW check: with 100k capital, 0% return, 10 years, Self dies at 4
+	// with a non-reverted 10k/yr pension. Before death, total budget is 20k/yr
+	// (10k portfolio + 10k pension -> wealth at year 4 is 60k). From year 4 on,
+	// ABW must spread 60k over the 6 remaining years (10k/yr, zero pension),
+	// exhausting wealth cleanly at year 10 instead of overspending.
+	abw := Plan{
+		Capital: 100_000, NeedAnnual: 0, Years: 10,
+		Tax: CTOFlatTax{Rate: 0}, Amortize: true, AmortReturn: 0,
+		Lifetime:  &Lifetime{Self: Life{Age: 60}, Partner: &partner},
+		Cashflows: []Cashflow{{FromYear: 0, Annual: 10_000, Owner: Self, Reversion: 0}},
+	}
+	res := abw.RunPath(zeros(10), Lives{Self: 4, Partner: 10})
+	if math.Abs(res.Spend[4]-10_000) > 1e-3 {
+		t.Errorf("ABW year 4 spend after Self's death = %.2f, want 10000 (not overspending dead pension)", res.Spend[4])
+	}
+	if res.Ruined {
+		t.Error("ABW plan should not ruin after adapting to observed death")
+	}
+}
