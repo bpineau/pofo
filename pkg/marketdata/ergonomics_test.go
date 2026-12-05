@@ -183,9 +183,110 @@ func TestSearchCatalogAndDescribeBundled(t *testing.T) {
 	}
 }
 
+func TestPanelSelectDropSplit(t *testing.T) {
+	sp, err := marketdata.Bundled("SP500-USD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr, err := marketdata.Bundled("TREASURY-INT-USD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	au, err := marketdata.Bundled("XAUUSD-LBMA")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := marketdata.NewPanel(marketdata.Monthly, sp, tr, au)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sub, err := p.Select("XAUUSD-LBMA", "SP500-USD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sub.IDs) != 2 || sub.IDs[0] != "XAUUSD-LBMA" || sub.IDs[1] != "SP500-USD" {
+		t.Fatalf("Select IDs = %v", sub.IDs)
+	}
+	if _, err := p.Select("SP500-USD", "SP500-USD"); err == nil {
+		t.Fatal("duplicate Select should fail")
+	}
+	if _, err := p.Select("NOPE"); err == nil {
+		t.Fatal("unknown Select should fail")
+	}
+
+	dropped, err := p.Drop("TREASURY-INT-USD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(dropped.IDs) != 2 || dropped.IDs[0] != "SP500-USD" || dropped.IDs[1] != "XAUUSD-LBMA" {
+		t.Fatalf("Drop IDs = %v", dropped.IDs)
+	}
+	if _, err := p.Drop("SP500-USD", "TREASURY-INT-USD", "XAUUSD-LBMA"); err == nil {
+		t.Fatal("dropping every column should fail")
+	}
+	if _, err := p.Drop("NOPE"); err == nil {
+		t.Fatal("unknown Drop should fail")
+	}
+
+	cut := time.Date(2010, 12, 31, 0, 0, 0, 0, time.UTC)
+	before, after := p.Split(cut)
+	if before.Len()+after.Len() != p.Len() {
+		t.Fatalf("Split lost periods: %d + %d != %d", before.Len(), after.Len(), p.Len())
+	}
+	if before.Ends[before.Len()-1].After(cut) || !after.Ends[0].After(cut) {
+		t.Fatalf("Split boundary wrong: before last=%s, after first=%s", before.Ends[before.Len()-1], after.Ends[0])
+	}
+}
+
 func ExampleSearchCatalog() {
 	hits := marketdata.SearchCatalog(marketdata.CatalogQuery{Query: "IWDA"})
 	fmt.Println(hits[0].ID, hits[0].Currency)
 	// Output:
 	// IE00B4L5Y983 USD
+}
+
+func ExamplePanel_Split() {
+	sp, err := marketdata.Bundled("SP500-USD")
+	if err != nil {
+		panic(err)
+	}
+	tr, err := marketdata.Bundled("TREASURY-INT-USD")
+	if err != nil {
+		panic(err)
+	}
+	p, err := marketdata.NewPanel(marketdata.Monthly, sp, tr)
+	if err != nil {
+		panic(err)
+	}
+	train, test := p.Split(time.Date(2015, 12, 31, 0, 0, 0, 0, time.UTC))
+	fmt.Println(train.Len() > 0, test.Len() > 0, train.Len()+test.Len() == p.Len())
+	// Output:
+	// true true true
+}
+
+func ExamplePanel_Drop() {
+	sp, err := marketdata.Bundled("SP500-USD")
+	if err != nil {
+		panic(err)
+	}
+	tr, err := marketdata.Bundled("TREASURY-INT-USD")
+	if err != nil {
+		panic(err)
+	}
+	au, err := marketdata.Bundled("XAUUSD-LBMA")
+	if err != nil {
+		panic(err)
+	}
+	p, err := marketdata.NewPanel(marketdata.Monthly, sp, tr, au)
+	if err != nil {
+		panic(err)
+	}
+	sub, err := p.Drop("TREASURY-INT-USD")
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(sub.IDs)
+	// Output:
+	// [SP500-USD XAUUSD-LBMA]
 }

@@ -273,6 +273,87 @@ func (p *Panel) Between(from, to time.Time) *Panel {
 	return p.pick(keep)
 }
 
+// Split partitions p cleanly at the civil date at into two disjoint panels:
+// before contains every period ending on or before at, and after contains
+// every period ending strictly after at. Neither panel shares periods, making
+// train/test splits safe from off-by-one overlap.
+func (p *Panel) Split(at time.Time) (before, after *Panel) {
+	cut := dayUTC(at)
+	var lo, hi []int
+	for t, e := range p.Ends {
+		if !e.After(cut) {
+			lo = append(lo, t)
+		} else {
+			hi = append(hi, t)
+		}
+	}
+	return p.pick(lo), p.pick(hi)
+}
+
+// Select returns a new panel containing only the listed columns in the given
+// order, preserving dates, cadence and provenance. An empty list, an unknown
+// column or a duplicate column name is an error.
+func (p *Panel) Select(ids ...string) (*Panel, error) {
+	if len(ids) == 0 {
+		return nil, errors.New("marketdata: Panel.Select: no columns requested")
+	}
+	seen := make(map[string]bool, len(ids))
+	out := &Panel{
+		Freq:    p.Freq,
+		Starts:  slices.Clone(p.Starts),
+		Ends:    slices.Clone(p.Ends),
+		IDs:     make([]string, len(ids)),
+		R:       make([][]float64, len(ids)),
+		cadence: p.cadence,
+		meta:    make(map[string]*Series, len(ids)),
+	}
+	for k, id := range ids {
+		if seen[id] {
+			return nil, fmt.Errorf("marketdata: Panel.Select: duplicate column %s", id)
+		}
+		i := p.column(id)
+		if i < 0 {
+			return nil, fmt.Errorf("marketdata: Panel.Select: no column %s (the panel holds %s)", id, strings.Join(p.IDs, ", "))
+		}
+		seen[id] = true
+		out.IDs[k] = id
+		out.R[k] = slices.Clone(p.R[i])
+		if m := p.meta[id]; m != nil {
+			out.meta[id] = m
+		}
+	}
+	return out, nil
+}
+
+// Drop returns a new panel with the listed columns removed, preserving the
+// remaining columns' order, dates, cadence and provenance. An empty list, an
+// unknown column, a duplicate column name, or dropping every column is an error.
+func (p *Panel) Drop(ids ...string) (*Panel, error) {
+	if len(ids) == 0 {
+		return nil, errors.New("marketdata: Panel.Drop: no columns requested")
+	}
+	drop := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		if drop[id] {
+			return nil, fmt.Errorf("marketdata: Panel.Drop: duplicate column %s", id)
+		}
+		if p.column(id) < 0 {
+			return nil, fmt.Errorf("marketdata: Panel.Drop: no column %s (the panel holds %s)", id, strings.Join(p.IDs, ", "))
+		}
+		drop[id] = true
+	}
+	keep := make([]string, 0, len(p.IDs)-len(drop))
+	for _, id := range p.IDs {
+		if !drop[id] {
+			keep = append(keep, id)
+		}
+	}
+	if len(keep) == 0 {
+		return nil, errors.New("marketdata: Panel.Drop: cannot drop every column")
+	}
+	return p.Select(keep...)
+}
+
 // Pick returns the listed periods, in the order listed: a SAMPLE of periods,
 // such as the worst decile of one column (metrics.LowestK), on which the
 // other columns are then read (the conditional mean of a hedge over an
