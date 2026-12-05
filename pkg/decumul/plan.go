@@ -431,8 +431,10 @@ type Plan struct {
 	// Envelopes splits the growth sleeve into ordered tax pockets (CTO, PEA,
 	// AV), drained in slice order. nil keeps the historical single pocket
 	// taxed by Tax with zero initial embedded gain. When non-empty, each
-	// Envelope.Amount must be non-negative and their sum must be positive
-	// (otherwise the kernel panics rather than duplicating starting capital).
+	// Envelope.Amount must be non-negative and, with several pockets, their sum
+	// positive: DrawContext, SimulateOnContext and RuinProbOnContext return an
+	// error otherwise, and the plain drivers panic rather than duplicate the
+	// starting capital.
 	Envelopes []Envelope
 	// Inflation is the expected inflation rate per year, a FRACTION (0.02 =
 	// 2 %/yr); 0 taxes real gains, the historical behaviour. The kernel runs

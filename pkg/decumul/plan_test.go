@@ -1,6 +1,7 @@
 package decumul
 
 import (
+	"context"
 	"math"
 	"testing"
 
@@ -509,6 +510,27 @@ func TestOverridesFlexMatchesKernel(t *testing.T) {
 		moved := p.RuinProbOn(d, 2) != flex.RuinProbOn(d, 2) || p.SimulateOn(d, 2).Outcome().TerminalP50 != flex.SimulateOn(d, 2).Outcome().TerminalP50
 		if p.OverridesFlex() == moved {
 			t.Errorf("%s: OverridesFlex = %v but a flex cut moved the result: %v", name, p.OverridesFlex(), moved)
+		}
+	}
+}
+
+// An envelope book that cannot split the sleeve is an error from the
+// context-aware drivers, not a panic deep in a worker.
+func TestInvalidEnvelopesAreErrors(t *testing.T) {
+	for name, envs := range map[string][]Envelope{
+		"negative":   {{Name: "CTO", Amount: -1}},
+		"zero total": {{Name: "CTO"}, {Name: "PEA"}},
+	} {
+		p := Plan{Capital: 1e6, NeedAnnual: 40000, Years: 10, Envelopes: envs,
+			Source: scenario.ParametricSource{Mu: 0.04, Sigma: 0.1, Df: 5, Periods: 10}}
+		if _, err := p.DrawContext(context.Background(), 10, 1, 1); err == nil {
+			t.Errorf("%s: DrawContext accepted the book", name)
+		}
+		valid := p
+		valid.Envelopes = nil
+		d := valid.Draw(10, 1, 1)
+		if _, err := p.SimulateOnContext(context.Background(), d, 1); err == nil {
+			t.Errorf("%s: SimulateOnContext accepted the book", name)
 		}
 	}
 }

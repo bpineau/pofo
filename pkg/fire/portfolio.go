@@ -67,7 +67,7 @@ func (c Coverage) Notes() []string {
 			c.DeflatorStart.Format("2006-01")))
 	}
 	if !c.DeflatorEnd.IsZero() {
-		out = append(out, fmt.Sprintf("History after %s is left out: the inflation series ends there, and later months cannot be deflated.",
+		out = append(out, fmt.Sprintf("History from %s on is left out: the inflation series ends with that month, and a month needs the price level at its end to be deflated.",
 			c.DeflatorEnd.Format("2006-01")))
 	}
 	if c.GapMonths > 0 {

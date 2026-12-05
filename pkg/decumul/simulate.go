@@ -71,13 +71,17 @@ func (p Plan) Draw(nPaths, workers int, seed uint64) Draws {
 // DrawContext is Draw with cancellation between paths. Context-aware sources
 // also check cancellation inside a draw. It returns an error when Source is
 // nil or yields fewer periods than the plan requires (Years*12 when Monthly,
-// Years otherwise), and returns no partial draws on error.
+// Years otherwise), or when Plan.Envelopes is invalid (see Plan), and returns
+// no partial draws on error.
 func (p Plan) DrawContext(ctx context.Context, nPaths, workers int, seed uint64) (Draws, error) {
 	if err := ctx.Err(); err != nil {
 		return Draws{}, err
 	}
 	if p.Source == nil {
 		return Draws{}, fmt.Errorf("decumul: plan has no return source")
+	}
+	if err := p.validateEnvelopes(); err != nil {
+		return Draws{}, err
 	}
 	if want := p.requiredPeriods(); want > 0 && p.Source.Len() < want {
 		return Draws{}, fmt.Errorf("decumul: source yields %d periods, need at least %d", p.Source.Len(), want)
@@ -176,6 +180,9 @@ func (p Plan) SimulateOn(d Draws, workers int) Ensemble {
 
 // validateDraws checks that every return sequence in d is long enough for p.
 func (p Plan) validateDraws(d Draws) error {
+	if err := p.validateEnvelopes(); err != nil {
+		return err
+	}
 	want := p.requiredPeriods()
 	if want <= 0 {
 		return nil
@@ -190,8 +197,8 @@ func (p Plan) validateDraws(d Draws) error {
 
 // SimulateOnContext is SimulateOn with cancellation between paths and at
 // annual or monthly steps. It returns an error when any draw has fewer periods
-// than the plan requires (Years*12 when Monthly, Years otherwise). Cancellation
-// discards the partial ensemble.
+// than the plan requires (Years*12 when Monthly, Years otherwise) or
+// Plan.Envelopes is invalid. Cancellation discards the partial ensemble.
 func (p Plan) SimulateOnContext(ctx context.Context, d Draws, workers int) (Ensemble, error) {
 	if err := ctx.Err(); err != nil {
 		return Ensemble{}, err

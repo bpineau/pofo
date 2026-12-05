@@ -1,6 +1,9 @@
 package decumul
 
-import "math"
+import (
+	"fmt"
+	"math"
+)
 
 // Envelope is one tax wrapper (a French CTO, PEA or assurance-vie) holding a
 // slice of the growth sleeve. Amounts are relative: the growth part of the
@@ -285,4 +288,22 @@ func (ps pocketOps) deposit(amount float64) {
 	}
 	ps[0].value += amount
 	ps[0].cost += amount
+}
+
+// validateEnvelopes reports the envelope book newPockets refuses: a negative
+// Amount, or several pockets with no positive total to split the sleeve by.
+// The context-aware drivers return it as an error; the plain ones still
+// panic in newPockets, which is a programming error there.
+func (p *Plan) validateEnvelopes() error {
+	sum := 0.0
+	for _, e := range p.Envelopes {
+		if e.Amount < 0 || math.IsNaN(e.Amount) {
+			return fmt.Errorf("decumul: envelope %q has a negative or NaN Amount", e.Name)
+		}
+		sum += e.Amount
+	}
+	if len(p.Envelopes) > 1 && sum <= 0 {
+		return fmt.Errorf("decumul: %d envelopes need a positive total Amount to split the sleeve", len(p.Envelopes))
+	}
+	return nil
 }
