@@ -16,22 +16,23 @@
 //   - [Compute] turns a dated value series into [Stats]: CAGR, volatility,
 //     Sharpe, Sortino, Ulcer, max drawdown, time to recovery, skew and
 //     kurtosis, annualized at the series' own cadence ([PeriodsPerYear]).
-//   - [Returns] and [Mean] are the building blocks; [CalendarReturns] the
-//     yearly or monthly table; [Drawdowns] the running drawdown, and
-//     [DrawdownEpisodes] and [MaxDrawdown] the dated episodes ([Episode]);
-//     [RollingCAGRs] every dated N-year holding period ([HoldingPeriod]),
-//     which [RollingCAGR] summarizes.
+//   - [Returns], [LogReturns] and [Mean] are the building blocks;
+//     [CalendarReturns] the yearly or monthly table; [Drawdowns] the running
+//     drawdown, and [DrawdownEpisodes] and [MaxDrawdown] the dated episodes
+//     ([Episode]); [RollingCAGRs] every dated N-year holding period
+//     ([HoldingPeriod]), which [RollingCAGR] summarizes; [RollingMaxDrawdown]
+//     and [RollingInfoRatio] join the rolling wrappers.
 //   - [Corr], [CorrelationMatrix] and [Covariance] relate return columns
 //     measured on one calendar; [Regress] fits one on several ([Regression]);
 //     [Track] measures a replica against what it follows ([Tracking]).
-//     [ShrinkageCovariance] explicitly shrinks sample off-diagonal covariance;
-//     [RegressHAC] supplies Newey-West robust coefficient standard errors.
+//     [ShrinkageCovariance] and [LedoitWolfCovariance] regularize sample
+//     covariance; [RegressHAC] supplies Newey-West robust standard errors.
 //   - [BlockBootstrap] estimates uncertainty of CAGR, volatility and Sharpe
 //     with circular moving blocks and an explicit seed ([BootstrapOptions]).
 //     [Brinson] attributes one period's active return to allocation,
 //     selection and interaction ([BrinsonAttribution]).
-//   - [LowestK] and [HighestK] date a sample's extremes; [VaR] and [CVaR]
-//     read its tail.
+//   - [LowestK] and [HighestK] date a sample's extremes; [VaR], [CVaR],
+//     [Omega], [GainToPain] and [WinRate] read tails and payoff asymmetry.
 //   - [TWR] and [IRR] measure a series that carries external flows ([Flow]);
 //     [FlowIndex] is its flow-neutral growth, what its statistics read, and
 //     [Report] the period table and track record over it.

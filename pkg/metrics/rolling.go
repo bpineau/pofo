@@ -97,6 +97,41 @@ func RollingUlcer(dates []time.Time, values []float64, years float64) ([]time.Ti
 	})
 }
 
+// RollingMaxDrawdown is the deepest peak-to-trough loss (a non-positive
+// fraction, e.g. -0.25 for -25 %) within each trailing calendar window of the
+// given length in years.
+func RollingMaxDrawdown(dates []time.Time, values []float64, years float64) ([]time.Time, []float64, bool) {
+	return Rolling(dates, values, years, func(w []float64) float64 {
+		dd := Drawdowns(w)
+		worst := 0.0
+		for _, d := range dd {
+			if d < worst {
+				worst = d
+			}
+		}
+		return worst
+	})
+}
+
+// RollingInfoRatio is the annualized information ratio (mean active return
+// over sample tracking error) of each trailing calendar window of the given
+// length in years, on date-paired returns annualized at the paired cadence.
+// A window with fewer than two pairs or zero tracking error reads NaN.
+func RollingInfoRatio(dates []time.Time, values []float64, benchDates []time.Time, benchValues []float64, years float64) ([]time.Time, []float64, bool) {
+	p := pairReturns(dates, values, benchDates, benchValues)
+	ppy := p.cadence()
+	return rollingPaired(p, years, func(own, bench []float64) float64 {
+		if len(own) < 2 {
+			return math.NaN()
+		}
+		te := TrackingError(own, bench, ppy)
+		if !(te > 0) || isNaNOrInf(te) {
+			return math.NaN()
+		}
+		return (Mean(own) - Mean(bench)) * ppy / te
+	})
+}
+
 // RollingBeta is Beta over every trailing calendar window of the given length
 // in years: the slope of the series' simple returns on the benchmark's, both
 // as fractions, paired by date as Beta pairs them (both returns over the

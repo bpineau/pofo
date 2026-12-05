@@ -48,6 +48,112 @@ func ShrinkageCovariance(returns [][]float64, shrinkage float64) ([][]float64, e
 	return cov, nil
 }
 
+// LedoitWolfCovariance computes the Ledoit-Wolf (2004) linear shrinkage
+// covariance estimator toward the scaled identity target mu*I, returning both
+// the shrunk per-period covariance matrix (squared fractions) and the
+// analytical optimal shrinkage intensity in [0,1].
+//
+// The shrinkage intensity is estimated from the demeaned return cross-products
+// per Ledoit and Wolf, "A Well-Conditioned Estimator for Large-Dimensional
+// Covariance Matrices", Journal of Multivariate Analysis 88(2), 2004, and then
+// applied to the sample covariance [Covariance] so shrinkage=0 matches
+// [Covariance] identically and shrinkage=1 yields mu*I.
+//
+// returns is [asset][period], finite samples on one calendar with at least
+// two observations. Empty, ragged or nonfinite samples are errors.
+func LedoitWolfCovariance(returns [][]float64) (cov [][]float64, shrinkage float64, err error) {
+	if len(returns) == 0 || len(returns[0]) < 2 {
+		return nil, 0, fmt.Errorf("metrics: LedoitWolfCovariance: need assets with at least two observations")
+	}
+	if err := checkRectangular("LedoitWolfCovariance", returns); err != nil {
+		return nil, 0, err
+	}
+	p, n := len(returns), len(returns[0])
+	for i, row := range returns {
+		for j, v := range row {
+			if isNaNOrInf(v) {
+				return nil, 0, fmt.Errorf("metrics: LedoitWolfCovariance: asset %d observation %d is not finite", i, j)
+			}
+		}
+	}
+	sample, err := Covariance(returns)
+	if err != nil {
+		return nil, 0, err
+	}
+	// Demean each asset and build the 1/n MLE covariance S_n used in Ledoit-Wolf's
+	// Frobenius-norm moments.
+	means := make([]float64, p)
+	for i, row := range returns {
+		means[i] = Mean(row)
+	}
+	nf := float64(n)
+	scale := float64(n-1) / nf
+	sn := squareMatrix(p)
+	var traceSn float64
+	for i := range p {
+		for j := range p {
+			v := sample[i][j] * scale
+			if isNaNOrInf(v) {
+				return nil, 0, fmt.Errorf("metrics: LedoitWolfCovariance: covariance overflows")
+			}
+			sn[i][j] = v
+		}
+		traceSn += sn[i][i]
+	}
+	muSn := traceSn / float64(p)
+	var d2 float64
+	for i := range p {
+		for j := range p {
+			diff := sn[i][j]
+			if i == j {
+				diff -= muSn
+			}
+			d2 += diff * diff
+		}
+	}
+	d2 /= float64(p)
+
+	var delta float64
+	if d2 > 0 {
+		var b2Sum float64
+		x := make([]float64, p)
+		for t := range n {
+			for i := range p {
+				x[i] = returns[i][t] - means[i]
+			}
+			for i := range p {
+				xi := x[i]
+				for j := range p {
+					diff := xi*x[j] - sn[i][j]
+					b2Sum += diff * diff
+				}
+			}
+		}
+		b2Bar := b2Sum / (nf * nf * float64(p))
+		b2 := math.Min(b2Bar, d2)
+		delta = b2 / d2
+		if isNaNOrInf(delta) {
+			return nil, 0, fmt.Errorf("metrics: LedoitWolfCovariance: shrinkage intensity overflows")
+		}
+		delta = math.Max(0, math.Min(1, delta))
+	}
+
+	var traceS float64
+	for i := range p {
+		traceS += sample[i][i]
+	}
+	muS := traceS / float64(p)
+	for i := range p {
+		for j := range p {
+			sample[i][j] *= 1 - delta
+			if i == j {
+				sample[i][j] += delta * muS
+			}
+		}
+	}
+	return sample, delta, nil
+}
+
 // RegressHAC fits the same intercept and coefficients as Regress, replacing
 // their classical standard errors and t-statistics with the Newey-West HAC
 // sandwich estimator. Bartlett weights are 1-lag/(lags+1), with lags in
