@@ -48,7 +48,9 @@ import (
 // fs.ErrNotExist and says what to ask for instead.
 //
 // The series is the one the binary was built with, so a data refresh moves
-// its numbers.
+// its numbers. Treat returned Points as read-only and call [Series.Clone]
+// before mutating Points elements in place, matching [Client.Fetch] and
+// [Client.FetchExtended].
 func Bundled(id string) (*Series, error) {
 	base, sim := SplitSim(id)
 	asset := CanonicalID(base)

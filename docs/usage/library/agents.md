@@ -6,13 +6,18 @@
    over HTTP (`/mcp`, `/api/v1/`) or local stdio (`pofo -mcp-stdio -offline`),
    plus typed Go invocation via `remote.Call`.
 2. **Direct Go library (`pkg/*`)** -- deterministic, offline-capable analysis
-   with explicit errors, detached series clones, and high-level entry points.
+   with explicit errors, shared read-only cached series (call `Series.Clone`
+   before mutating `Points` elements in place), and high-level entry points.
 
 ## Safe defaults for agent code
 
 - **Offline first:** start from `marketdata.NewOfflineClient("")` (embedded
   bundle and snapshots only) or `marketdata.NewOfflineClient(marketdata.DefaultCacheDir())`
   (cache plus bundle). Never read cache JSON files directly.
+- **Treat loaded `Points` as read-only:** `Client.Fetch`, `FetchExtended`,
+  `Load` and `Bundled` return series whose `Points` slice must not be mutated
+  in place (memoized reads share clipped backing arrays). Call
+  `Series.Clone()` before editing elements in place.
 - **Discover IDs before querying:** call `marketdata.SearchCatalog` for catalog
   funds/indices and `marketdata.DescribeBundled` for bundled references, rates,
   inflation indices and SIM reconstructions.

@@ -99,6 +99,10 @@ type FetchOptions struct {
 // Plain identifiers skip the extension: FetchExtended("VOO", …) behaves
 // like Fetch plus the window and currency handling, so it is safe to route
 // every asset of a portfolio through this single entry point.
+//
+// As with [Client.Fetch], memoized reads share capacity-clipped read-only
+// Points slices with the client's in-memory cache; do not mutate Points
+// elements in place without calling [Series.Clone] first.
 func (c *Client) FetchExtended(ctx context.Context, id string, opt FetchOptions) (*Series, error) {
 	return c.coalesced(ctx, id, opt)
 }

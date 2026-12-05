@@ -205,6 +205,11 @@ func (spec fetchSpec) currencyOK(currency string) bool {
 // ISINs when no direct quote exists (typically European listings needing an
 // exchange suffix). An ISIN is resolved via the Yahoo search API, then the
 // Financial Times, then Morningstar.
+//
+// Memoized reads return a shallow Series copy sharing capacity-clipped
+// read-only slices (Points, Dividends, Junctions, Warnings) with the client's
+// in-memory cache; do not mutate Points elements in place without calling
+// [Series.Clone] first.
 func (c *Client) Fetch(ctx context.Context, id string, from time.Time) (*Series, error) {
 	return c.fetch(ctx, id, from, fetchSpec{})
 }

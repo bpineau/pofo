@@ -43,6 +43,10 @@ import (
 // an error wrapping ErrUnknownCurrency rather than the series passed through
 // unconverted. NoConvert with a Currency that is not the series' own is
 // ErrWrongCurrency, as for a fetch.
+//
+// Treat returned Points slices as read-only: memoized reads share
+// capacity-clipped backing arrays with the client cache. Call [Series.Clone]
+// before mutating Points elements in place.
 // Raw asks for unadjusted closes, which no bundled series holds (they are
 // total returns), so Raw skips the bundle.
 //
