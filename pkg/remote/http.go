@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
 	"io"
 	"math"
 	"mime"
@@ -385,12 +384,6 @@ func validRPCID(id json.RawMessage) bool {
 	trailing := len(mantissa) - len(strings.TrimRight(mantissa, "0"))
 	return exponent+int64(trailing) >= int64(fractional)
 }
-func rpcFail(w http.ResponseWriter, r *http.Request, id json.RawMessage, code int, msg string) {
-	if !validRPCID(id) {
-		id = json.RawMessage("null")
-	}
-	writeJSON(w, r, rpcResponse{JSONRPC: "2.0", ID: id, Error: &rpcError{code, msg}}, 200)
-}
 func acceptsMCP(s string) bool {
 	jsonOK, sseOK := false, false
 	for _, part := range strings.Split(s, ",") {
@@ -428,121 +421,20 @@ func (h *httpServer) mcp(w http.ResponseWriter, r *http.Request) {
 		h.failure(w, r, e)
 		return
 	}
-	var env rpcEnvelope
-	if err := Decode(b, &env); err != nil {
-		code := -32600
-		if !json.Valid(b) {
-			code = -32700
-		}
-		rpcFail(w, r, nil, code, "Invalid JSON-RPC message")
+	out := handleMCP(r.Context(), h.service, func(_ context.Context, name string, input []byte) (*Result, error) {
+		return h.execute(r, name, input)
+	}, b)
+	if out.badNoID {
+		w.WriteHeader(400)
 		return
 	}
-	if env.JSONRPC != "2.0" || len(env.ID) > 0 && !validRPCID(env.ID) || env.Method == "" {
-		rpcFail(w, r, nil, -32600, "Invalid JSON-RPC envelope")
-		return
-	}
-	if len(env.Result) > 0 || len(env.Error) > 0 {
-		rpcFail(w, r, env.ID, -32600, "Unexpected response message")
-		return
-	}
-	if len(env.ID) == 0 {
-		if !strings.HasPrefix(env.Method, "notifications/") {
-			w.WriteHeader(400)
-			return
-		}
+	if out.notification {
 		w.WriteHeader(202)
 		return
 	}
-	respond := func(value any) { writeJSON(w, r, rpcResponse{JSONRPC: "2.0", ID: env.ID, Result: value}, 200) }
-	params := env.Params
-	if len(params) == 0 {
-		params = []byte("{}")
-	}
-	switch env.Method {
-	case "initialize":
-		var p struct {
-			ProtocolVersion string                     `json:"protocolVersion"`
-			Capabilities    map[string]json.RawMessage `json:"capabilities"`
-			ClientInfo      map[string]json.RawMessage `json:"clientInfo"`
-			Meta            map[string]json.RawMessage `json:"_meta,omitempty"`
-		}
-		var clientName, clientVersion string
-		decodeErr := Decode(params, &p)
-		nameErr := json.Unmarshal(p.ClientInfo["name"], &clientName)
-		versionErr := json.Unmarshal(p.ClientInfo["version"], &clientVersion)
-		if decodeErr != nil || p.ProtocolVersion == "" || p.Capabilities == nil || nameErr != nil || versionErr != nil || clientName == "" || clientVersion == "" {
-			rpcFail(w, r, env.ID, -32602, "Invalid initialize parameters")
-			return
-		}
-		respond(map[string]any{"protocolVersion": ProtocolVersion, "capabilities": map[string]any{"tools": map[string]any{}}, "serverInfo": map[string]string{"name": "pofo", "version": h.service.Version}, "instructions": Instructions})
-	case "ping":
-		var p struct {
-			Meta map[string]json.RawMessage `json:"_meta,omitempty"`
-		}
-		if Decode(params, &p) != nil {
-			rpcFail(w, r, env.ID, -32602, "Invalid ping parameters")
-			return
-		}
-		respond(map[string]any{})
-	case "tools/list":
-		var p struct {
-			Cursor string                     `json:"cursor,omitempty"`
-			Meta   map[string]json.RawMessage `json:"_meta,omitempty"`
-		}
-		if Decode(params, &p) != nil || p.Cursor != "" {
-			rpcFail(w, r, env.ID, -32602, "This tool list has no cursor")
-			return
-		}
-		respond(map[string]any{"tools": Tools()})
-	case "tools/call":
-		var p struct {
-			Name      string                     `json:"name"`
-			Arguments json.RawMessage            `json:"arguments,omitempty"`
-			Meta      map[string]json.RawMessage `json:"_meta,omitempty"`
-		}
-		if Decode(params, &p) != nil || p.Name == "" {
-			rpcFail(w, r, env.ID, -32602, "Invalid tool call")
-			return
-		}
-		known := false
-		for _, op := range operations {
-			if op.name == p.Name {
-				known = true
-			}
-		}
-		if !known {
-			rpcFail(w, r, env.ID, -32602, "Unknown tool")
-			return
-		}
-		if len(p.Arguments) == 0 {
-			p.Arguments = []byte("{}")
-		}
-		start := time.Now()
-		result, err := h.execute(r, p.Name, p.Arguments)
-		var domain any = result
-		code := ""
-		if err != nil {
-			pe := publicError(err)
-			domain = ErrorResult{pe}
-			code = pe.Code
-		}
-		text, marshalErr := json.Marshal(domain)
-		if marshalErr != nil {
-			text, _ = json.Marshal(ErrorResult{&Error{Code: "internal_error", Message: "Result could not be encoded."}})
-			err = marshalErr
-			code = "internal_error"
-		}
-		response := rpcResponse{JSONRPC: "2.0", ID: env.ID, Result: toolResult{[]content{{"text", string(text)}}, err != nil}}
-		encoded, _ := json.Marshal(response)
-		if len(encoded) > MaxResponseBytes {
-			code = "response_too_large"
-			text, _ = json.Marshal(ErrorResult{&Error{Code: code, Message: "Remove sections or split the request; response exceeds 1 MiB."}})
-			response.Result = toolResult{[]content{{"text", string(text)}}, true}
-		}
-		n, _ := writeJSON(w, r, response, 200)
-		h.observe(r, p.Name, start, n, code)
-	default:
-		rpcFail(w, r, env.ID, -32601, fmt.Sprintf("Unknown method %q", env.Method))
+	n, _ := writeJSON(w, r, out.response, 200)
+	if out.hasToolMetrics {
+		h.observe(r, out.toolName, out.toolStart, n, out.toolCode)
 	}
 }
 

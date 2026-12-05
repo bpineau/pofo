@@ -118,6 +118,30 @@ func (s *Service) Execute(ctx context.Context, name string, input json.RawMessag
 	return r, nil
 }
 
+// Call executes a named operation on s with a typed Go input struct and
+// returns the typed result payload Out alongside the full metadata/warnings
+// envelope, avoiding raw JSON assembly and interface type assertions in Go
+// consumers.
+func Call[In, Out any](ctx context.Context, s *Service, name string, in In) (*Result, Out, error) {
+	var zero Out
+	if s == nil {
+		return nil, zero, invalid("", "Service is nil.")
+	}
+	raw, err := json.Marshal(in)
+	if err != nil {
+		return nil, zero, &Error{Code: "malformed_json", Message: err.Error()}
+	}
+	res, err := s.Execute(ctx, name, raw)
+	if err != nil {
+		return nil, zero, err
+	}
+	data, ok := res.Data.(Out)
+	if !ok {
+		return nil, zero, &Error{Code: "internal_error", Message: fmt.Sprintf("Operation %s returned %T, not %T.", name, res.Data, zero)}
+	}
+	return res, data, nil
+}
+
 // Decode rejects duplicate keys at any depth, unknown struct fields, null root,
 // trailing values and excessive nesting. It accepts at most MaxRequestBytes.
 func Decode(data []byte, dst any) error {

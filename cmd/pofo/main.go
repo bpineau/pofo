@@ -27,6 +27,7 @@ import (
 	"github.com/bpineau/pofo/pkg/datasets"
 	"github.com/bpineau/pofo/pkg/marketdata"
 	"github.com/bpineau/pofo/pkg/portfolio"
+	"github.com/bpineau/pofo/pkg/remote"
 	"github.com/bpineau/pofo/pkg/report"
 	"github.com/bpineau/pofo/pkg/seo"
 	"github.com/bpineau/pofo/pkg/suggest"
@@ -173,6 +174,7 @@ func run(ctx context.Context, argv []string) error {
 	fs.StringVar(&opt.cfBeaconToken, "cf-beacon-token", "", "Cloudflare Web Analytics site token: with -serve or -fire, put the cookieless beacon on every HTML page (empty = read POFO_CF_BEACON_TOKEN from the environment; both empty = feature off)")
 	fs.BoolVar(&opt.serveAPI, "serve-api", false, "with -serve: enable the read-only numerical HTTP API at /api/v1/")
 	fs.BoolVar(&opt.serveMCP, "serve-mcp", false, "with -serve: enable the stateless MCP endpoint at /mcp")
+	mcpStdio := fs.Bool("mcp-stdio", false, "serve the read-only MCP JSON-RPC 2.0 server over stdin/stdout, then exit on EOF")
 	fs.StringVar(&opt.serveOrigins, "serve-origins", "", "with -serve-api/-serve-mcp: comma-separated exact allowed browser origins (default none)")
 	fs.IntVar(&opt.foreignPerHour, "serve-foreign-per-hour", 10, "with -serve: how many identifiers outside the bundled catalog one client may have fetched from the quote sources per hour (0 = refuse them all, catalog only)")
 	fs.IntVar(&opt.foreignGlobalPerHour, "serve-foreign-global-per-hour", 60, "with -serve: the same budget for the whole process, all clients together")
@@ -332,6 +334,12 @@ Options:
 	}
 	if opt.indexNowKey != "" && !seo.ValidIndexNowKey(opt.indexNowKey) {
 		return fmt.Errorf("invalid -indexnow-key %q: 8 to 128 letters, digits and dashes", opt.indexNowKey)
+	}
+
+	if *mcpStdio {
+		c := opt.newClient(opt.cacheAge)
+		c.Controls = marketdata.NewControls(60, time.Minute, 10)
+		return remote.ServeStdio(ctx, remote.New(c, "cli"), os.Stdin, os.Stdout)
 	}
 
 	if len(files) == 0 && *assetsList == "" && *ratesFlag == "" && *dumpList == "" && *pairArg == "" && !*warmup && !*genSimdata && !*verifySimdata && !*verifyData && !*suggestFlag && !*coverageFlag && !*sweepFlag && !*fireFlag && !*serveFlag {
