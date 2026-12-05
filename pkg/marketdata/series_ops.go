@@ -207,6 +207,9 @@ func (s *Series) Trim(from, to time.Time) *Series {
 //
 // Metadata is carried over; Dividends are not rescaled (see Rebase).
 func (s *Series) LessFee(annual float64) (*Series, error) {
+	if s.isRate() {
+		return nil, fmt.Errorf("marketdata: LessFee %s: annualized rate level cannot carry an asset fee (convert with CashIndex or Accrue first)", s.symbol())
+	}
 	if !(annual < 1) || math.IsInf(annual, -1) {
 		return nil, fmt.Errorf("marketdata: LessFee %s: annual charge %v is not below 1 (a FRACTION per year: 0.0085 for 0.85 %%/yr)", s.symbol(), annual)
 	}

@@ -56,46 +56,65 @@ type rateSource struct {
 	field    string // nyfed only: "" for the rate itself, or "targetRateTo"
 }
 
-// rateSpec describes one symbol: where to read it, and at what cadence.
+// rateSpec describes one symbol: where to read it, its currency, its market
+// day-count convention, and at what cadence.
 type rateSpec struct {
-	sources []rateSource
-	name    string
-	monthly bool // periods are months, dated at month end
+	sources  []rateSource
+	name     string
+	currency string
+	dayCount DayCount
+	monthly  bool // periods are months, dated at month end
 }
 
 var policyRates = map[string]rateSpec{
 	"^ESTR": {
-		sources: []rateSource{{rateDBnomics, "ECB/EST/B.EU000A2X2A25.WT", ""}},
-		name:    "Euro short-term rate (ESTR, overnight)",
+		sources:  []rateSource{{rateDBnomics, "ECB/EST/B.EU000A2X2A25.WT", ""}},
+		name:     "Euro short-term rate (ESTR, overnight)",
+		currency: "EUR",
+		dayCount: Actual360,
 	},
 	"^EONIA": {
-		sources: []rateSource{{rateDBnomics, "ECB/EON/D.EONIA_TO.RATE", ""}},
-		name:    "Euro overnight index average (EONIA, discontinued 2022-01)",
+		sources:  []rateSource{{rateDBnomics, "ECB/EON/D.EONIA_TO.RATE", ""}},
+		name:     "Euro overnight index average (EONIA, discontinued 2022-01)",
+		currency: "EUR",
+		dayCount: Actual360,
 	},
 	"^ECB-DFR": {
-		sources: []rateSource{{rateDBnomics, "ECB/FM/D.U2.EUR.4F.KR.DFR.LEV", ""}, {rateFRED, "ECBDFR", ""}},
-		name:    "ECB deposit facility rate",
+		sources:  []rateSource{{rateDBnomics, "ECB/FM/D.U2.EUR.4F.KR.DFR.LEV", ""}, {rateFRED, "ECBDFR", ""}},
+		name:     "ECB deposit facility rate",
+		currency: "EUR",
+		dayCount: Actual360,
 	},
 	"^ECB-MRO": {
-		sources: []rateSource{{rateDBnomics, "ECB/FM/D.U2.EUR.4F.KR.MRR_FR.LEV", ""}, {rateFRED, "ECBMRRFR", ""}},
-		name:    "ECB main refinancing rate (fixed-rate tenders)",
+		sources:  []rateSource{{rateDBnomics, "ECB/FM/D.U2.EUR.4F.KR.MRR_FR.LEV", ""}, {rateFRED, "ECBMRRFR", ""}},
+		name:     "ECB main refinancing rate (fixed-rate tenders)",
+		currency: "EUR",
+		dayCount: Actual360,
 	},
 	"^EURIBOR3M": {
-		sources: []rateSource{{rateDBnomics, "ECB/FM/M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA", ""}},
-		name:    "Euribor 3-month (monthly average)",
-		monthly: true,
+		sources:  []rateSource{{rateDBnomics, "ECB/FM/M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA", ""}},
+		name:     "Euribor 3-month (monthly average)",
+		currency: "EUR",
+		dayCount: Actual360,
+		monthly:  true,
 	},
 	"^SOFR": {
-		sources: []rateSource{{rateNYFed, "secured/sofr", ""}, {rateFRED, "SOFR", ""}},
-		name:    "Secured overnight financing rate (SOFR)",
+		sources:  []rateSource{{rateNYFed, "secured/sofr", ""}, {rateFRED, "SOFR", ""}},
+		name:     "Secured overnight financing rate (SOFR)",
+		currency: "USD",
+		dayCount: Actual360,
 	},
 	"^FEDFUNDS": {
-		sources: []rateSource{{rateFRED, "DFF", ""}, {rateNYFed, "unsecured/effr", ""}},
-		name:    "Federal funds effective rate",
+		sources:  []rateSource{{rateFRED, "DFF", ""}, {rateNYFed, "unsecured/effr", ""}},
+		name:     "Federal funds effective rate",
+		currency: "USD",
+		dayCount: Actual360,
 	},
 	"^FED-TARGET": {
-		sources: []rateSource{{rateNYFed, "unsecured/effr", "targetRateTo"}, {rateFRED, "DFEDTARU", ""}},
-		name:    "Federal funds target rate (upper bound)",
+		sources:  []rateSource{{rateNYFed, "unsecured/effr", "targetRateTo"}, {rateFRED, "DFEDTARU", ""}},
+		name:     "Federal funds target rate (upper bound)",
+		currency: "USD",
+		dayCount: Actual360,
 	},
 }
 
@@ -118,6 +137,38 @@ func RateSymbols() []string {
 
 // RateName returns the display name of a rate symbol, or "" if unknown.
 func RateName(symbol string) string { return policyRates[symbol].name }
+
+// RateDayCount returns the market day-count convention registered for a rate
+// symbol (ACT/360 for EUR and USD money-market/policy rates and T-bills), or
+// ok=false when no convention is registered for symbol.
+func RateDayCount(symbol string) (DayCount, bool) {
+	base, _ := SplitSim(symbol)
+	s := strings.ToUpper(strings.TrimSpace(base))
+	if spec, ok := policyRates[s]; ok && spec.dayCount != "" {
+		return spec.dayCount, true
+	}
+	switch s {
+	case "^IRX", "TBILL-3M":
+		return Actual360, true
+	}
+	return "", false
+}
+
+// RateCurrency returns the ISO currency code of a registered rate or yield
+// symbol (e.g. "EUR" for ^ESTR, "USD" for ^IRX / ^SOFR / TBILL-3M), or "" if
+// unknown.
+func RateCurrency(symbol string) string {
+	base, _ := SplitSim(symbol)
+	s := strings.ToUpper(strings.TrimSpace(base))
+	if spec, ok := policyRates[s]; ok {
+		return spec.currency
+	}
+	switch s {
+	case "^IRX", "^FVX", "^TNX", "^TYX", "TBILL-3M", "TREASURY-LONG-YIELD":
+		return "USD"
+	}
+	return ""
+}
 
 // IsRate reports whether id names an annualized percent rate or yield level
 // (policy rate, money-market rate, Treasury yield) rather than an investable

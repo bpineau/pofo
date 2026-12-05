@@ -26,6 +26,12 @@ type AdjustmentOptions struct {
 // Dates, cadence, currency and provenance survive; per-share Dividends do not
 // belong to the deflated curve and are cleared. Neither input is modified.
 func (s *Series) Deflate(index *Series, opt AdjustmentOptions) (*Series, error) {
+	if s.isRate() {
+		return nil, fmt.Errorf("marketdata: Deflate %s: annualized rate level cannot be deflated (convert with CashIndex or Accrue first)", s.symbol())
+	}
+	if index.isRate() {
+		return nil, fmt.Errorf("marketdata: Deflate %s: cannot deflate by annualized rate %s (pass a price-level index such as ^HICP-FR)", s.symbol(), index.symbol())
+	}
 	levels, warnings, err := adjustmentLevels(s, index, opt)
 	if err != nil {
 		return nil, err
@@ -50,6 +56,12 @@ func (s *Series) Deflate(index *Series, opt AdjustmentOptions) (*Series, error) 
 // does not divide growth factors. A loss of 100 percent or more in the
 // resulting excess path is refused. Metadata survives, Dividends are cleared.
 func (s *Series) Excess(cash *Series, opt AdjustmentOptions) (*Series, error) {
+	if s.isRate() {
+		return nil, fmt.Errorf("marketdata: Excess %s: annualized rate level cannot be used as asset (convert with CashIndex or Accrue first)", s.symbol())
+	}
+	if cash.isRate() {
+		return nil, fmt.Errorf("marketdata: Excess %s: cash leg %s is an annualized rate level, not a cash index (convert with CashIndex or Accrue first)", s.symbol(), cash.symbol())
+	}
 	if s != nil && cash != nil && s.Currency != "" && cash.Currency != "" && s.Currency != cash.Currency {
 		return nil, fmt.Errorf("marketdata: excess currencies differ: %s and %s", s.Currency, cash.Currency)
 	}
