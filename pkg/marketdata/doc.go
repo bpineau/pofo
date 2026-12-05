@@ -8,18 +8,26 @@
 //
 //   - [Bundled] reads an embedded series (an index, a yield, a cash rate, or
 //     a catalog fund's SIM history under its SIM name) with no network and
-//     no client; [BundledIDs] lists them.
-//   - [NewClient] and [Client.FetchExtended] fetch anything quoted: the CLI's
-//     per-asset pipeline (resolution, disk cache, SIM backcast, currency
-//     conversion). [Client.Offline] keeps it off the network.
+//     no client; [BundledIDs] and [DescribeBundled] list them, and
+//     [SearchCatalog] searches the embedded catalog.
+//   - [NewClient], [NewOfflineClient] and [Client.FetchExtended] fetch
+//     anything quoted: the CLI's per-asset pipeline (resolution, disk cache,
+//     SIM backcast, currency conversion). [Client.Offline] keeps it off the
+//     network; memoized writes deep-copy into the cache and reads return a
+//     shallow header copy sharing clipped read-only slices (call [Series.Clone]
+//     before mutating Points elements in place).
 //   - [Client.Load] is the explorer's door: a CSV path, else the bundle, else
 //     the client, one call per identifier.
-//   - [Series] is what every door returns: [Series.Stats] scores it,
-//     [Series.Returns], [Series.Resample], [Series.Change] and
-//     [Series.LessFee] reshape it, [NewSeries] wraps a consumer's own data.
+//   - [Series] is what every door returns: [Series.Kind] ([KindPrice],
+//     [KindRate], [KindPriceIndex]) travels with the series across renames and
+//     CSV exports so [Series.Stats] and [Series.Returns] reject annualized rate
+//     levels and definition junctions. [Series.Resample], [Series.Trim],
+//     [Series.Change], [Series.LessFee], [Series.WithSymbol] reshape it;
+//     [NewSeries] wraps a consumer's own data.
 //   - [NewPanel] cuts several series into a returns table on the periods they
-//     all share: [Panel.Col], [Panel.Mix], [Panel.Pick], [Panel.Track].
-//     [AlignSeries] puts their levels on one calendar instead.
+//     all share: [Panel.Col], [Panel.Select], [Panel.Drop], [Panel.Split],
+//     [Panel.Mix], [Panel.Pick], [Panel.Track]. [AlignSeries] puts their
+//     levels on one calendar instead.
 //   - [Series.Deflate] expresses purchasing power using an explicit CPI;
 //     [Series.Excess] subtracts cash returns. [CashIndex] turns nominal annual
 //     percent rates into cash with an explicit day count. Coverage defaults
@@ -36,15 +44,15 @@
 //	s, err := client.FetchExtended(ctx, "NTSGSIM", marketdata.FetchOptions{Currency: "EUR"})
 //
 // Every step stays independently reachable ([Client.Fetch], [ReadSimdataFS],
-// [Client.ConvertCurrency], [Trim]) for callers that need to deviate; the
+// [Client.ConvertCurrency], [Series.Trim]) for callers that need to deviate; the
 // steps that exist for the data generators are listed apart, under "Generator
 // plumbing".
 //
 // Units: closes are ADJUSTED total-return levels in the major unit of
 // [Series].Currency, every [Point].Date is a session date at 00:00 UTC,
-// returns are FRACTIONS, [Series.LessFee] takes a FRACTION per year while
-// [Client.Fees] answers in PERCENT per year, and the rate symbols (^IRX,
-// ^ESTR...) are annualized PERCENT LEVELS, never prices.
+// returns and annual fees ([Series.LessFee], [Client.Fees]) are FRACTIONS,
+// and the rate symbols (^IRX, ^ESTR...) are annualized PERCENT LEVELS,
+// never prices.
 //
 // # Loading series
 //
@@ -428,7 +436,7 @@
 // metrics.Returns) hand out fresh slices, and Stats is metrics.Compute over
 // them in one call; Rebase scales a copy to start at a chosen level; LessFee
 // deducts a yearly charge on the calendar, as a FRACTION (0.0085 = 0.85 %/yr,
-// NOT the percent of Client.Fees); Change is the cumulative return between
+// matching Client.Fees); Change is the cumulative return between
 // two dates (a named episode: 2008, 2022), refusing a series that cannot
 // answer for one of them; Resample keeps the last trading close of each
 // calendar month, quarter or year, a month-END series like every bundled
@@ -437,13 +445,12 @@
 // frequency, and on a Panel an unknown column or period) is an error, never
 // a panic.
 //
-// Several series meet on one calendar through AlignSeries, the strict sibling
-// of Align: it starts by default at CommonWindow's start (the latest first
-// quote) and returns an error naming the series where Align would forward-fill
-// zeros; its Aligned result hands the per-asset returns a correlation takes.
-// Align itself stays for callers that compute their own start (portfolio's
-// simulation), SampleAt for an exogenous level read onto a calendar it must
-// not shape, and Trim is the window operation on one series.
+// Several series meet on one calendar through AlignSeries: it starts by
+// default at CommonWindow's start (the latest first quote) and returns an
+// error naming the series if any starts later than the requested window
+// (never forward-filling zeros); its Aligned result hands the per-asset
+// returns a correlation takes. SampleAt reads an exogenous level onto a
+// calendar it must not shape, and Trim is the window operation on one series.
 //
 // # Returns panels
 //
@@ -484,13 +491,13 @@
 //
 // # Toolbox
 //
-//   - Align merges the trading calendars of several series (union of
-//     dates, forward-filled prices); SampleAt reads ONE series onto a
-//     calendar somebody else decided, for the exogenous levels (a financing
-//     rate, a deflator) that must not add sessions of their own nor
-//     forward-fill zeros before their history;
-//   - Client.Fees returns an asset's published TER (pinned catalog, disk
-//     cache, otherwise FT tearsheets and justETF);
+//   - AlignSeries merges the trading calendars of several series (union of
+//     dates, forward-filled prices, refusing a start before any series' first
+//     quote); SampleAt reads ONE series onto a calendar somebody else decided,
+//     for the exogenous levels (a financing rate, a deflator) that must not
+//     add sessions of their own nor forward-fill zeros before their history;
+//   - Client.Fees returns an asset's published TER as a FRACTION per year
+//     (pinned catalog, disk cache, otherwise FT tearsheets and justETF);
 //   - UCITSFlag/GuessUCITS and LooksDistributing qualify funds; IsMinorUnit
 //     tells a venue sub-unit ("GBp", "ZAc") from a currency, for a caller
 //     validating records of its own (nothing served here carries one);

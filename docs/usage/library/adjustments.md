@@ -110,7 +110,7 @@ Financing.
 
 For calendar rebalancing or execution costs, pass a complete
 `analyze.Options.Simulation` with `portfolio.SimOptions`. A nonnil value
-cannot be mixed with `Options.Rebalance` or a spec rebalancing directive;
+cannot be mixed with a spec rebalancing directive;
 zero settings mean no scheduled rebalance. TransactionCost is a fraction per
 gross traded side. Costs and Turnover are available on the returned simulation.
 The run starts invested: entry and terminal liquidation costs are excluded.

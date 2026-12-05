@@ -10,16 +10,21 @@
 //     normalization, so explicit leverage preserves exposures.
 //   - [Build] resolves a Spec into a [Portfolio], fetching every holding
 //     through the callback of [BuildOptions] (typically
-//     marketdata.Client.FetchExtended).
+//     marketdata.Client.FetchExtended); mixed currencies (or an unknown
+//     currency when BaseCurrency is set) are rejected by default unless
+//     AllowMixedCurrency is set.
 //   - [Simulate] replays it over time into a [SimResult]: Index, the
 //     time-weighted series every statistic reads, and Values, the money.
-//     [SimulateWith] adds calendar schedules and per-side execution costs
-//     through [SimOptions], exposing Costs and gross traded Turnover.
+//     [SimulateWith] adds calendar schedules, drift-band rebalancing
+//     (DriftBand), cashflow-directed rebalancing (CashflowRebalance), dynamic
+//     weight callbacks receiving truncated history ([RebalanceState] via
+//     TargetWeights), and per-side execution costs through [SimOptions],
+//     exposing Costs and gross traded Turnover.
 //
 // For the statistics, the correlations and the attribution in one call, use
-// pkg/analyze (analyze.Portfolio), which runs these three steps. Weights are
-// FRACTIONS in memory and PERCENT in files; fees are PERCENT per year (see
-// "Units" below).
+// pkg/analyze (analyze.Portfolio), which runs these three steps. Weights and
+// annual fees are FRACTIONS in memory and PERCENT in files (see "Units"
+// below).
 //
 // # File format
 //
@@ -94,7 +99,7 @@
 // # Simulation
 //
 // Simulate replays the portfolio at base 100 over the union of the quoting
-// calendars (prices forward-filled via marketdata.Align), from the first
+// calendars (prices forward-filled via marketdata.AlignSeries), from the first
 // day every asset trades to the last day they all still trade, rebalancing
 // back to the target weights every N calendar days and deducting envelope
 // fees as it goes. Asset TERs are never deducted: they are already reflected
@@ -150,10 +155,10 @@
 // # Units
 //
 // Holding.Weight, Asset.Weight and Line.Weight are FRACTIONS (0.60 = 60 %);
-// RawWeight is the PERCENT a file writes; Fees (Line's included),
-// EnvelopeFees and BorrowSpread are PERCENT per year as written in
-// portfolio files. The simgen package uses fractions for its own fee
-// parameters; do not mix them up.
+// RawWeight is the PERCENT a file writes; Fees (Line's, Holding's and Asset's),
+// EnvelopeFees and BorrowSpread are FRACTIONS per year in Go (0.0020 = 0.20 %/yr),
+// matching marketdata.Client.Fees, marketdata.Series.LessFee and pkg/simgen;
+// portfolio text files write weights and annual fees in PERCENT.
 // SimOptions.TransactionCost is a FRACTION per traded side, not an annual
 // fee; SimResult.Costs is money and Turnover is a gross fraction per date.
 package portfolio

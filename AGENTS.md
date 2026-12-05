@@ -22,9 +22,10 @@ missing API instead of duplicating its math. Never commit scratch.
 
 ## Traps (quietly wrong numbers)
 
-- Go weights/returns are fractions; portfolio files use percent weights. Fees
-  and quoted annual rates are percent, except `Series.LessFee`, simulation
-  transaction costs and `RiskFree` (fractions). Check the units table.
+- Go weights, returns, annual fees, transaction costs and `RiskFree` are all
+  fractions; percentages appear only in portfolio text files, JSON `*_pct`
+  fields, and quoted annualized rate levels (`^IRX`, `^ESTR`, `Portfolio.Cash`).
+  `MaxDrawdown` is always negative (`[-1, 0]`). Check the units table.
 - A bare fund ID is real quotes; the `SIM` suffix is reconstructed history
   (`Bundled("IWDASIM")`, never `Bundled("IWDA")`).
 - Cross-series statistics go through `NewPanel` (shared intervals, no

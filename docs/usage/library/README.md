@@ -28,7 +28,8 @@ bundled data or the network.
 | rebuild a missing past | `simgen.Find`, `simgen.Validate` | [Backcasts](backcasts.md) |
 | draw charts or the report | `chart.Line`, `compare.Compute`, `report.Render` | [Rendering](rendering.md) |
 | plan a withdrawal (FIRE) | `decumul.Plan`, `scenario` sources, `replay.Run` | [FIRE](../fire.md#from-go) |
-| serve numerical HTTP/MCP operations | `remote.Service`, `remote.Handler` | [API and MCP](remote.md) |
+| serve numerical HTTP/MCP operations | `remote.Service`, `remote.Call`, `remote.Handler`, `remote.ServeStdio` | [API and MCP](remote.md) |
+| use pofo effectively from an AI agent | `NewOfflineClient`, `SearchCatalog`, `DescribeBundled`, `analyze.OptimizePortfolio`, `remote.ServeStdio` | [AI agents](agents.md) |
 | prepare shared FIRE models | `fire.BuildPlan`, `fire.PrepareModel` | [FIRE builder](fire.md) |
 | export | `marketdata.WriteCSV` | [Loading data](loading.md#files-in-and-out) |
 
@@ -97,7 +98,7 @@ step.
 | Quantity | Unit | Where |
 |---|---|---|
 | weights | FRACTION (0.6) in memory; PERCENT (60) in files | fractions in `portfolio.Line`, `Holding.Weight`, `Asset.Weight`, `Panel.Mix`, `optimize`, `analyze`; percent in portfolio files and `Holding.RawWeight` |
-| fees (TER) | PERCENT per year (0.20), except FRACTION per year (0.0020) in two places | percent in `portfolio` (`Line.Fees`, `Holding.Fees`, `EnvelopeFees`, `BorrowSpread`), `Client.Fees`, `datasets.Asset.Fees`; fraction in `simgen` and `Series.LessFee` |
+| fees (TER) | FRACTION per year (0.0020) in Go; PERCENT in portfolio files and JSON | fractions in `portfolio` (`Line.Fees`, `Holding.Fees`, `Asset.Fees`, `EnvelopeFees`, `BorrowSpread`), `Client.Fees`, `Series.LessFee`, `datasets.Asset.Fees`, `simgen`; percent in portfolio text files |
 | returns | FRACTION (0.04 = +4 %) | `metrics`, `analyze`, `scenario`, `decumul`; the last two in REAL terms |
 | statistics | FRACTION, with two exceptions | `metrics.Stats` and the `analyze` studies; `Stats.Ulcer` in percent points, `Stats.CWARP` in percent |
 | per period or annualized | a return, a regression, a covariance, a VaR are PER PERIOD; CAGR, volatility, Sharpe, Sortino, tracking error are ANNUALIZED | `Regression.AnnualAlpha` converts |

@@ -14,7 +14,7 @@
 //   - [Simdata] and [Refdata] expose their directory as an [fs.FS] of
 //     "<canonical id>.csv" files (comment stamps, then date,close rows);
 //   - [Catalog] returns the typed asset records ([Asset]: class, geography,
-//     sectors, factors, exposures, fees in PERCENT per year, and their
+//     sectors, factors, exposures, fees as FRACTIONS per year, and their
 //     source reference month, AsOf), and
 //     [AssetMeta] the same data as raw JSON;
 //   - [BroadSample], [CAPE] and [MacroPanel] return the research panels as

@@ -23,9 +23,9 @@ Read the relevant subsection before modifying its feature. General contribution 
   `ErrUnknownCurrency` when a `Currency` is asked, never passed through
   unconverted. A FETCHED series whose source states no currency still passes
   `FetchExtended` unconverted, with a warning.
-- `marketdata.Align` requires `start` at or after every series' first
-  quote, otherwise it forward-fills zeros. `portfolio.Simulate` computes
-  that window for you; direct callers must too.
+- `marketdata.AlignSeries` requires `start` at or after every series' first
+  quote, returning an error naming the series rather than forward-filling
+  zeros. `portfolio.Simulate` computes that window automatically.
 - SIM convention: a bare id (`VOO`) = real quotes only; the `SIM` suffix
   (`VOOSIM`) also splices simulated/proxy history in front.
   `Client.FetchExtended` handles it; plain `Fetch` does not. `Bundled` and

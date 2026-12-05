@@ -127,7 +127,7 @@ time-weighted +35.7 %, as the index says: +35.7 %
 For live data, the fetch callback is usually
 `client.FetchExtended(ctx, id, marketdata.FetchOptions{Currency: "EUR"})`.
 Fund fees (TER) are already in the prices and never deducted;
-`Portfolio.EnvelopeFees` (percent per year) is.
+`Portfolio.EnvelopeFees` (fraction per year) is.
 
 ## What the portfolio is missing
 
@@ -196,8 +196,8 @@ fmt.Printf("exposures %.0f / %.0f %%\n", spec.Holdings[0].Weight*100, spec.Holdi
 `SpecOptions.RebalanceDays`, `EnvelopeFees` and `BorrowSpread` are pointers:
 nil leaves the directive unset, while a pointer to zero explicitly disables
 it. Days are nonnegative calendar days. Fees and borrowing spread use
-**percent per year**, as their `Spec` fields do, with ranges 0-20 and 0-10
-respectively. Leveraged total exposure cannot exceed 500 %.
+**fractions per year**, as their `Spec` fields do, with ranges 0-0.20 and
+0-0.10 respectively. Leveraged total exposure cannot exceed 500 %.
 
 ## Calendar schedules and execution costs
 
@@ -240,10 +240,10 @@ fmt.Printf("cost %.2f, net value %.2f, index %.2f\n", sim.Costs[2], sim.Values[2
 
 `TransactionCost` is a **fraction per side of traded asset notional**, from
 0 inclusive to 1 exclusive. A 1 % charge on selling 250 and buying 250 costs
-5. This is deliberately distinct from annual fees in percent. The sampled
-run starts already invested and stops without assuming a sale, so initial
-entry and final exit are excluded. Cash transfers and changes in debt are
-not separate charged assets.
+5. Unlike annual fees, it applies per traded side rather than per year. The
+sampled run starts already invested and stops without assuming a sale, so
+initial entry and final exit are excluded. Cash transfers and changes in debt
+are not separate charged assets.
 
 Costs apply to rebalancing and to purchases or redemptions caused by external
 flows. A flow and a rebalance on the same date execute as one net trade.

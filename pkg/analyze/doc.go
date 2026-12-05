@@ -14,6 +14,10 @@
 //     statistics, each holding on the same window, the correlation matrix,
 //     the risk and return attribution, the look-through composition
 //     ([PortfolioStudy]).
+//   - [OptimizePortfolio] loads a [portfolio.Spec] into a shared return panel,
+//     resolves identifier-keyed bounds and Black-Litterman views, applies an
+//     optional train/test split, and returns fitted weights, performance and
+//     optional frontier candidates ([OptimizationStudy]).
 //   - [Pair] measures a candidate series against a reference (a backcast
 //     against its fund, a file against its previous version), and
 //     [PairStudy.WriteText] prints the result.
@@ -29,21 +33,22 @@
 //
 // It is the pipeline marketdata -> portfolio -> metrics -> suggest wired once,
 // with its traps closed: the holdings are aligned with
-// [marketdata.AlignSeries] (never Align's zero fill), each holding is studied
+// [marketdata.AlignSeries], each holding is studied
 // on the portfolio's own window, the SIM convention and the fee lookup follow
 // the CLI. A consumer with its own store, or a test, supplies another Source.
 //
 // # Units
 //
-// Every return, rate, weight and share is a FRACTION (0.07 = +7 %, 0.6 = 60 %),
-// as in pkg/metrics, whose Stats keep their two exceptions: Ulcer is in
-// percent points and CWARP in percent. Composition values are fractions of
-// the portfolio's capital, Sectors fractions of its equity sleeve. The
-// percent conventions of pkg/portfolio (RawWeight, TERs in percent per year)
-// are the spec's and stay there.
-// Options.Simulation accepts portfolio.SimOptions for explicit calendar
-// rebalancing and fractional per-side execution costs. A nonnil configuration
-// is complete (zero means no rebalance); conflicting legacy rebalancing
+// Every return, rate, fee, weight and share is a FRACTION (0.07 = +7 %,
+// 0.6 = 60 %, 0.0020 = 0.20 %/yr), as in pkg/metrics, whose Stats keep their
+// two exceptions: Ulcer is in percent points and CWARP in percent.
+// Composition values are fractions of the portfolio's capital, Sectors
+// fractions of its equity sleeve. Holding.RawWeight is the percent written in
+// a portfolio file.
+// Options.Simulation accepts portfolio.SimOptions for explicit rebalancing
+// schedules, drift bands, cashflow-directed rebalancing, dynamic target
+// weights and fractional per-side execution costs. A nonnil configuration is
+// complete (zero means no rebalance); conflicting spec rebalancing
 // directives are errors. Sim.Costs and Sim.Turnover expose the result.
 //
 // # Windows

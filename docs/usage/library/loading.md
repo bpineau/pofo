@@ -106,7 +106,11 @@ iwda, err := client.Fetch(ctx, "IWDA", time.Date(2010, 1, 1, 0, 0, 0, 0, time.UT
 if err != nil {
 	panic(err)
 }
-dates, closes, returns := iwda.Dates(), iwda.Values(), iwda.Returns()
+dates, closes := iwda.Dates(), iwda.Values()
+returns, err := iwda.Returns()
+if err != nil {
+	panic(err)
+}
 monthEnds, err := iwda.Resample(marketdata.Monthly)
 if err != nil {
 	panic(err)

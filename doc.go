@@ -116,10 +116,11 @@
 //	weights          FRACTION in memory (portfolio.Line, Holding.Weight, Asset.Weight,
 //	                 Panel.Mix, optimize, analyze); PERCENT in portfolio files and
 //	                 Holding.RawWeight
-//	fees (TER)       PERCENT per year in portfolio (Line.Fees, Holding.Fees,
-//	                 EnvelopeFees, BorrowSpread), marketdata Client.Fees and
-//	                 datasets.Asset.Fees; FRACTION per year in simgen (and its
-//	                 volatility targets) and marketdata Series.LessFee
+//	fees (TER)       FRACTION per year everywhere in Go: portfolio (Line.Fees,
+//	                 Holding.Fees, Asset.Fees, EnvelopeFees, BorrowSpread),
+//	                 marketdata Client.Fees and Series.LessFee,
+//	                 datasets.Asset.Fees, simgen (and its volatility targets);
+//	                 PERCENT only in portfolio text files and pkg/remote JSON
 //	returns          FRACTION everywhere (metrics, analyze, scenario, decumul:
 //	                 0.04 = +4 %); scenario and decumul work in REAL terms
 //	statistics       FRACTION (metrics.Stats, analyze studies), except
@@ -248,7 +249,7 @@
 //	decumul      metrics scenario
 //	portfolio    marketdata optimize
 //	replay       datasets decumul marketdata metrics scenario
-//	analyze      datasets marketdata metrics portfolio suggest
+//	analyze      datasets marketdata metrics optimize portfolio suggest
 //	report       webui
 //	firebook     bookmd epub opds seo webui
 //	compare      analyze chart datasets marketdata metrics optimize portfolio report suggest

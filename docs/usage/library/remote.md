@@ -1,29 +1,36 @@
 # Numerical API and MCP
 
-`pkg/remote` serves five operations through one numerical service. It uses
-`analyze`, `fire` and `decumul`; both transports return the same domain object.
-No SDK or third-party Go dependency is required.
+`pkg/remote` serves eight operations through one numerical service. It uses
+`analyze`, `optimize`, `suggest`, `fire` and `decumul`; HTTP, MCP HTTP and MCP
+stdio transports all return the same domain object. No SDK or third-party Go
+dependency is required.
 
 | Operation | HTTP route | Result |
 |---|---|---|
-| `search_assets` | `GET /api/v1/assets/search` | Catalog identities, paginated without network access |
-| `analyze_assets` | `POST /api/v1/assets/analyze` | Identity, provenance and selected asset statistics |
-| `analyze_portfolio` | `POST /api/v1/portfolios/analyze` | One to four allocations on one common holding window |
+| `search_assets` | `GET /api/v1/assets/search` | Catalog or bundled reference identities (`scope=catalog\|bundled\|all`), paginated offline |
+| `analyze_assets` | `POST /api/v1/assets/analyze` | Identity, provenance, nominal (plus real with `inflation_id`) and relative statistics |
+| `analyze_portfolio` | `POST /api/v1/portfolios/analyze` | One to four allocations on one common holding window (nominal, optional `inflation_id` / `risk_free_pct`) |
+| `compare_pair` | `POST /api/v1/series/pair` | Candidate A vs reference B on shared overlap (CAGR gap with SE, tracking error, correlation, beta, alpha) |
+| `optimize_portfolio` | `POST /api/v1/portfolios/optimize` | Long-only optimized weights, optional `ledoit_wolf` shrinkage, `train_end` out-of-sample split and frontier |
+| `suggest_portfolio` | `POST /api/v1/portfolios/suggest` | Regime or factor coverage, gaps, redundancies and advisable catalog suggestions |
 | `simulate_fire` | `POST /api/v1/fire/simulate` | Annual real-EUR withdrawal outcomes by model |
 | `solve_fire` | `POST /api/v1/fire/solve` | Verified fixed-rule spending or capital within stated bounds |
 
 ## Start the server
 
-Both endpoints are disabled by default and enabled independently:
+HTTP endpoints are disabled by default and enabled independently; local MCP
+clients can also run over stdio without opening a port:
 
 ```sh
 ./pofo -serve -serve-api -serve-mcp -listen 127.0.0.1:8787
+./pofo -mcp-stdio -offline
 ```
 
 `GET /api/v1/openapi.json` describes input and output shapes; `/api/v1/` is a
-small documentation page. MCP clients connect to `/mcp`. The server implements
-revision `2025-11-25`, stateless Streamable HTTP, ordinary JSON responses and
-five read-only tools. It deliberately returns one compact JSON text block,
+small documentation page. MCP clients connect to `/mcp` (Streamable HTTP) or
+launch `pofo -mcp-stdio` (newline-delimited JSON-RPC 2.0 over stdin/stdout).
+Both transports share the exact same `2025-11-25` protocol handler and eight
+read-only tools. It deliberately returns one compact JSON text block,
 without `structuredContent` or `outputSchema`. GET `/mcp` returns 405; there
 are no SSE streams, sessions, resources, tasks or stored portfolios.
 
@@ -64,13 +71,29 @@ page := result.Data.(remote.SearchData)
 fmt.Println(len(page.Items), page.Items[0].ISIN)
 ```
 
-Use `marketdata.NewClient` for fetching or `analyze.SeriesSource` for prepared
-in-memory fixtures. `Service.Execute` performs validation, execution and compact
-projection. `Service.BeforeFetch` lets a host apply the same foreign-ID quota
-as its other routes. Custom sources must honor context cancellation and the
-cache-only policy; the provided client does. HTTP hosting separately supplies
-shared admission through `HTTPOptions.Acquire` and trusted client identity
-through `HTTPOptions.ClientID`.
+```go
+// from remote.ExampleCall
+svc := remote.New(nil, "example")
+limit := 1
+_, page, err := remote.Call[remote.SearchInput, remote.SearchData](
+	context.Background(), svc, "search_assets", remote.SearchInput{Query: "IWDA", Limit: &limit},
+)
+if err != nil {
+	panic(err)
+}
+fmt.Println(len(page.Items), page.Items[0].ISIN)
+```
+
+`Service.Execute` accepts raw JSON for transport adapters, while `remote.Call`
+provides typed Go inputs and outputs without interface casts. Use
+`marketdata.NewClient` (or `marketdata.NewOfflineClient`) for fetching or
+`analyze.SeriesSource` for prepared in-memory fixtures. `Service.Execute`
+performs validation, execution and compact projection. `Service.BeforeFetch`
+lets a host apply the same foreign-ID quota as its other routes. Custom sources
+must honor context cancellation and the cache-only policy; the provided client
+does. HTTP hosting separately supplies shared admission through
+`HTTPOptions.Acquire` and trusted client identity through
+`HTTPOptions.ClientID`.
 
 ## Contract and interpretation
 
@@ -92,7 +115,9 @@ the prompts with a named model and grading its actual responses separately.
 
 Asset/portfolio returns are nominal. CAGR is geometric annual growth;
 volatility annualizes periodic standard deviation at the reported cadence;
-Sharpe and Sortino use zero risk-free return. Maximum drawdown is negative.
+Sharpe and Sortino use zero risk-free return unless `risk_free_pct` is set.
+Maximum drawdown is negative everywhere (including `optimize_portfolio`
+`max_drawdown_pct` limits, e.g. `-20` for a 20 % cap).
 Annual rows expose their actual first/last observation dates. Drawdowns are
 ranked deepest first, at most ten. Relative statistics use the benchmark's
 own overlap; they do not shorten the comparison window.

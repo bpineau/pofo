@@ -15,8 +15,10 @@
 //   - [Frontier] fits MaxReturn on an explicit volatility-cap grid and
 //     retains each point's feasibility, weights and measured performance.
 //   - [FitEvaluate] fits on training returns only and measures the fixed
-//     weights separately in and out of sample. [Evaluate] measures an
-//     existing allocation without fitting it.
+//     weights separately in and out of sample; [WalkForward] chains rolling
+//     out-of-sample folds. [Evaluate] measures an existing allocation without
+//     fitting it. Set Spec.Shrinkage or Spec.LedoitWolf to regularize sample
+//     covariance on covariance-based objectives.
 //
 // The package is date-free: slicing the returns to a training window
 // ([Window]) is the caller's job. Percent in the grammar ("max-vol:9"),
@@ -85,7 +87,9 @@
 // Limits express the question most portfolio work actually asks: not "the
 // best Sharpe" but "the most return without going above X volatility", or
 // "the least volatility that still returns Y". Three are available
-// (MaxVolatility, MinReturn, MaxDrawdown) and they compose:
+// (MaxVolatility, MinReturn, MaxDrawdown as a negative fraction in [-1, 0],
+// matching metrics.MaxDrawdown, e.g. -0.20 for a 20 % drawdown cap) and
+// they compose:
 //
 //	optimize.Spec{Objective: optimize.MaxReturn,
 //	    Limits: optimize.Limits{MaxVolatility: 0.095}}

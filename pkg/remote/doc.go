@@ -1,13 +1,17 @@
-// Package remote exposes five compact, read-only numerical operations through
-// one service and optional HTTP and MCP adapters, using only the Go standard
-// library. No user data is persisted and no local-file or URL input is accepted.
+// Package remote exposes eight compact, read-only numerical operations through
+// one service and optional HTTP, MCP HTTP and MCP stdio adapters, using only
+// the Go standard library. No user data is persisted and no local-file or URL
+// input is accepted.
 //
 // # Start here
 //
-// New accepts an analyze.Source, usually a marketdata.Client. Execute accepts
-// strict JSON and returns Result or *Error. Handler mounts independently enabled
-// HTTP API and MCP routes. Tools and OpenAPI share input schemas. Consult
-// docs/usage/library/remote.md for examples, limits and deployment assumptions.
+// [New] accepts an analyze.Source, usually a marketdata.Client. [Service.Execute]
+// accepts strict JSON and returns [Result] or [*Error]; [Call] wraps Execute
+// with typed Go input and output payloads. [Handler] mounts independently
+// enabled HTTP API and MCP Streamable HTTP routes; [ServeStdio] serves the
+// exact same MCP protocol over stdin/stdout (also exposed via "pofo -mcp-stdio").
+// [Tools] and [OpenAPI] share input schemas. Consult docs/usage/library/remote.md
+// for examples, limits and deployment assumptions.
 //
 // # Units and defaults
 //

@@ -157,10 +157,9 @@
 //
 // # Units
 //
-// Beware of the unit conventions: fees passed to Composite and TSMOMConfig
-// are FRACTIONS per year (0.0085 = 0.85 %/yr), as are
-// volatility targets (0.10 = 10 %), whereas the portfolio package and
-// marketdata.Fees express fees in PERCENT per year (0.85 = 0.85 %/yr).
+// Fees passed to Composite and TSMOMConfig are FRACTIONS per year
+// (0.0085 = 0.85 %/yr), matching pkg/portfolio and marketdata.Client.Fees,
+// as are volatility targets (0.10 = 10 %).
 // Rate series (^IRX, ^FVX, ^TNX, ^TYX, the policy and money-market family of
 // marketdata.RateSymbols, and usdOvernight) are annualized percent levels and
 // are converted to daily accruals by BuildFrame.
