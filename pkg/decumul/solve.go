@@ -59,7 +59,7 @@ func FlexCutAxis(lo, hi float64) SolveAxis {
 // even if no crossing is bracketed or that midpoint exceeds target. Use
 // SolveWithContext to distinguish feasibility and search boundaries.
 func (p Plan) Solve(target float64, axis SolveAxis, nPaths, workers int, seed uint64) float64 {
-	return p.SolveOn(target, axis, p.Draw(nPaths, workers, seed), workers)
+	return p.SolveOn(target, axis, axis.Apply(p, axis.Hi).Draw(nPaths, workers, seed), workers)
 }
 
 // SolveOn is Solve on already-drawn paths (from Draw), for a caller that runs

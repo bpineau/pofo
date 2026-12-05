@@ -63,12 +63,21 @@ func (r SolveResult) MarshalJSON() ([]byte, error) {
 }
 
 // SolveWithContext draws once and calls SolveOnContext. Cancellation returns
-// ctx.Err() and no usable result. Source and sampling settings must be valid.
+// ctx.Err() and no usable result. Both endpoint plans (axis.Apply at Lo and
+// Hi) must satisfy [Plan.Validate], and sampling settings must be valid.
 func (p Plan) SolveWithContext(ctx context.Context, target float64, axis SolveAxis, nPaths, workers int, seed uint64, opts SolveOptions) (SolveResult, error) {
 	if err := validateSolve(target, axis, nPaths, opts); err != nil {
 		return SolveResult{}, err
 	}
-	d, err := p.DrawContext(ctx, nPaths, workers, seed)
+	loPlan := axis.Apply(p, axis.Lo)
+	if err := loPlan.Validate(); err != nil {
+		return SolveResult{}, err
+	}
+	hiPlan := axis.Apply(p, axis.Hi)
+	if err := hiPlan.Validate(); err != nil {
+		return SolveResult{}, err
+	}
+	d, err := hiPlan.DrawContext(ctx, nPaths, workers, seed)
 	if err != nil {
 		return SolveResult{}, err
 	}

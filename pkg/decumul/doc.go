@@ -11,7 +11,8 @@
 //     [AVTax]), Cashflows (pensions, rents, dated expenses), Lumps (one-off
 //     capital in or out, see [Lump]), a Buffer, and optional spending rules
 //     (Flex, Guard, RiskGuard, Percent, Bounded, Amortize: see "Spending
-//     rules" below for which one wins).
+//     rules" below for which one wins). Call [Plan.Validate] up front to catch
+//     conflicting rules, an Annuity without a Lifetime, or an invalid source.
 //   - [Plan.Simulate] draws the paths into an [Ensemble];
 //     [Ensemble.Outcome] summarizes it ([Outcome]: ruin probability,
 //     terminal wealth percentiles, spending cuts) and [Ensemble.Fan] draws
@@ -31,8 +32,9 @@
 //     When only the ruin is read, [Plan.RuinProb] and [Plan.RuinProbOn] skip
 //     building the Ensemble altogether.
 //   - Request-scoped work uses [Plan.DrawContext], [Plan.SimulateContext],
-//     [Plan.SimulateOnContext] and [Plan.RuinProbOnContext]. They discard partial
-//     results on cancellation. [Plan.SolveOnContext] and [Plan.SolveWithContext]
+//     [Plan.SimulateOnContext] and [Plan.RuinProbOnContext]. They validate the
+//     plan via [Plan.Validate] and discard partial results on cancellation.
+//     [Plan.SolveOnContext] and [Plan.SolveWithContext]
 //     report endpoint feasibility, a verified candidate and search precision;
 //     use these to distinguish a crossed target from a saturated bound.
 //

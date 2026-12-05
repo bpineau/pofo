@@ -77,9 +77,37 @@ func TestPlanMapsEachSpendingRule(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			pr := base
 			c.tune(&pr)
-			c.check(t, pr.plan())
+			p := pr.plan()
+			if err := p.Validate(); err != nil {
+				t.Fatalf("plan failed Validate: %v", err)
+			}
+			c.check(t, p)
 		})
 	}
+	// Combining multiple rules or flex/ratchet with an overriding rule must
+	// still produce a non-conflicting Plan that passes Validate.
+	t.Run("precedence never builds conflicting plan", func(t *testing.T) {
+		combos := []func(*Params){
+			func(p *Params) { p.Guardrails = true; p.FlexCut = 0.2; p.Ratchet = true },
+			func(p *Params) { p.RiskGuard = true; p.Guardrails = true; p.FlexCut = 0.15 },
+			func(p *Params) { p.Percent = 0.04; p.RiskGuard = true; p.Ratchet = true },
+			func(p *Params) { p.Bounded = true; p.Percent = 0.04; p.FlexCut = 0.2 },
+			func(p *Params) {
+				p.ABW = true
+				p.Bounded = true
+				p.Guardrails = true
+				p.FlexCut = 0.2
+				p.Ratchet = true
+			},
+		}
+		for i, tune := range combos {
+			pr := base
+			tune(&pr)
+			if err := pr.plan().Validate(); err != nil {
+				t.Errorf("combo %d built conflicting plan: %v", i, err)
+			}
+		}
+	})
 }
 
 // The band rules read the withdrawal rate off the capital, so they cannot be

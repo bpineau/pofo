@@ -69,22 +69,15 @@ func (p Plan) Draw(nPaths, workers int, seed uint64) Draws {
 }
 
 // DrawContext is Draw with cancellation between paths. Context-aware sources
-// also check cancellation inside a draw. It returns an error when Source is
-// nil or yields fewer periods than the plan requires (Years*12 when Monthly,
-// Years otherwise), or when Plan.Envelopes is invalid (see Plan), and returns
-// no partial draws on error.
+// also check cancellation inside a draw. It validates the plan via
+// [Plan.Validate] (source presence and length, envelopes, non-conflicting
+// spending rules) and returns no partial draws on error.
 func (p Plan) DrawContext(ctx context.Context, nPaths, workers int, seed uint64) (Draws, error) {
 	if err := ctx.Err(); err != nil {
 		return Draws{}, err
 	}
-	if p.Source == nil {
-		return Draws{}, fmt.Errorf("decumul: plan has no return source")
-	}
-	if err := p.validateEnvelopes(); err != nil {
+	if err := p.Validate(); err != nil {
 		return Draws{}, err
-	}
-	if want := p.requiredPeriods(); want > 0 && p.Source.Len() < want {
-		return Draws{}, fmt.Errorf("decumul: source yields %d periods, need at least %d", p.Source.Len(), want)
 	}
 	d := Draws{Returns: make([]scenario.Sequence, nPaths)}
 	if p.Lifetime != nil {
@@ -178,9 +171,11 @@ func (p Plan) SimulateOn(d Draws, workers int) Ensemble {
 	return e
 }
 
-// validateDraws checks that every return sequence in d is long enough for p.
+// validateDraws checks the plan's non-source invariants (the same checks as
+// Plan.Validate minus Source) and that every return sequence in d is long
+// enough for p.
 func (p Plan) validateDraws(d Draws) error {
-	if err := p.validateEnvelopes(); err != nil {
+	if err := p.validate(false); err != nil {
 		return err
 	}
 	want := p.requiredPeriods()
@@ -377,7 +372,9 @@ func aggregateWorkers(n int) int {
 // It retains historical midpoint semantics without checking bounds or
 // feasibility. Use SolveWithContext with CapitalAxis for a verified result.
 func (p Plan) CapitalForRuin(target, lo, hi float64, nPaths, workers int, seed uint64) float64 {
-	shared := p.Draw(nPaths, workers, seed) // Capital affects neither the returns nor the lifespans
+	q0 := p
+	q0.Capital = hi
+	shared := q0.Draw(nPaths, workers, seed) // Capital affects neither the returns nor the lifespans
 	for i := 0; i < 18; i++ {
 		mid := (lo + hi) / 2
 		q := p

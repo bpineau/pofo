@@ -151,6 +151,7 @@ func determinismPlans() []struct {
 	flex.Ratchet = Ratchet{Trigger: 1.2, Step: 2000, Cap: 60000, Cooldown: 3, MaxWR: 0.045}
 
 	guard := fixed
+	guard.Flex = FlexRule{}
 	guard.Guard = Guardrails{Upper: 0.055, Lower: 0.035, Cut: 0.10, Raise: 0.10, Floor: 30000}
 
 	safe := make([]float64, years)
@@ -158,16 +159,20 @@ func determinismPlans() []struct {
 		safe[i] = 0.035 + 0.002*float64(i)
 	}
 	risk := fixed
+	risk.Flex = FlexRule{}
 	risk.RiskGuard = RiskGuardrails{SafeWR: safe, Band: 0.20, Cut: 0.10, Raise: 0.10,
 		Floor: 30000, Cap: 55000, PVRate: 0.03}
 
 	pct := fixed
+	pct.Flex = FlexRule{}
 	pct.Percent = 0.045
 
 	bounded := fixed
+	bounded.Flex = FlexRule{}
 	bounded.Bounded = BoundedPct{Pct: 0.045, Up: 0.05, Down: 0.025}
 
 	amort := fixed
+	amort.Flex = FlexRule{}
 	amort.Amortize, amort.AmortReturn = true, 0.03
 
 	envelopes := fixed
@@ -182,6 +187,7 @@ func determinismPlans() []struct {
 	monthly.Source = scenario.ParametricSource{Mu: 0.045 / 12, Sigma: 0.13 / math.Sqrt(12), Df: 5, Periods: years * 12}
 
 	monthlyRisk := monthly
+	monthlyRisk.Flex = FlexRule{}
 	monthlyRisk.RiskGuard = risk.RiskGuard
 
 	sched := fixed
@@ -206,6 +212,7 @@ func determinismPlans() []struct {
 	annuity.Annuity = &Annuity{Share: 0.25, Year: 15, Load: 0.10}
 
 	lifeAmort := single
+	lifeAmort.Flex = FlexRule{}
 	lifeAmort.Amortize, lifeAmort.AmortReturn = true, 0.03
 
 	return []struct {

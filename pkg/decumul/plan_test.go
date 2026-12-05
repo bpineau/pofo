@@ -487,7 +487,8 @@ func TestKernelDefensiveInvariants(t *testing.T) {
 }
 
 // OverridesFlex must agree with the kernel's rule precedence: under any rule
-// it names, a flex cut changes nothing; on the fixed rule, it does.
+// it names, a flex cut changes nothing in RunPath, and the context-aware
+// drivers reject the conflicting combination explicitly.
 func TestOverridesFlexMatchesKernel(t *testing.T) {
 	base := Plan{Capital: 1e6, NeedAnnual: 45000, Years: 30,
 		Source: scenario.ParametricSource{Mu: 0.04, Sigma: 0.14, Df: 5, Periods: 30}}
@@ -506,10 +507,24 @@ func TestOverridesFlexMatchesKernel(t *testing.T) {
 		set(&p)
 		flex := p
 		flex.Flex = FlexRule{Threshold: 0.2, Cut: 0.3}
-		d := p.Draw(400, 2, 3)
-		moved := p.RuinProbOn(d, 2) != flex.RuinProbOn(d, 2) || p.SimulateOn(d, 2).Outcome().TerminalP50 != flex.SimulateOn(d, 2).Outcome().TerminalP50
+		d := p.Draw(50, 2, 3)
+		moved := false
+		for _, seq := range d.Returns {
+			r1, r2 := p.RunPath(seq, Lives{}), flex.RunPath(seq, Lives{})
+			if r1.Ruined != r2.Ruined || r1.Wealth[len(r1.Wealth)-1] != r2.Wealth[len(r2.Wealth)-1] {
+				moved = true
+				break
+			}
+		}
 		if p.OverridesFlex() == moved {
-			t.Errorf("%s: OverridesFlex = %v but a flex cut moved the result: %v", name, p.OverridesFlex(), moved)
+			t.Errorf("%s: OverridesFlex = %v but a flex cut moved RunPath: %v", name, p.OverridesFlex(), moved)
+		}
+		_, err := flex.SimulateOnContext(context.Background(), d, 1)
+		if p.OverridesFlex() && err == nil {
+			t.Errorf("%s: SimulateOnContext accepted Flex.Cut with overriding rule", name)
+		}
+		if !p.OverridesFlex() && err != nil {
+			t.Errorf("%s: SimulateOnContext rejected fixed+Flex plan: %v", name, err)
 		}
 	}
 }

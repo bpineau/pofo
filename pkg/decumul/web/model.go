@@ -189,62 +189,59 @@ func (pr Params) plan() decumul.Plan {
 		panic(err)
 	}
 	p.Buffer.RefillStopYear = pr.BufferStopYear
-	p.Flex = decumul.FlexRule{Threshold: .20, Cut: pr.FlexCut, WRThreshold: pr.WRTrigger}
 	p.Source = scenario.ParametricSource{Mu: pr.Mu, Sigma: pr.Sigma, Df: pr.Df, Periods: pr.Years}
 	p.Monthly = pr.Monthly && pr.monthlyCapable()
 	p.Cashflows = append(append(p.Cashflows, pr.side()...), pr.flowCashflows()...)
 	p.Lumps = pr.lumps()
-	// Guardrails band centred on the initial withdrawal rate (±20%), with an
-	// optional incompressible floor bounding the cut spiral.
-	if pr.Guardrails && pr.Capital > 0 {
-		if net := pr.NeedAnnual - flowAt(p.Cashflows, 0); pr.GKNet && net > 0 {
-			wr0 := net / pr.Capital // the band frames what the portfolio pays in year 0
-			p.Guard.Upper, p.Guard.Lower = wr0*1.2, wr0*.8
-		}
-		p.Guard.Floor, p.Guard.Cap, p.Guard.NetOfIncome = pr.GKFloor*pr.NeedAnnual, pr.GKCap*pr.NeedAnnual, pr.GKNet
-	}
 	if pr.BufferRefill > 0 {
 		th := pr.BufferRefill
 		p.Buffer.RefillThreshold = &th
 	}
 	p.MarketDrawdown = pr.MarketDrawdown
-	// Risk-based guardrails (Kitces & Tharp, Morningstar): the same +-10% moves,
-	// but the band follows the safe rate of the REMAINING horizon and the rate
-	// is read on total wealth, discounted pensions included. It takes
-	// precedence over the 2006 rule when both are ticked.
-	if pr.RiskGuard && pr.Capital > 0 {
+	// Resolve one spending rule in UI precedence order (ABW > bounded > percent
+	// > risk guardrails > Guyton-Klinger > fixed + flex/ratchet) so the built
+	// Plan never enables conflicting or silently overridden rules.
+	p.Guard = decumul.Guardrails{}
+	switch {
+	case pr.ABW:
+		// Amortization-based (ABW/TPAW): the assumed real return is the
+		// GEOMETRIC mean the central model delivers (abwReturn).
+		p.Amortize = true
+		p.AmortReturn = pr.abwReturn()
+	case pr.Bounded && pr.Capital > 0:
+		// Bounded percent-of-portfolio (Vanguard dynamic spending): +5%/-2.5%.
+		p.Bounded = decumul.BoundedPct{Pct: pr.NeedAnnual / pr.Capital, Up: 0.05, Down: 0.025}
+	case pr.Percent > 0:
+		// Percentage-of-portfolio: never-ruin variable-spending rule (annual).
+		p.Percent = pr.Percent
+	case pr.RiskGuard && pr.Capital > 0:
+		// Risk-based guardrails (Kitces & Tharp, Morningstar).
 		p.RiskGuard = decumul.RiskGuardrails{
 			SafeWR: pr.safeRateTable(), Band: 0.20, Cut: 0.10, Raise: 0.10,
 			Floor: pr.GKFloor * pr.NeedAnnual, Cap: pr.raiseCap(), PVRate: pr.pvRate(),
 		}
-	}
-	// A written-rules cliquet (Kitces ratchet): +10% of
-	// the base spend per raise, only above 120% of the initial real capital,
-	// at most every two years, capped at 120% of the base spend, and only
-	// while the current rate stays comfortable (< 2.2%).
-	if pr.Ratchet && pr.NeedAnnual > 0 {
-		p.Ratchet = decumul.Ratchet{
-			Trigger: 1.2, Step: 0.10 * pr.NeedAnnual, Cap: 1.2 * pr.NeedAnnual,
-			Cooldown: 2, MaxWR: 0.022,
+	case pr.Guardrails && pr.Capital > 0:
+		// Guardrails band centred on the initial withdrawal rate (±20%), with an
+		// optional incompressible floor bounding the cut spiral.
+		wr0 := pr.NeedAnnual / pr.Capital
+		if net := pr.NeedAnnual - flowAt(p.Cashflows, 0); pr.GKNet && net > 0 {
+			wr0 = net / pr.Capital // the band frames what the portfolio pays in year 0
 		}
-	}
-	// Percentage-of-portfolio: overrides the fixed-need policy with a
-	// never-ruin variable-spending rule (annual). Set last so it takes priority.
-	if pr.Percent > 0 {
-		p.Percent = pr.Percent
-	}
-	// Bounded percent-of-portfolio (Vanguard dynamic spending): the initial
-	// withdrawal rate as the target share, with the classic +5%/-2.5% yearly
-	// bounds on the real spending level.
-	if pr.Bounded && pr.Capital > 0 {
-		p.Bounded = decumul.BoundedPct{Pct: pr.NeedAnnual / pr.Capital, Up: 0.05, Down: 0.025}
-	}
-	// Amortization-based (ABW/TPAW): the assumed real return is the
-	// GEOMETRIC mean the central model delivers (abwReturn), the honest
-	// compounding rate to amortize at. Takes priority over every other rule.
-	if pr.ABW {
-		p.Amortize = true
-		p.AmortReturn = pr.abwReturn()
+		p.Guard = decumul.Guardrails{
+			Upper: wr0 * 1.2, Lower: wr0 * 0.8, Cut: 0.10, Raise: 0.10,
+			Floor: pr.GKFloor * pr.NeedAnnual, Cap: pr.GKCap * pr.NeedAnnual, NetOfIncome: pr.GKNet,
+		}
+	default:
+		p.Flex = decumul.FlexRule{Threshold: .20, Cut: pr.FlexCut, WRThreshold: pr.WRTrigger}
+		// A written-rules cliquet (Kitces ratchet): +10% of the base spend per
+		// raise, above 120% of initial real capital, every two years, capped at
+		// 120% of base spend, while current WR < 2.2%.
+		if pr.Ratchet && pr.NeedAnnual > 0 {
+			p.Ratchet = decumul.Ratchet{
+				Trigger: 1.2, Step: 0.10 * pr.NeedAnnual, Cap: 1.2 * pr.NeedAnnual,
+				Cooldown: 2, MaxWR: 0.022,
+			}
+		}
 	}
 	// The annuity is deliberately NOT built here: it is a longevity instrument,
 	// and the kernel ignores it without a Lifetime. Lifecycle attaches both
