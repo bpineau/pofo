@@ -64,14 +64,16 @@ type Limits struct {
 	// MinReturn floors the annualized GEOMETRIC return (CAGR), as a
 	// fraction (0.105 = 10.5 %/yr).
 	MinReturn float64
-	// MaxDrawdown caps the deepest peak-to-trough loss, as a POSITIVE
-	// fraction (0.20 tolerates a -20 % drawdown, not a deeper one).
+	// MaxDrawdown caps the deepest peak-to-trough loss, as a NEGATIVE
+	// fraction in [-1, 0) (-0.20 tolerates a -20 % drawdown, not a deeper
+	// one), matching the negative sign of metrics.Stats.MaxDrawdown and
+	// Performance.MaxDrawdown. Zero means no limit.
 	MaxDrawdown float64
 }
 
 // Any reports whether at least one limit applies.
 func (l Limits) Any() bool {
-	return l.MaxVolatility > 0 || l.MinReturn > 0 || l.MaxDrawdown > 0
+	return l.MaxVolatility > 0 || l.MinReturn > 0 || l.MaxDrawdown < 0
 }
 
 // Window is the optional fitting period parsed from a "train:" constraint.
@@ -384,7 +386,7 @@ func ParseSpec(s string) (Spec, error) {
 			if err != nil {
 				return Spec{}, fmt.Errorf("max-drawdown: %w", err)
 			}
-			spec.Limits.MaxDrawdown = pct / 100
+			spec.Limits.MaxDrawdown = -pct / 100
 		case "bounds":
 			if obj == CWARP {
 				return Spec{}, reject("bounds", whyBox)

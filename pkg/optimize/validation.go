@@ -38,12 +38,14 @@ func validateSpec(s Spec, n int, cwarp bool) error {
 		{"max-weight", s.MaxWeight, 1}, {"min-weight", s.MinWeight, 1},
 		{"max-volatility", s.Limits.MaxVolatility, math.MaxFloat64},
 		{"min-return", s.Limits.MinReturn, math.MaxFloat64},
-		{"max-drawdown", s.Limits.MaxDrawdown, 1},
 		{"prior-return", s.PriorReturn, math.MaxFloat64},
 	} {
 		if !finite(v.value) || v.value < 0 || v.value > v.hi {
 			return fmt.Errorf("%s must be finite and in [0,%g]", v.name, v.hi)
 		}
+	}
+	if !finite(s.Limits.MaxDrawdown) || s.Limits.MaxDrawdown < -1 || s.Limits.MaxDrawdown > 0 {
+		return fmt.Errorf("max-drawdown must be finite and in [-1,0] (negative fraction, e.g. -0.20 for -20%%)")
 	}
 	if len(s.Bounds) > 0 && !s.boundsResolved {
 		return fmt.Errorf("unresolved bounds: call Spec.Resolve first")

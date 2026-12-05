@@ -125,7 +125,7 @@ func TestThreeAssetGridOracle(t *testing.T) {
 		{"variance", optimize.Spec{Objective: optimize.MinVolatility}},
 		{"sharpe", optimize.Spec{Objective: optimize.MaxSharpe, RiskFree: .02}},
 		{"return-vol-cap", optimize.Spec{Objective: optimize.MaxReturn, Limits: optimize.Limits{MaxVolatility: .08}}},
-		{"return-dd-cap", optimize.Spec{Objective: optimize.MaxReturn, Limits: optimize.Limits{MaxDrawdown: .06}}},
+		{"return-dd-cap", optimize.Spec{Objective: optimize.MaxReturn, Limits: optimize.Limits{MaxDrawdown: -.06}}},
 		{"variance-return-floor", optimize.Spec{Objective: optimize.MinVolatility, Limits: optimize.Limits{MinReturn: .07}}},
 		{"narrow-box", optimize.Spec{Objective: optimize.MaxReturn, Lower: []float64{.32, .32, .32}, Upper: []float64{.35, .35, .35}}},
 	}
@@ -142,7 +142,7 @@ func TestThreeAssetGridOracle(t *testing.T) {
 					t.Fatal(err)
 				}
 				lim := tc.spec.Limits
-				if lim.MaxVolatility > 0 && p.Volatility > lim.MaxVolatility+1e-9 || lim.MinReturn > 0 && p.CAGR < lim.MinReturn-1e-9 || lim.MaxDrawdown > 0 && -p.MaxDrawdown > lim.MaxDrawdown+1e-9 {
+				if lim.MaxVolatility > 0 && p.Volatility > lim.MaxVolatility+1e-9 || lim.MinReturn > 0 && p.CAGR < lim.MinReturn-1e-9 || lim.MaxDrawdown < 0 && p.MaxDrawdown < lim.MaxDrawdown-1e-9 {
 					return 0, false
 				}
 				switch tc.spec.Objective {
@@ -176,7 +176,7 @@ func TestThreeAssetGridOracle(t *testing.T) {
 			// The nonsmooth drawdown boundary has a measured 1.64 bp CAGR
 			// deficit on this fixture. Pin a 2 bp ceiling, not global optimality.
 			tolerance := 1e-4
-			if tc.spec.Limits.MaxDrawdown > 0 {
+			if tc.spec.Limits.MaxDrawdown < 0 {
 				tolerance = 2e-4
 			}
 			if !r.Feasible || !feasible || got < best-tolerance {

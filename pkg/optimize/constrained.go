@@ -144,8 +144,8 @@ func violation(returns [][]float64, ppy float64, buf []float64, w []float64, lim
 			total += (lim.MinReturn - c) / math.Abs(lim.MinReturn)
 		}
 	}
-	if lim.MaxDrawdown > 0 {
-		if dd := math.Abs(pathMaxDrawdown(buf)); dd > lim.MaxDrawdown {
+	if lim.MaxDrawdown < 0 {
+		if dd := pathMaxDrawdown(buf); dd < lim.MaxDrawdown {
 			total += dd/lim.MaxDrawdown - 1
 		}
 	}

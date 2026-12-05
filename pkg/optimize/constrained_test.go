@@ -134,7 +134,7 @@ func TestReturnFloorBinds(t *testing.T) {
 // TestDrawdownBudget: a drawdown budget is respected when reachable.
 func TestDrawdownBudget(t *testing.T) {
 	r := threeSleeves()
-	res, err := Solve(r, daily, Spec{Objective: MaxReturn, Limits: Limits{MaxDrawdown: 0.05}})
+	res, err := Solve(r, daily, Spec{Objective: MaxReturn, Limits: Limits{MaxDrawdown: -0.05}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -235,7 +235,7 @@ func TestParseSpecConstraints(t *testing.T) {
 		t.Fatal(err)
 	}
 	approx(t, spec.Limits.MinReturn, 0.105, 1e-9, "min-return")
-	approx(t, spec.Limits.MaxDrawdown, 0.20, 1e-9, "max-drawdown (sign-insensitive)")
+	approx(t, spec.Limits.MaxDrawdown, -0.20, 1e-9, "max-drawdown (stored negative)")
 	if !spec.Train.Start.IsZero() || spec.Train.End.Format("2006-01-02") != "2015-06-30" {
 		t.Fatalf("open-start train window = %s", spec.Train)
 	}

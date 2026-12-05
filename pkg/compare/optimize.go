@@ -293,8 +293,8 @@ func objectiveLabel(sp optimize.Spec) string {
 	if sp.Limits.MinReturn > 0 {
 		limits = append(limits, fmt.Sprintf("CAGR ≥ %.1f %%", sp.Limits.MinReturn*100))
 	}
-	if sp.Limits.MaxDrawdown > 0 {
-		limits = append(limits, fmt.Sprintf("drawdown ≤ %.0f %%", sp.Limits.MaxDrawdown*100))
+	if sp.Limits.MaxDrawdown < 0 {
+		limits = append(limits, fmt.Sprintf("drawdown ≤ %.0f %%", -sp.Limits.MaxDrawdown*100))
 	}
 	if len(limits) > 0 {
 		label += " under " + strings.Join(limits, " and ")
