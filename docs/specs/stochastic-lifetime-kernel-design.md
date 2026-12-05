@@ -543,6 +543,17 @@ draw stream for returns is unchanged.
   40.1 %, and the alive-broke-dead curves never differ by more than 0.80 pt on
   the dead share and 0.06 pt on the broke share, all inside the Monte-Carlo
   error of the run.
+  Since 2026-12 the mortal run goes on to age 110 (`lifecycleEndAge`) with
+  `PlanHorizon` at the household's horizon, the split of section 2, so a
+  household that outlives its plan is counted instead of censored; the
+  mortality-free twin keeps the plan's horizon (its returns are the same draws'
+  prefix), the still-alive card reads the plan horizon, and the historical
+  windows lens alone stays at the horizon (a longer window is other cohorts).
+  Measured on a 600 k, 24 k a year, 42-year plan at age 40 with a 12 k pension
+  from year 25, 2 000 paths: alive-and-broke 39.6 % -> 47.5 %, years broke
+  when it happens 14 -> 22, ruin ignoring mortality unchanged at 40.2 %; with a
+  third annuitised at 75, broke while alive 42.3 % -> 50.5 % and the median
+  estate without and with the annuity 185 k / 89 k -> 65 k / 0.
 - ~~**The annuity panel.**~~ DONE 2026-08-22. The rail's `annuityShare` control
   bought a `Cashflow` that paid for ever out of an untaxed premium, the
   fixed-horizon reading of an annuity; it now feeds `Plan.Annuity`

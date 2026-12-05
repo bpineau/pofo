@@ -82,8 +82,12 @@
 // stochastic-lifetime kernel (decumul.Lifetime, a couple of the user's age):
 // the death is drawn inside every path, so ruin there means broke while
 // alive, counted, and the terminal-wealth histogram is the estate at the
-// household's own end. The same draws are replayed with mortality off to
-// carry the headline "ignoring mortality" figure beside it.
+// household's own end. The mortal run goes on to age 110 (lifecycleEndAge)
+// while the rules keep planning over the user's horizon (PlanHorizon), so a
+// household that outlives its plan is counted, not censored; the historical
+// windows lens alone stops at the horizon, with a note. The same draws are
+// replayed with mortality off over the plan's horizon to carry the headline
+// "ignoring mortality" figure beside it.
 //
 // Any thin line on a wealth fan opens as a ledger. /api/paths hands out, per
 // fan, the path index of every sample it drew (Fan.Samples, from

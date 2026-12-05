@@ -69,7 +69,9 @@ func TestLifecycle(t *testing.T) {
 	if err := json.Unmarshal([]byte(m[1]), &hd); err != nil {
 		t.Fatal(err)
 	}
-	if len(hd.Series) != 5 || len(hd.Rows) != testParams().Years+1 || !strings.HasPrefix(hd.Rows[0], "age ") {
+	// One row per year of the run, which goes on to lifecycleEndAge.
+	wantRows := max(testParams().Years, lifecycleEndAge-testParams().Age) + 1
+	if len(hd.Series) != 5 || len(hd.Rows) != wantRows || !strings.HasPrefix(hd.Rows[0], "age ") {
 		t.Fatalf("hover payload: %d layers, rows %v", len(hd.Series), hd.Rows)
 	}
 	for k := range hd.Rows {
@@ -82,23 +84,28 @@ func TestLifecycle(t *testing.T) {
 		}
 	}
 	// The view runs the exact lifetime kernel against its mortality-free twin:
-	// both figures are there, and a drawn death can only remove failures.
-	pct := func(label string) float64 {
-		for _, c := range r.Cards {
+	// both figures are there, and over the same horizon a drawn death can only
+	// remove failures. The run goes on to lifecycleEndAge, so the same-horizon
+	// comparison needs a household whose plan already ends there.
+	same := testParams()
+	same.Age = lifecycleEndAge - same.Years
+	rs := Lifecycle(same, nil)
+	pct := func(cards []Card, label string) float64 {
+		for _, c := range cards {
 			if c.Label == label {
 				var v float64
 				fmt.Sscanf(c.Value, "%f%%", &v)
 				return v
 			}
 		}
-		t.Fatalf("no %q card in %+v", label, r.Cards)
+		t.Fatalf("no %q card in %+v", label, cards)
 		return 0
 	}
-	fixed, alive := pct("Ruin (ignoring mortality)"), pct("Ever alive and broke")
+	fixed, alive := pct(rs.Cards, "Ruin (ignoring mortality)"), pct(rs.Cards, "Ever alive and broke")
 	if alive > fixed+1e-9 {
 		t.Errorf("alive-ruin %.2f%% above the mortality-free ruin %.2f%%", alive, fixed)
 	}
-	if pct("Still alive at horizon") <= 0 {
+	if pct(r.Cards, "Still alive at horizon") <= 0 {
 		t.Error("nobody survives to the horizon: the lifetime draw looks broken")
 	}
 }

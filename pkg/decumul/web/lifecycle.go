@@ -9,6 +9,10 @@ import (
 	"github.com/bpineau/pofo/pkg/scenario"
 )
 
+// lifecycleEndAge is the age the mortality-aware view simulates to: past any
+// plausible lifespan on the bundled laws, so almost nobody is censored alive.
+const lifecycleEndAge = 110
+
 // LifecycleResult is the mortality-aware view ("rich, broke or dead"): at each
 // age, the share of simulated households that are gone, alive-but-broke, or
 // alive-and-funded, plus the distribution of the year ruin happens. Mortality
@@ -42,15 +46,32 @@ func Lifecycle(pr Params, panel *scenario.Panel) LifecycleResult {
 	if pr.NPaths == 0 {
 		pr.NPaths = 2000
 	}
+	// The mortal run lives to lifecycleEndAge, past the plan's horizon: a
+	// household that outlives its plan is the risk this view exists to show
+	// (and the one an annuity insures), so cutting the simulation at the
+	// horizon would censor exactly that tail. The rules keep planning over
+	// the household's horizon (PlanHorizon). Historical windows are the
+	// exception: a longer window changes which cohorts exist, so that lens
+	// keeps the plan's horizon and says so.
+	age := pr.age()
+	simYears := pr.Years
+	var note string
+	if span := lifecycleEndAge - int(age); span > simYears {
+		if pr.central() == "hist" {
+			note = fmt.Sprintf("Historical windows stop at the plan's horizon (age %d): longer windows would be other cohorts.", int(age)+pr.Years)
+		} else {
+			simYears = span
+		}
+	}
 	base := pr.plan()
 	base.Monthly = false
-	base.Source = pr.detailSource(panel, pr.Years)
+	base.Source = pr.detailSource(panel, simYears)
 
 	// A couple of the same age, each drawn from the bundled French law, and no
 	// survivor adjustment: exactly the household the page's survival curve
 	// assumed, now sampled per path instead of applied as a weight.
-	age := pr.age()
 	mortal := base
+	mortal.Years, mortal.PlanHorizon = simYears, pr.Years
 	mortal.Lifetime = &decumul.Lifetime{
 		Self:    decumul.Life{Age: age},
 		Partner: &decumul.Life{Age: age},
@@ -109,7 +130,7 @@ func Lifecycle(pr Params, panel *scenario.Panel) LifecycleResult {
 	bequestSVG := darkBars(chart.Options{Title: "What's left at the end", XLabel: "real wealth at the household's own end",
 		Width: 900, Height: 300}, bequestBuckets(e.Estates()))
 
-	cards := lifecycleCards(e, immortal, mortal.Annuity != nil)
+	cards := lifecycleCards(e, immortal, mortal.Annuity != nil, pr.Years, int(age)+pr.Years)
 	// The third twin: the same households, the same deaths, no annuity. It is
 	// what makes the purchase readable as a trade rather than a level.
 	if a := mortal.Annuity; a != nil {
@@ -122,7 +143,7 @@ func Lifecycle(pr Params, panel *scenario.Panel) LifecycleResult {
 		cards = append(cards, annuityCards(e, plainRun, pr, a)...)
 	}
 	return LifecycleResult{LifeSVG: lifeSVG, RuinYearSVG: ruinSVG, CausesSVG: causesSVG, BequestSVG: bequestSVG,
-		Cards: cards, Annuitised: mortal.Annuity != nil}
+		Cards: cards, Note: note, Annuitised: mortal.Annuity != nil}
 }
 
 // lifeBandSVG draws the lifecycle band: at every age, the share of the
@@ -277,8 +298,20 @@ func brokeYearsIfRuined(lo decumul.LifeOutcome) float64 {
 // lasted, and the odds of outliving the horizon. annuitised only affects what
 // the first card says about itself: the mortality-free twin cannot carry an
 // annuity, so with one bought it is no longer the same plan as the rest.
-func lifecycleCards(e, immortal decumul.Ensemble, annuitised bool) []Card {
+func lifecycleCards(e, immortal decumul.Ensemble, annuitised bool, planYears, planEndAge int) []Card {
 	lo := e.LifeOutcome()
+	// Alive at the plan horizon: still alive once its last year is over, so a
+	// death during that year does not count (LifeYears is then exactly
+	// planYears). The run itself goes on past the horizon (lifecycleEndAge),
+	// so LifeOutcome.OutlivedPlan, read at the end of the run, would be nearly
+	// zero and say nothing; Outlived covers a run that ends at the horizon.
+	alive := 0
+	for _, p := range e.Paths {
+		if p.LifeYears > planYears || p.Outlived {
+			alive++
+		}
+	}
+	aliveAtPlan := float64(alive) / float64(max(len(e.Paths), 1))
 	horizonHelp := "The headline ruin figure: the same futures run to the full horizon with nobody ever dying. It is the number every other section of this page reports."
 	if annuitised {
 		horizonHelp += " It carries no annuity: with everyone certain to reach the horizon there is no longevity left to insure, only an income paid for longer than it was priced for, so the fixed horizon cannot price the purchase at all."
@@ -291,10 +324,10 @@ func lifecycleCards(e, immortal decumul.Ensemble, annuitised bool) []Card {
 		{Label: "Ruin (ignoring mortality)", Value: fmt.Sprintf("%.1f%%", immortal.Outcome().RuinProb*100),
 			Help: horizonHelp},
 		{Label: "Ever alive and broke", Value: fmt.Sprintf("%.1f%%", lo.RuinAlive*100),
-			Help: "Share of households that ran out of money with somebody still there to feel it. The death is drawn inside each future, so this is counted, not estimated."},
+			Help: fmt.Sprintf("Share of households that ran out of money with somebody still there to feel it, up to age %d: past your plan's horizon too, since outliving the plan is the risk this view measures. The death is drawn inside each future, so this is counted, not estimated.", lifecycleEndAge)},
 		{Label: "Years broke, when it happens", Value: brokeYears,
 			Help: "How long a failure lasts: mean years lived after running out, among the households it happens to. Running dry two years before the end and running dry at 70 are not the same event, and this is what separates them."},
-		{Label: "Still alive at horizon", Value: fmt.Sprintf("%.0f%%", lo.OutlivedPlan*100),
-			Help: "Share of households still alive when the plan's horizon ends, so their estate is read there rather than at a drawn death."},
+		{Label: "Still alive at horizon", Value: fmt.Sprintf("%.0f%%", aliveAtPlan*100),
+			Help: fmt.Sprintf("Share of households with somebody still alive when the plan's horizon ends (age %d). They go on living, and spending, past it in this view.", planEndAge)},
 	}
 }

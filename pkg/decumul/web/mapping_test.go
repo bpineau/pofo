@@ -373,7 +373,7 @@ func TestLifecycleCardsNoFailureShowsDash(t *testing.T) {
 		Lifetime: &decumul.Lifetime{Self: decumul.Life{Age: 50}},
 	}
 	e := p.Simulate(20, 1, 7)
-	cards := lifecycleCards(e, e, false)
+	cards := lifecycleCards(e, e, false, 20, 70)
 	for _, c := range cards {
 		if c.Label == "Years broke, when it happens" {
 			if c.Value != "-" {
@@ -423,5 +423,26 @@ func TestWealthCardsLabelAndABWAnnotation(t *testing.T) {
 		if c.Value != "n/a (draws down by design)" {
 			t.Errorf("ABW plan card %q = %q, want %q", label, c.Value, "n/a (draws down by design)")
 		}
+	}
+}
+
+// The lifecycle view simulates to lifecycleEndAge, past the plan's horizon: a
+// pot that lasts 22 years outlives a 20-year plan (no ruin ignoring
+// mortality) yet leaves alive households broke in their eighties.
+func TestLifecycleRunsPastThePlanHorizon(t *testing.T) {
+	pr := Params{Capital: 1_000_000, NeedAnnual: 45_000, Years: 20, Age: 60,
+		Mu: 0, Sigma: 0.0001, Df: 30, NPaths: 400}
+	cards := map[string]string{}
+	for _, c := range Lifecycle(pr, nil).Cards {
+		cards[c.Label] = c.Value
+	}
+	if got := cards["Ruin (ignoring mortality)"]; got != "0.0%" {
+		t.Errorf("ruin over the 20-year plan = %s, want 0.0%%", got)
+	}
+	if got := cards["Ever alive and broke"]; got == "" || got == "0.0%" {
+		t.Errorf("alive and broke = %q, want households outliving the pot past age 80", got)
+	}
+	if got := cards["Still alive at horizon"]; got == "0%" || got == "" {
+		t.Errorf("alive at the plan horizon (age 80) = %q, want most couples", got)
 	}
 }
