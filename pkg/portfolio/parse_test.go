@@ -186,10 +186,10 @@ func TestParseFeesColumnAndEnvelope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if spec.EnvelopeFees != 0.60 {
-		t.Errorf("EnvelopeFees = %v, want 0.60", spec.EnvelopeFees)
+	if spec.EnvelopeFees != 0.006 {
+		t.Errorf("EnvelopeFees = %v, want 0.006", spec.EnvelopeFees)
 	}
-	if h := spec.Holdings[0]; h.Fees != 0.03 {
+	if h := spec.Holdings[0]; math.Abs(h.Fees-0.0003) > 1e-12 {
 		t.Errorf("fees column: %+v", h)
 	}
 	if h := spec.Holdings[1]; h.Fees != -1 {
@@ -201,12 +201,12 @@ func TestParseFeesColumnAndEnvelope(t *testing.T) {
 	}
 	// Decimal point (default convention) with a % suffix, plus a comment.
 	sp2bis, err := Parse("t", strings.NewReader("100 VOO 0.25% # note"))
-	if err != nil || sp2bis.Holdings[0].Fees != 0.25 {
+	if err != nil || sp2bis.Holdings[0].Fees != 0.0025 {
 		t.Errorf("fees 0.25%%: %+v, %v", sp2bis.Holdings, err)
 	}
 	// Decimal comma and %% suffix accepted in the 3rd column.
 	sp2, err := Parse("t", strings.NewReader("100 VOO 0,25%"))
-	if err != nil || sp2.Holdings[0].Fees != 0.25 {
+	if err != nil || sp2.Holdings[0].Fees != 0.0025 {
 		t.Errorf("fees 0,25%%: %+v, %v", sp2.Holdings, err)
 	}
 	// A 3rd column that is neither a number nor a "#" comment = error.
@@ -215,7 +215,7 @@ func TestParseFeesColumnAndEnvelope(t *testing.T) {
 	}
 	// Accepted synonym.
 	sp, err := Parse("t", strings.NewReader("#meta envelope-fees:1"+"\n"+"100 VOO"))
-	if err != nil || sp.EnvelopeFees != 1 {
+	if err != nil || sp.EnvelopeFees != 0.01 {
 		t.Errorf("envelope-fees: %+v, %v", sp, err)
 	}
 	// The old French key no longer exists: unknown key = plain warning.
@@ -231,7 +231,7 @@ func TestSimulateEnvelopeFees(t *testing.T) {
 	n := 253
 	p := &Portfolio{
 		Name:         "t",
-		EnvelopeFees: 3.6525, // 0.01 %/calendar day
+		EnvelopeFees: 0.036525, // 0.01 %/calendar day
 		Assets: []Asset{
 			{Symbol: "A", Weight: 1, Series: constSeries("A", 0, n, 100)},
 		},
@@ -261,7 +261,7 @@ func TestSimulateEnvelopeFeesCadenceInvariant(t *testing.T) {
 		}
 	}
 	for _, s := range []*marketdata.Series{daily, weekly} {
-		p := &Portfolio{Name: "t", EnvelopeFees: 1,
+		p := &Portfolio{Name: "t", EnvelopeFees: 0.01,
 			Assets: []Asset{{Symbol: "A", Weight: 1, Series: s}}}
 		sim, err := Simulate(p, 0)
 		if err != nil {
@@ -287,7 +287,7 @@ func TestParseLeverage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !spec.Leverage || spec.BorrowSpread != 0.5 {
+	if !spec.Leverage || spec.BorrowSpread != 0.005 {
 		t.Errorf("leverage meta: %+v", spec)
 	}
 	if spec.Holdings[0].Weight != 0.90 || spec.Holdings[1].Weight != 0.60 {
@@ -359,7 +359,7 @@ func TestSimulateLeverage(t *testing.T) {
 	// 150 % of a flat asset, financed at 3.6525 % + 3.6525 % spread: the debt
 	// of 50 compounds at 0.02 %/day, eroding the NAV by as much.
 	p := &Portfolio{
-		Name: "t", Leverage: true, BorrowSpread: 3.6525, Cash: rate,
+		Name: "t", Leverage: true, BorrowSpread: 0.036525, Cash: rate,
 		Assets: []Asset{{Symbol: "A", Weight: 1.5, Series: flat}},
 	}
 	sim, err := Simulate(p, 0)

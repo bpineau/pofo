@@ -26,31 +26,34 @@ type feesEntry struct {
 	AsOf   time.Time `json:"as_of"`
 }
 
-// Fees returns the published annual ongoing charge (TER, in percent per
-// year) of an asset, with its provenance. Cascade: pinned catalog value,
-// then the on-disk cache, then the FT tearsheets and justETF. ok is false
-// when no source knows the asset. Prices and NAVs are already net of these
-// fees: the figure is informational.
+// Fees returns the published annual ongoing charge (TER, as a FRACTION per
+// year: 0.0020 for 0.20 %/yr) of an asset, with its provenance. Cascade:
+// pinned catalog value, then the on-disk cache, then the FT tearsheets and
+// justETF. ok is false when no source knows the asset. Prices and NAVs are
+// already net of these fees: the figure is informational.
 func (c *Client) Fees(ctx context.Context, id string) (ter float64, ok bool) {
 	canonical := CanonicalID(id)
 	if e, found := catalogByID()[canonical]; found && e.Fees > 0 {
 		return e.Fees, true
 	}
 	if e, found := c.feesLookup(canonical); found && time.Since(e.AsOf) < feesMaxAge {
-		return e.TER, e.TER >= 0
+		if e.TER < 0 {
+			return 0, false
+		}
+		return e.TER / 100, true
 	}
 	if cacheOnly(ctx) {
 		return 0, false
 	}
-	ter, src, err := c.fetchFees(ctx, canonical)
+	terPct, src, err := c.fetchFees(ctx, canonical)
 	if err != nil {
 		c.Logf("fees unknown for %s (%v)", canonical, err)
 		c.saveFeesEntry(canonical, feesEntry{TER: -1, Source: "none", AsOf: time.Now()})
 		return 0, false
 	}
-	c.Logf("fees for %s: %.2f %%/yr (%s)", canonical, ter, src)
-	c.saveFeesEntry(canonical, feesEntry{TER: ter, Source: src, AsOf: time.Now()})
-	return ter, true
+	c.Logf("fees for %s: %.2f %%/yr (%s)", canonical, terPct, src)
+	c.saveFeesEntry(canonical, feesEntry{TER: terPct, Source: src, AsOf: time.Now()})
+	return terPct / 100, true
 }
 
 // fetchFees tries every known fee source for a canonical identifier.

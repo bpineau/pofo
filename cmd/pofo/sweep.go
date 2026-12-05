@@ -60,7 +60,7 @@ func sweepPortfolio(ctx context.Context, c *marketdata.Client, spec *portfolio.S
 			return fetchAsset(ctx, c, id, opt)
 		},
 		Cash:         cashRate,
-		BorrowSpread: 1.0, // default: cash + 1 %/yr, as in pkg/compare
+		BorrowSpread: 0.01, // default: cash + 1 %/yr, as in pkg/compare
 		BaseCurrency: opt.currency,
 	})
 	if err != nil {

@@ -160,7 +160,7 @@ func TestSimulateContributions(t *testing.T) {
 }
 
 func TestSimulateContributionsEnvelopeFees(t *testing.T) {
-	p := &Portfolio{Name: "t", EnvelopeFees: 2.52, Assets: []Asset{
+	p := &Portfolio{Name: "t", EnvelopeFees: 0.0252, Assets: []Asset{
 		{Symbol: "A", Weight: 1, Series: rampSeries("A", 0, 20, 100, 0.5)},
 	}}
 	sim, err := Simulate(p, 0)

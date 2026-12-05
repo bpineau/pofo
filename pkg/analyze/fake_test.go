@@ -18,7 +18,7 @@ import (
 type fakeSource struct {
 	series   map[string]*marketdata.Series // real quotes
 	backcast map[string]*marketdata.Series // what a SIM request returns, when present
-	fees     map[string]float64            // TERs in percent per year
+	fees     map[string]float64            // TERs as fractions per year
 	failSim  map[string]bool               // a SIM request fails (an unreadable backcast)
 	outage   map[string]bool               // every request fails without blaming the identifier
 	fetched  []string                      // every identifier asked for, in order
@@ -169,7 +169,7 @@ func newFake() *fakeSource {
 			"MSCIWORLD": synth(index),
 		},
 		backcast: map[string]*marketdata.Series{"IGLN": igSim},
-		fees:     map[string]float64{"IWDA": 0.2, "VWRL": 0.19, "IGLN": 0.12},
+		fees:     map[string]float64{"IWDA": 0.002, "VWRL": 0.0019, "IGLN": 0.0012},
 		failSim:  map[string]bool{},
 		outage:   map[string]bool{},
 	}

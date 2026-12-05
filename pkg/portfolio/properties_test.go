@@ -63,7 +63,7 @@ func TestPropertyPriceScaleInvariance(t *testing.T) {
 		a := walk(rng, "A", 0, 400, 100, 0.01, 0.0003)
 		b := walk(rng, "B", 0, 400, 37, 0.007, 0.0002)
 		mk := func(c float64) *Portfolio {
-			return &Portfolio{Name: "t", EnvelopeFees: 0.5, Assets: []Asset{
+			return &Portfolio{Name: "t", EnvelopeFees: 0.005, Assets: []Asset{
 				{Symbol: "A", Weight: 0.6, Series: a},
 				{Symbol: "B", Weight: 0.4, Series: rescaled(b, c)},
 			}}
@@ -204,7 +204,7 @@ func TestPropertyIndexIgnoresTheFlowSize(t *testing.T) {
 func TestPropertyValuesTrackIndexWithoutFlows(t *testing.T) {
 	rng := rand.New(rand.NewSource(8))
 	a := walk(rng, "A", 0, 300, 100, 0.01, 0.0003)
-	sim, err := Simulate(&Portfolio{Capital: 12345, EnvelopeFees: 0.8,
+	sim, err := Simulate(&Portfolio{Capital: 12345, EnvelopeFees: 0.008,
 		Assets: []Asset{{Symbol: "A", Weight: 1, Series: a}}}, 30)
 	if err != nil {
 		t.Fatal(err)
@@ -240,12 +240,12 @@ func TestPropertyContributionsRebuildTheReturn(t *testing.T) {
 				{Symbol: "A", Weight: 0.6, Series: a}, {Symbol: "B", Weight: 0.4, Series: b}}}, 1e-14},
 		// Envelope fees are unattributed by design, so the gap is one step of
 		// the fee, levied on the day's grown value: (1+r) = (1-f)(1+sum).
-		{"envelope fees", &Portfolio{EnvelopeFees: 1.2, Assets: []Asset{
+		{"envelope fees", &Portfolio{EnvelopeFees: 0.012, Assets: []Asset{
 			{Symbol: "A", Weight: 0.6, Series: a}, {Symbol: "B", Weight: 0.4, Series: b}}},
 			1.2 / 100 * oneDay},
 		// So is the leverage cash leg: financing at 4 % plus a 1 % spread on
 		// half the capital borrowed.
-		{"leverage", &Portfolio{Leverage: true, BorrowSpread: 1, Cash: cash, Assets: []Asset{
+		{"leverage", &Portfolio{Leverage: true, BorrowSpread: 0.01, Cash: cash, Assets: []Asset{
 			{Symbol: "A", Weight: 0.9, Series: a}, {Symbol: "B", Weight: 0.6, Series: b}}},
 			5.0 / 100 * oneDay},
 	} {

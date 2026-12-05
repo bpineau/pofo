@@ -128,7 +128,7 @@ func TestSweepChargesFinancing(t *testing.T) {
 	sweepCAGR := func(cash *marketdata.Series) float64 {
 		t.Helper()
 		p := sweepFixture(t, 0.9, 0.6)
-		p.Leverage, p.BorrowSpread, p.Cash = true, 1.0, cash
+		p.Leverage, p.BorrowSpread, p.Cash = true, 0.01, cash
 		out, err := Sweep(p, SweepOptions{Weights: []float64{0.6}, RebalanceDays: 90})
 		if err != nil {
 			t.Fatal(err)

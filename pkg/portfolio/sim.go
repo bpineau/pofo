@@ -40,7 +40,7 @@ type Asset struct {
 	Symbol string             // the series' Symbol, what the identifier resolved to
 	Name   string             // display name; may be empty
 	Weight float64            // fraction of the portfolio; weights sum to 1
-	Fees   float64            // TER in percent per year; negative when unknown
+	Fees   float64            // TER as a fraction per year (0.002 = 0.20 %/yr); negative when unknown
 	Series *marketdata.Series // the fetched history, in the portfolio's currency
 }
 
@@ -50,17 +50,18 @@ type Portfolio struct {
 	Assets   []Asset  // the holdings, in file order
 	Warnings []string // what Build noticed (currencies, short histories...), for display
 
-	// EnvelopeFees is the yearly fee of the hosting envelope in percent
-	// per year (0 or negative: none). Asset TERs are already net in
-	// prices; envelope fees are not, so Simulate deducts them daily.
+	// EnvelopeFees is the yearly fee of the hosting envelope as a fraction
+	// per year (0.005 = 0.5 %/yr; 0 or negative: none). Asset TERs are already
+	// net in prices; envelope fees are not, so Simulate deducts them daily.
 	EnvelopeFees float64
 
 	// Leverage keeps the weights as written: the residual (1 − Σ weights)
 	// is a cash position, negative when the portfolio is levered.
 	Leverage bool
 
-	// BorrowSpread is the yearly spread (percent) added to the cash rate
-	// on borrowed money (negative cash). Ignored without Leverage.
+	// BorrowSpread is the yearly spread (fraction per year, e.g. 0.01 for 1 %)
+	// added to the cash rate on borrowed money (negative cash). Ignored without
+	// Leverage.
 	BorrowSpread float64
 
 	// Cash is the financing/deposit rate series, in annualized percent
@@ -311,7 +312,7 @@ func SimulateWith(p *Portfolio, opt SimOptions) (*SimResult, error) {
 			r = rates[k-1] / 100
 		}
 		if cash < 0 && p.BorrowSpread > 0 {
-			r += p.BorrowSpread / 100
+			r += p.BorrowSpread
 		}
 		return r * yearFrac(k)
 	}
@@ -332,7 +333,7 @@ func SimulateWith(p *Portfolio, opt SimOptions) (*SimResult, error) {
 	}
 	yearlyFee := 0.0
 	if p.EnvelopeFees > 0 {
-		yearlyFee = p.EnvelopeFees / 100
+		yearlyFee = p.EnvelopeFees
 	}
 	contrib := make([][]float64, len(p.Assets))
 	for i := range contrib {

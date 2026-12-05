@@ -108,7 +108,8 @@ func measure(ctx context.Context, client *marketdata.Client, t target, anchors [
 	if meta.Fees <= 0 {
 		return result{proxy: id}, fmt.Errorf("no ongoing charge pinned in the catalog")
 	}
-	r := result{proxy: id, symbol: meta.Symbol, ter: meta.Fees}
+	terPct := meta.Fees * 100
+	r := result{proxy: id, symbol: meta.Symbol, ter: terPct}
 	s, err := client.Fetch(ctx, id, anchors[0].Date)
 	if err != nil {
 		return r, fmt.Errorf("fetch: %w", err)
@@ -121,7 +122,7 @@ func measure(ctx context.Context, client *marketdata.Client, t target, anchors [
 		client.Logf("%s: %s stops mid-month, dropping its incomplete %s", t.id, id, partial)
 	}
 	r.monthly = levels
-	r.full, r.gated, err = compare(anchors, levels, meta.Fees)
+	r.full, r.gated, err = compare(anchors, levels, terPct)
 	return r, err
 }
 

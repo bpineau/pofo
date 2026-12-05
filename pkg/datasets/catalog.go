@@ -28,8 +28,9 @@ const (
 // consumed across the toolkit (marketdata for resolution, suggest for the
 // regime/factor analysis).
 //
-// Units: Fees is a published TER in percent per year (0 = unknown); Geography
-// and Sectors map a label to a percent of holdings (each map sums to ~100);
+// Units: Fees is a published TER as a FRACTION per year (0.0020 for 0.20 %/yr,
+// 0 = unknown; assets.json stores percentages and Asset's JSON codec converts
+// at the boundary); Geography and Sectors map a label to a percent of holdings (each map sums to ~100);
 // Leverage is a notional exposure multiple (1 = unlevered); Duration is in
 // years (for a stacked fund, the effective duration of its bond exposure per
 // unit of notional); Exposures maps asset_class → notional weight (may sum
@@ -51,7 +52,7 @@ type Asset struct {
 	Symbol   string   `json:"symbol"`              // Yahoo/Stooq symbol, Morningstar id or airfund share code; empty for ft and index
 	Xid      string   `json:"xid"`                 // FT internal id or airfund widget id; empty otherwise
 	Currency string   `json:"currency"`            // quote currency (ISO 4217)
-	Fees     float64  `json:"fees"`                // published TER, percent per year; 0 = unknown
+	Fees     float64  `json:"fees"`                // published TER, fraction per year (0.0020 = 0.20 %/yr); 0 = unknown
 	Since    string   `json:"since,omitempty"`     // inception date (YYYY-MM-DD); bounds real-data coverage before SIM extension
 
 	AssetClass       string             `json:"asset_class"`                 // e.g. "equity", "government-bond", "gold"
@@ -74,6 +75,28 @@ type Asset struct {
 	Confidence       string             `json:"confidence"`                  // metadata confidence: "high", "medium", "low"
 	Sources          []string           `json:"sources"`                     // provenance URLs
 	AsOf             string             `json:"as_of,omitempty"`             // source reference month (YYYY-MM); empty only for spot and continuous futures
+}
+
+// UnmarshalJSON decodes one catalog record from assets.json, converting the
+// file's percent-per-year "fees" field into a fraction per year on Asset.Fees.
+func (a *Asset) UnmarshalJSON(data []byte) error {
+	type alias Asset
+	var raw alias
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	raw.Fees /= 100
+	*a = Asset(raw)
+	return nil
+}
+
+// MarshalJSON encodes one catalog record in assets.json's format, converting
+// Asset.Fees (fraction per year) back to percent per year.
+func (a Asset) MarshalJSON() ([]byte, error) {
+	type alias Asset
+	raw := alias(a)
+	raw.Fees *= 100
+	return json.Marshal(raw)
 }
 
 // Catalog parses the embedded asset metadata into the full list of catalog

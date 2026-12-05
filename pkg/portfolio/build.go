@@ -17,11 +17,10 @@ type BuildOptions struct {
 	// currency conversion are applied per asset.
 	Fetch func(id string) (*marketdata.Series, error)
 
-	// Fees returns an asset's TER in percent per year when the file does
-	// not declare one, typically marketdata.Client.Fees on the bare
-	// identifier. Nil leaves undeclared TERs unknown (negative), which
-	// Simulate accepts: asset TERs are informational, already net in
-	// prices.
+	// Fees returns an asset's TER as a fraction per year (0.002 = 0.20 %/yr)
+	// when the file does not declare one, typically marketdata.Client.Fees on
+	// the bare identifier. Nil leaves undeclared TERs unknown (negative), which
+	// Simulate accepts: asset TERs are informational, already net in prices.
 	Fees func(id string) (float64, bool)
 
 	// Cash is the financing/deposit rate series used when the spec
@@ -30,8 +29,8 @@ type BuildOptions struct {
 	Cash *marketdata.Series
 
 	// BorrowSpread is the default spread over the cash rate paid on
-	// borrowed money, in percent per year, applied when the spec does not
-	// set "#meta borrow-spread". The pofo CLI uses 1.
+	// borrowed money, as a fraction per year (0.01 = 1 %/yr), applied when
+	// the spec does not set "#meta borrow-spread". The pofo CLI uses 0.01.
 	BorrowSpread float64
 
 	// BaseCurrency is the currency the fetched series are expected to be

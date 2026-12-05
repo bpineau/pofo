@@ -47,8 +47,8 @@ func validateSimulation(p *Portfolio, opt SimOptions) error {
 			return fmt.Errorf("capital, envelope fees and borrow spread must be finite")
 		}
 	}
-	if p.EnvelopeFees > 100 {
-		return fmt.Errorf("envelope fees cannot exceed 100 percent per year")
+	if p.EnvelopeFees > 1 {
+		return fmt.Errorf("envelope fees cannot exceed 1 (100 percent per year)")
 	}
 	for _, f := range []Flow{p.Contribute, p.Withdraw} {
 		if math.IsNaN(f.Amount) || math.IsInf(f.Amount, 0) || f.Amount < 0 {

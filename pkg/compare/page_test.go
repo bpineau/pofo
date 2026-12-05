@@ -188,11 +188,11 @@ func TestStatRowsMarkBestBySide(t *testing.T) {
 func TestStatRowsWeightedFees(t *testing.T) {
 	const n = 40
 	full := statColumn(t, "Full", n, &portfolio.Portfolio{
-		Assets:       []portfolio.Asset{{Weight: 0.5, Fees: 0.20}, {Weight: 0.5, Fees: 0.40}},
-		EnvelopeFees: 0.50,
+		Assets:       []portfolio.Asset{{Weight: 0.5, Fees: 0.0020}, {Weight: 0.5, Fees: 0.0040}},
+		EnvelopeFees: 0.0050,
 	}, nil)
 	partial := statColumn(t, "Partial", n, &portfolio.Portfolio{
-		Assets: []portfolio.Asset{{Weight: 0.5, Fees: 0.20}, {Weight: 0.5, Fees: -1}},
+		Assets: []portfolio.Asset{{Weight: 0.5, Fees: 0.0020}, {Weight: 0.5, Fees: -1}},
 	}, nil)
 	unknown := statColumn(t, "Unknown", n, &portfolio.Portfolio{
 		Assets: []portfolio.Asset{{Weight: 1, Fees: -1}},

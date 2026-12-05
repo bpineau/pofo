@@ -111,14 +111,14 @@ func (c *Comparison) HTMLPage(d Decoration) *report.Page {
 			}
 		}
 		if r.p.EnvelopeFees > 0 {
-			subtitle += fmt.Sprintf(", %.2f %%/yr envelope fees deducted", r.p.EnvelopeFees)
+			subtitle += fmt.Sprintf(", %.2f %%/yr envelope fees deducted", r.p.EnvelopeFees*100)
 		}
 		if r.p.Leverage {
 			expo := 0.0
 			for _, a := range r.p.Assets {
 				expo += a.Weight
 			}
-			subtitle += fmt.Sprintf(", exposure %.4g %%, financed at cash + %.2g %%/yr (#meta leverage)", expo*100, r.p.BorrowSpread)
+			subtitle += fmt.Sprintf(", exposure %.4g %%, financed at cash + %.2g %%/yr (#meta leverage)", expo*100, r.p.BorrowSpread*100)
 		}
 		section := report.PortfolioSection{
 			Name:     r.p.Name,
@@ -176,7 +176,7 @@ func (c *Comparison) HTMLPage(d Decoration) *report.Page {
 			}
 			feesText := "-"
 			if a.Fees >= 0 {
-				feesText = fmt.Sprintf("%.2f %%", a.Fees)
+				feesText = fmt.Sprintf("%.2f %%", a.Fees*100)
 			}
 			base, _ := marketdata.SplitSim(a.ID)
 			ucitsText := "?"
@@ -439,7 +439,7 @@ func buildStatRows(results []*column, benchmark string) []report.StatRow {
 		{"Weighted ongoing charges", "Σ weight × published TER, plus the extra-fees applied to the whole portfolio (only the latter are deducted from the simulation); \"(i)\" means some component TER is unknown, so the figure is incomplete",
 			func(r *column) (float64, string) {
 				w, incomplete := weightedFees(r.p)
-				text := fmtPct(w / 100)
+				text := fmtPct(w)
 				if incomplete && !math.IsNaN(w) {
 					text += " (i)"
 				}

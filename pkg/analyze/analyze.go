@@ -29,14 +29,15 @@ const DefaultRebalance = 90
 //
 // FetchExtended follows marketdata.Client.FetchExtended: an identifier with
 // the "SIM" suffix asks for the backcast-extended history, FetchOptions.From
-// and To bound the window, Currency converts. Fees returns a TER in PERCENT
-// per year for a bare identifier (no SIM suffix), ok false when unknown.
+// and To bound the window, Currency converts. Fees returns a TER as a FRACTION
+// per year (0.002 = 0.20 %/yr) for a bare identifier (no SIM suffix), ok false
+// when unknown.
 type Source interface {
 	// FetchExtended returns the series of id, backcast-extended under the
 	// SIM suffix, windowed and converted per opt.
 	FetchExtended(ctx context.Context, id string, opt marketdata.FetchOptions) (*marketdata.Series, error)
-	// Fees returns the TER of a bare id in PERCENT per year, ok false when
-	// unknown.
+	// Fees returns the TER of a bare id as a FRACTION per year (0.002 = 0.20 %/yr),
+	// ok false when unknown.
 	Fees(ctx context.Context, id string) (float64, bool)
 }
 

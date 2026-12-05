@@ -206,7 +206,7 @@ func runWarmup(ctx context.Context, c *marketdata.Client, opt *options) error {
 		feesText := ""
 		if !opt.noFees {
 			if ter, ok := c.Fees(ctx, id); ok {
-				feesText = fmt.Sprintf("  TER %.2f %%", ter)
+				feesText = fmt.Sprintf("  TER %.2f %%", ter*100)
 			}
 		}
 		log.Printf("OK    %-24s %s → %s  (%d quotes)%s %s", id,

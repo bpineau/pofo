@@ -42,7 +42,7 @@ func identity(a datasets.Asset) Identity {
 		i.ISIN = a.ID
 	}
 	if a.Fees > 0 {
-		i.TERPct = ptr(a.Fees)
+		i.TERPct = ptr(a.Fees * 100)
 	}
 	return i
 }

@@ -19,7 +19,7 @@ type Holding struct {
 	Weight    float64 // normalized fraction of the portfolio (sums to 1)
 	RawWeight float64 // weight as written in the file, in percent
 	ID        string  // ticker or ISIN, verbatim
-	Fees      float64 // declared TER in percent per year; negative when absent
+	Fees      float64 // declared TER as a fraction per year (0.0020 = 0.20 %/yr); negative when absent
 }
 
 // Spec is a parsed portfolio description.
@@ -58,16 +58,16 @@ type Spec struct {
 	Sim bool
 
 	// BorrowSpread is the yearly spread over the cash rate paid on
-	// borrowed money ("#meta borrow-spread:X", percent per year);
-	// negative when absent (callers apply their default).
+	// borrowed money ("#meta borrow-spread:X", parsed into a fraction per
+	// year: 0.01 = 1 %/yr); negative when absent (callers apply their default).
 	BorrowSpread float64
 
 	// EnvelopeFees is the additional yearly fee of the hosting envelope
-	// (life insurance, PER, managed account…) set by "#meta extra-fees:X", fees
-	// applied on top of the WHOLE portfolio, in addition to the assets'
-	// own TERs, in percent per year;
-	// negative when absent. Unlike asset TERs (already reflected in
-	// prices), it must be deducted from the simulated performance.
+	// (life insurance, PER, managed account…) set by "#meta extra-fees:X",
+	// parsed into a fraction per year (0.005 = 0.5 %/yr) applied on top of the
+	// WHOLE portfolio, in addition to the assets' own TERs; negative when
+	// absent. Unlike asset TERs (already reflected in prices), it must be
+	// deducted from the simulated performance.
 	EnvelopeFees float64
 
 	// Optimize, when non-nil, asks an optimizer to compute the weights
@@ -158,7 +158,7 @@ func Parse(name string, r io.Reader) (*Spec, error) {
 			if !validFees(fees) {
 				return nil, fmt.Errorf("line %d: fees %q out of range (0-20 %%/year)", lineNo, rest[0])
 			}
-			h.Fees = fees
+			h.Fees = fees / 100
 			rest = rest[1:]
 		}
 		if len(rest) > 0 {
@@ -252,18 +252,18 @@ func validWeight(pct float64) bool { return pct > 0 && pct <= maxWeightPct }
 func validFees(pct float64) bool { return pct >= 0 && pct <= maxFeesPct }
 
 // Line is one allocation of a portfolio built in code, in the in-memory
-// convention: Weight is a FRACTION (0.6 for 60 %), Fees the asset's TER in
-// PERCENT per year (0.2 for 0.20 %/yr), as Holding.Fees. The ZERO value of
-// Fees means unknown, exactly as an absent fee column does in a file, and
-// Build then looks the fund's own charge up (BuildOptions.Fees); so does a
-// negative value. A TER of exactly zero cannot be declared through a Line: a
+// fraction convention: Weight is a FRACTION (0.6 for 60 %), Fees the asset's
+// TER as a FRACTION per year (0.002 for 0.20 %/yr), as Holding.Fees. The ZERO
+// value of Fees means unknown, exactly as an absent fee column does in a file,
+// and Build then looks the fund's own charge up (BuildOptions.Fees); so does
+// a negative value. A TER of exactly zero cannot be declared through a Line: a
 // fee-free instrument is rare, the figure is informational (asset TERs are
 // already in the prices and never deducted), and a zero value that silently
 // declared "0 %" would be the trap every other omission avoids.
 type Line struct {
 	ID     string  // ticker, ISIN or alias, SIM suffix allowed, as in a file
 	Weight float64 // fraction, in (0,1] normally or (0,5] with SpecOptions.Leverage
-	Fees   float64 // TER in percent per year, above 0 and at most 20; zero or negative when unknown
+	Fees   float64 // TER as a fraction per year, in (0, 0.20]; zero or negative when unknown
 }
 
 // NewSpec builds the Spec of a portfolio assembled in code rather than read
@@ -293,9 +293,9 @@ type SpecOptions struct {
 	Leverage bool
 	// RebalanceDays is a nonnegative calendar-day interval; zero means never.
 	RebalanceDays *int
-	// EnvelopeFees is the additional annual fee, in percent, in [0,20].
+	// EnvelopeFees is the additional annual fee, as a fraction per year, in [0, 0.20].
 	EnvelopeFees *float64
-	// BorrowSpread is the annual borrowing spread, in percent, in [0,10].
+	// BorrowSpread is the annual borrowing spread, as a fraction per year, in [0, 0.10].
 	BorrowSpread *float64
 }
 
@@ -318,8 +318,8 @@ func NewSpecWith(name string, opt SpecOptions, lines ...Line) (*Spec, error) {
 		upper float64
 		dest  *float64
 	}{
-		{"envelope fees", opt.EnvelopeFees, 20, &spec.EnvelopeFees},
-		{"borrow spread", opt.BorrowSpread, 10, &spec.BorrowSpread},
+		{"envelope fees", opt.EnvelopeFees, 0.20, &spec.EnvelopeFees},
+		{"borrow spread", opt.BorrowSpread, 0.10, &spec.BorrowSpread},
 	} {
 		if setting.value != nil {
 			v := *setting.value
@@ -346,8 +346,8 @@ func NewSpecWith(name string, opt SpecOptions, lines ...Line) (*Spec, error) {
 			return nil, fmt.Errorf("line %d (%s): fees must be finite", i+1, id)
 		}
 		if l.Fees > 0 {
-			if !validFees(l.Fees) {
-				return nil, fmt.Errorf("line %d (%s): fees %g out of range (0-20 %%/year)", i+1, id, l.Fees)
+			if !validFees(l.Fees * 100) {
+				return nil, fmt.Errorf("line %d (%s): fees %g out of range (0-0.20 fraction/year)", i+1, id, l.Fees)
 			}
 			h.Fees = l.Fees
 		}
@@ -497,7 +497,7 @@ func (s *Spec) applyMeta(directives string) error {
 			if err != nil || f < 0 || f > 10 {
 				return fmt.Errorf("#meta borrow-spread: %q is not a valid yearly percentage", val)
 			}
-			s.BorrowSpread = f
+			s.BorrowSpread = f / 100
 		case "optimize":
 			os, err := optimize.ParseSpec(val)
 			if err != nil {
@@ -511,7 +511,7 @@ func (s *Spec) applyMeta(directives string) error {
 			if err != nil || f < 0 || f > 20 {
 				return fmt.Errorf("#meta extra-fees: %q is not a valid yearly percentage", val)
 			}
-			s.EnvelopeFees = f
+			s.EnvelopeFees = f / 100
 		case "currencies":
 			cs, err := parseCurrencies(val)
 			if err != nil {

@@ -103,10 +103,10 @@ func main() {
 	fmt.Printf("tracking error     %.2f %%/yr\n", tr.TrackingError*100)
 	fmt.Printf("correlation        %.3f, beta %.3f, volatility ratio %.3f\n", tr.Corr, tr.Beta, tr.VolRatio)
 	for i, s := range list {
-		// Client.Fees answers in PERCENT per year: the catalog's pinned
+		// Client.Fees answers as a FRACTION per year: the catalog's pinned
 		// charge, else a cached or fetched one.
 		if ter, ok := client.Fees(ctx, flag.Arg(i)); ok {
-			fmt.Printf("published charge   %s %.2f %%/yr\n", s.Symbol, ter)
+			fmt.Printf("published charge   %s %.2f %%/yr\n", s.Symbol, ter*100)
 		}
 	}
 }

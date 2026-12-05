@@ -21,14 +21,14 @@ func TestFeesFromFTFundsTearsheet(t *testing.T) {
 
 	// An ISIN unknown to the catalog: goes through the FT tearsheet (EUR first).
 	ter, ok := c.Fees(context.Background(), "FR0000120271")
-	if !ok || ter != 1.49 {
-		t.Fatalf("Fees = %v, %v; want 1.49", ter, ok)
+	if !ok || ter != 0.0149 {
+		t.Fatalf("Fees = %v, %v; want 0.0149", ter, ok)
 	}
 	// Second call: served from the disk cache, dead server.
 	srv.Close()
 	c2 := NewClient(c.CacheDir)
 	stubAllBases(c2, srv.URL)
-	if ter, ok := c2.Fees(context.Background(), "FR0000120271"); !ok || ter != 1.49 {
+	if ter, ok := c2.Fees(context.Background(), "FR0000120271"); !ok || ter != 0.0149 {
 		t.Fatalf("Fees from the cache = %v, %v", ter, ok)
 	}
 }

@@ -181,7 +181,7 @@ func ExampleVerify() {
 func ExampleLookup() {
 	a, ok := marketdata.Lookup("IWDA")
 	fmt.Println(ok, a.ID, a.AssetClass, a.Fees)
-	// Output: true IE00B4L5Y983 equity 0.2
+	// Output: true IE00B4L5Y983 equity 0.002
 }
 
 // LocalCatalog enumerates the identifier set that resolves without any

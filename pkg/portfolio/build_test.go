@@ -2,6 +2,7 @@ package portfolio
 
 import (
 	"errors"
+	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -43,22 +44,22 @@ func TestBuildMapsSpec(t *testing.T) {
 	}
 	p, err := Build(spec, BuildOptions{
 		Fetch:        fetchFrom(series),
-		Fees:         func(id string) (float64, bool) { return 0.22, id == "BD" },
+		Fees:         func(id string) (float64, bool) { return 0.0022, id == "BD" },
 		BaseCurrency: "EUR",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.Name != "mix" || p.Capital != 10000 || p.EnvelopeFees != 0.5 || !p.Contribute.Active() {
+	if p.Name != "mix" || p.Capital != 10000 || p.EnvelopeFees != 0.005 || !p.Contribute.Active() {
 		t.Errorf("directives not carried over: %+v", p)
 	}
 	if len(p.Assets) != 2 || p.Assets[0].Weight != 0.60 || p.Assets[1].Weight != 0.40 {
 		t.Fatalf("assets misbuilt: %+v", p.Assets)
 	}
-	if p.Assets[0].Fees != 0.07 {
+	if math.Abs(p.Assets[0].Fees-0.0007) > 1e-12 {
 		t.Errorf("the file TER must take precedence, got %v", p.Assets[0].Fees)
 	}
-	if p.Assets[1].Fees != 0.22 {
+	if p.Assets[1].Fees != 0.0022 {
 		t.Errorf("the missing TER must come from the Fees lookup, got %v", p.Assets[1].Fees)
 	}
 	if len(p.Warnings) != 0 {
@@ -79,14 +80,14 @@ func TestBuildLeverageDefaults(t *testing.T) {
 		"EQ": buildTestSeries("EQ", "USD"),
 		"BD": buildTestSeries("BD", "USD"),
 	}
-	p, err := Build(spec, BuildOptions{Fetch: fetchFrom(series), Cash: cash, BorrowSpread: 1})
+	p, err := Build(spec, BuildOptions{Fetch: fetchFrom(series), Cash: cash, BorrowSpread: 0.01})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !p.Leverage || p.Cash != cash {
 		t.Error("leverage wiring lost")
 	}
-	if p.BorrowSpread != 1 {
+	if p.BorrowSpread != 0.01 {
 		t.Errorf("default borrow spread not applied: %v", p.BorrowSpread)
 	}
 
@@ -94,11 +95,11 @@ func TestBuildLeverageDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p2, err := Build(spec2, BuildOptions{Fetch: fetchFrom(series), BorrowSpread: 1})
+	p2, err := Build(spec2, BuildOptions{Fetch: fetchFrom(series), BorrowSpread: 0.01})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p2.BorrowSpread != 2.5 {
+	if p2.BorrowSpread != 0.025 {
 		t.Errorf("the spec borrow spread must take precedence, got %v", p2.BorrowSpread)
 	}
 }

@@ -60,7 +60,7 @@ func TestPortfoliosCommonWindowFeeAndBuyHold(t *testing.T) {
 	if r.Meta.EffectiveWindow.From != "2019-01-28" || r.Meta.EffectiveWindow.To != "2023-12-28" {
 		t.Fatalf("window %+v", r.Meta.EffectiveWindow)
 	}
-	spec, err := portfolio.NewSpecWith("", portfolio.SpecOptions{RebalanceDays: ptr(0), EnvelopeFees: ptr(1.)}, portfolio.Line{ID: "AAA", Weight: .6}, portfolio.Line{ID: "BBB", Weight: .4})
+	spec, err := portfolio.NewSpecWith("", portfolio.SpecOptions{RebalanceDays: ptr(0), EnvelopeFees: ptr(0.01)}, portfolio.Line{ID: "AAA", Weight: .6}, portfolio.Line{ID: "BBB", Weight: .4})
 	if err != nil {
 		t.Fatal(err)
 	}

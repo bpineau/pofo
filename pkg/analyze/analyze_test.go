@@ -105,8 +105,8 @@ func TestPortfolioWindow(t *testing.T) {
 		t.Errorf("VWRL dividends not carried on the window: %v", vw.Dividends)
 	}
 	// Fees the spec does not declare come from the source.
-	if got := study.Portfolio.Assets[0].Fees; got != 0.2 {
-		t.Errorf("IWDA fees %v, want the source's 0.2", got)
+	if got := study.Portfolio.Assets[0].Fees; got != 0.002 {
+		t.Errorf("IWDA fees %v, want the source's 0.002", got)
 	}
 }
 

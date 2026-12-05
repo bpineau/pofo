@@ -118,12 +118,12 @@ func ExampleSimulate_flows() {
 	// contributed 300, final value 1300, index 100
 }
 
-// NewSpec builds in code the Spec a file would give: weights are FRACTIONS
-// here (they are percent in a file), fees percent per year, and a fee left
-// at zero means "unknown, look it up".
+// NewSpec builds in code the Spec a file would give: weights and fees are
+// FRACTIONS here (they are percent in a file), and a fee left at zero means
+// "unknown, look it up".
 func ExampleNewSpec() {
 	spec, err := portfolio.NewSpec("sixty-forty",
-		portfolio.Line{ID: "IWDA", Weight: 0.6, Fees: 0.2},
+		portfolio.Line{ID: "IWDA", Weight: 0.6, Fees: 0.002},
 		portfolio.Line{ID: "AGGH", Weight: 0.3},
 	)
 	if err != nil {
@@ -134,7 +134,7 @@ func ExampleNewSpec() {
 	}
 	fmt.Println(spec.Warnings)
 	// Output:
-	// IWDA weight 0.667 (written 60 %), fees 0.2
+	// IWDA weight 0.667 (written 60 %), fees 0.002
 	// AGGH weight 0.333 (written 30 %), fees -1
 	// [weights sum to 90 % instead of 100 %, they were normalized]
 }

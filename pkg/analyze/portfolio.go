@@ -17,9 +17,9 @@ import (
 	"github.com/bpineau/pofo/pkg/suggest"
 )
 
-// borrowSpread is the spread over the cash rate, in percent per year, a
+// borrowSpread is the spread over the cash rate, as a fraction per year, a
 // levered spec pays when it sets no "#meta borrow-spread": the CLI's default.
-const borrowSpread = 1.0
+const borrowSpread = 0.01
 
 // financingRate is the cash rate a levered portfolio is financed at, as in
 // the CLI: the 13-week US Treasury bill, an annualized percent level.

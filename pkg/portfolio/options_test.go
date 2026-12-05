@@ -34,7 +34,7 @@ func TestNewSpecWithLeverageBeforeNormalization(t *testing.T) {
 	if !reflect.DeepEqual(levered, parsed) {
 		t.Fatalf("typed/file specs differ: %+v, %+v", levered, parsed)
 	}
-	days, fees, spread := 0, .5, 1.0
+	days, fees, spread := 0, .005, .01
 	configured, err := NewSpecWith("p", SpecOptions{Leverage: true, RebalanceDays: &days, EnvelopeFees: &fees, BorrowSpread: &spread}, lines...)
 	if err != nil {
 		t.Fatal(err)
@@ -45,7 +45,7 @@ func TestNewSpecWithLeverageBeforeNormalization(t *testing.T) {
 	if _, err := NewSpecWith("p", SpecOptions{Leverage: true}, Line{ID: "VTI", Weight: 2}); err != nil {
 		t.Fatal(err)
 	}
-	for _, bad := range []float64{math.NaN(), math.Inf(1), -.1, 21} {
+	for _, bad := range []float64{math.NaN(), math.Inf(1), -.001, 0.21} {
 		v := bad
 		if _, err := NewSpecWith("p", SpecOptions{EnvelopeFees: &v}, lines...); err == nil {
 			t.Errorf("accepted fees %g", bad)

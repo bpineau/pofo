@@ -376,7 +376,8 @@ func (s *Service) portfolios(ctx context.Context, in PortfoliosInput, r *Result)
 		for _, h := range a.Holdings {
 			lines = append(lines, portfolio.Line{ID: h.ID, Weight: *h.WeightPct / 100})
 		}
-		spec, e := portfolio.NewSpecWith(a.Label, portfolio.SpecOptions{RebalanceDays: a.RebalanceDays, EnvelopeFees: a.AnnualFeePct}, lines...)
+		envFee := *a.AnnualFeePct / 100
+		spec, e := portfolio.NewSpecWith(a.Label, portfolio.SpecOptions{RebalanceDays: a.RebalanceDays, EnvelopeFees: &envFee}, lines...)
 		if e != nil {
 			return out, invalid("portfolios", e.Error())
 		}

@@ -96,7 +96,7 @@ func specNotes(spec *portfolio.Spec) []string {
 		out = append(out, fmt.Sprintf("The portfolio is %.0f %% invested, read here as 100 %%: the history carries no financing leg nor borrow cost, so it is the unlevered mix of the same holdings.", sum*100))
 	}
 	if spec.EnvelopeFees > 0 {
-		out = append(out, fmt.Sprintf("The portfolio's extra fees (%.2f %%/yr) are not deducted from the history; the holdings' own fees are, being in their prices.", spec.EnvelopeFees))
+		out = append(out, fmt.Sprintf("The portfolio's extra fees (%.2f %%/yr) are not deducted from the history; the holdings' own fees are, being in their prices.", spec.EnvelopeFees*100))
 	}
 	if spec.Optimize != nil {
 		out = append(out, "The history reads the WRITTEN weights, not the optimizer's.")

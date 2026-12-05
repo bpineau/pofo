@@ -514,13 +514,13 @@ func TestRecipeTargetChargesAreTheCatalogFees(t *testing.T) {
 		"LI0049587301": ilsFeeLoad["LI0049587301"],
 		"LI0115208543": ilsFeeLoad["LI0115208543"],
 	} {
-		pct, ok := fees[id]
+		fee, ok := fees[id]
 		if !ok {
 			t.Errorf("%s: no catalog record", id)
 			continue
 		}
-		if math.Abs(charge*100-pct) > 1e-9 {
-			t.Errorf("%s: the recipe charges %.2f %%/yr, the catalog pins %.2f %%/yr", id, charge*100, pct)
+		if math.Abs(charge-fee) > 1e-9 {
+			t.Errorf("%s: the recipe charges %.2f %%/yr, the catalog pins %.2f %%/yr", id, charge*100, fee*100)
 		}
 	}
 }

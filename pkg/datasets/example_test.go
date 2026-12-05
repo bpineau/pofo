@@ -16,7 +16,7 @@ func ExampleCatalog() {
 	for _, a := range datasets.Catalog() {
 		if a.ID == "IE00B4L5Y983" { // iShares Core MSCI World (IWDA)
 			fmt.Printf("%s: TER %.2f%%, UCITS=%v, US=%g%% (breakdowns as of %s)\n",
-				a.Name, a.Fees, a.UCITS, a.Geography["US"], a.AsOf)
+				a.Name, a.Fees*100, a.UCITS, a.Geography["US"], a.AsOf)
 		}
 	}
 	// Output: iShares Core MSCI World UCITS ETF USD (Acc): TER 0.20%, UCITS=true, US=73% (breakdowns as of 2026-12)

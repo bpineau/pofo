@@ -130,12 +130,12 @@ func fabricatedColumns(t *testing.T) (columns []*column, bench *marketdata.Serie
 	}
 
 	alpha := build("Alpha", "EUR", chart.PaletteColor(0), []portfolio.Asset{
-		asset("IE000EGGFVG6", "Dimensional Global Core Equity", "USD", 0.6, 0.30),
-		asset("IGLN", "iShares Physical Gold", "USD", 0.4, 0.12),
+		asset("IE000EGGFVG6", "Dimensional Global Core Equity", "USD", 0.6, 0.0030),
+		asset("IGLN", "iShares Physical Gold", "USD", 0.4, 0.0012),
 	}, alphaIndex)
 	beta := build("Beta", "EUR", chart.PaletteColor(1), []portfolio.Asset{
-		asset("IE00B8GKDB10", "Vanguard FTSE All-World High Dividend", "USD", 0.7, 0.29),
-		asset("IB01", "iShares 0-3 Month Treasury Bond", "USD", 0.3, 0.07),
+		asset("IE00B8GKDB10", "Vanguard FTSE All-World High Dividend", "USD", 0.7, 0.0029),
+		asset("IB01", "iShares 0-3 Month Treasury Bond", "USD", 0.3, 0.0007),
 	}, betaIndex)
 
 	bench = goldenSeries("^GSPC", "S&P 500", "USD", dates, func(i int) float64 { return 100 + float64(i)*0.5 })
