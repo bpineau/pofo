@@ -83,9 +83,10 @@ true
 ```
 
 `FetchOptions` shapes the result: `From` and `To` trim it, `Currency`
-converts it. A bundled reference series is in the currency its identifier
-names (`EM-USD` is in dollars, so `Currency: "EUR"` converts it); one whose
-identifier names none (`TREASURY-LONG-DAILY`) is refused with
+converts it. Every bundled price reference carries its native currency
+(`EM-USD` and `TREASURY-LONG-DAILY` are in dollars, `BUND-DAILY` in euros, so
+`Currency: "EUR"` converts the USD ones); currency-less FX ratios or rate
+levels (`GBPUSD-DAILY`, `TBILL-3M`) are refused with
 `marketdata.ErrUnknownCurrency` rather than returned unconverted. `pofo -dump list` (or `marketdata.BundledIDs`) names everything
 the bundle holds.
 

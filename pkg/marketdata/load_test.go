@@ -136,10 +136,18 @@ func TestLoadNeverPassesAnUnconvertedReferenceSeries(t *testing.T) {
 		t.Errorf("EM-USD in EUR moved like EM-USD in USD: %.4f in both", ru)
 	}
 
-	if _, err := c.Load(ctx, "TREASURY-LONG-DAILY", FetchOptions{Currency: "EUR"}); !errors.Is(err, ErrUnknownCurrency) {
-		t.Errorf("a reference series naming no currency: %v, want ErrUnknownCurrency", err)
+	// Daily refdata series carry their native currency and convert cleanly.
+	tldEUR, err := c.Load(ctx, "TREASURY-LONG-DAILY", FetchOptions{Currency: "EUR"})
+	if err != nil || tldEUR.Currency != "EUR" || tldEUR.Len() < 1000 {
+		t.Errorf("TREASURY-LONG-DAILY in EUR: err=%v ccy=%q len=%d", err, tldEUR.Currency, tldEUR.Len())
 	}
-	if s, err := c.Load(ctx, "TREASURY-LONG-DAILY", FetchOptions{}); err != nil || s.Currency != "" {
+
+	// Currency-less references (FX ratio GBPUSD-DAILY, rate TBILL-3M) still
+	// fail with ErrUnknownCurrency when conversion is asked.
+	if _, err := c.Load(ctx, "GBPUSD-DAILY", FetchOptions{Currency: "EUR"}); !errors.Is(err, ErrUnknownCurrency) {
+		t.Errorf("a reference series with no currency: %v, want ErrUnknownCurrency", err)
+	}
+	if s, err := c.Load(ctx, "GBPUSD-DAILY", FetchOptions{}); err != nil || s.Currency != "" {
 		t.Errorf("read as it is: %v, currency %q", err, s.Currency)
 	}
 }
@@ -147,7 +155,11 @@ func TestLoadNeverPassesAnUnconvertedReferenceSeries(t *testing.T) {
 func TestRefdataCurrency(t *testing.T) {
 	for id, want := range map[string]string{
 		"EM-USD": "USD", "eurcash-eur": "EUR", "GILT-GBP": "GBP", "JGB-JPY": "JPY", "ILS-NET-USD": "USD",
-		"TREASURY-LONG-DAILY": "", "TBILL-3M": "", "ERESMONDEM-NAV": "", "XAUUSD-LBMA": "", "USD": "",
+		"BUND-DAILY": "EUR", "EUROGOV-DAILY": "EUR", "EUROGOV-LONG-DAILY": "EUR",
+		"ERESMONDEM-NAV": "EUR", "ERES_DATADOG-NAV": "EUR",
+		"DEVEXUS-DAILY": "USD", "TREASURY-INT-DAILY": "USD", "TREASURY-LONG-DAILY": "USD",
+		"WTI-DAILY": "USD", "XAUUSD-LBMA": "USD",
+		"GBPUSD-DAILY": "", "TBILL-3M": "", "TREASURY-LONG-YIELD": "", "USD": "",
 	} {
 		if got := refdataCurrency(id); got != want {
 			t.Errorf("refdataCurrency(%q) = %q, want %q", id, got, want)

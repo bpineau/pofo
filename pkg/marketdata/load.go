@@ -41,7 +41,7 @@ import (
 // converts it through Client.ConvertCurrency (the euro crosses are bundled,
 // so converting to or from the euro works offline). A bundled reference
 // series takes the currency its identifier names (EM-USD is in dollars, see
-// Bundled); one whose identifier names none (TREASURY-LONG-DAILY), like a
+// Bundled); one with no currency (GBPUSD-DAILY, TBILL-3M), like a
 // file without a "# currency:" header, cannot be converted, and asking to is
 // an error wrapping ErrUnknownCurrency rather than the series passed through
 // unconverted. NoConvert with a Currency that is not the series' own is

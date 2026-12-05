@@ -453,3 +453,57 @@ func TestDefaultCacheDirFallback(t *testing.T) {
 		t.Errorf("DefaultCacheDir() = %q, want the %q fallback", got, "data")
 	}
 }
+
+// TestFetchExtendedBundledRefdataNeverHitsProvider pins the rule that a
+// bundled refdata identifier always returns its bundled reference series and
+// never falls through to a provider lookup or a poisoned provider cache (e.g.
+// Yahoo fuzzy matches for EM-USD, EUROGOV-EUR, or SP500-USD).
+func TestFetchExtendedBundledRefdataNeverHitsProvider(t *testing.T) {
+	days := testDays(3)
+	hits := 0
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		fmt.Fprint(w, chartJSON("BOGUS", days, []float64{100, 1e-4, 6e-5}))
+	})
+	c, srv := newTestClient(t, t.TempDir(), mux)
+	defer srv.Close()
+
+	// Seed a poisoned provider resolution and quote cache under EM-USD and
+	// SP500-USD to prove the bundle takes precedence even over stale cache.
+	poison := &Series{
+		Symbol:   "BOGUS",
+		Name:     "Bogus provider match",
+		Currency: "USD",
+		Points:   []Point{{Date: days[0], Close: 100}, {Date: days[1], Close: 6e-5}},
+	}
+	for _, id := range []string{"EM-USD", "SP500-USD"} {
+		c.saveResolution(id, resolution{Source: "yahoo", Symbol: "BOGUS", Name: "Bogus", Currency: "USD"})
+		c.saveCache(poison, time.Time{})
+	}
+
+	ctx := context.Background()
+	for _, id := range []string{"EM-USD", "SP500-USD", "EUROGOV-EUR", "EURCASH-EUR", "BUND-DAILY", "TREASURY-LONG-DAILY"} {
+		want, err := Bundled(id)
+		if err != nil {
+			t.Fatalf("Bundled(%q): %v", id, err)
+		}
+		got, err := c.FetchExtended(ctx, id, FetchOptions{})
+		if err != nil {
+			t.Fatalf("FetchExtended(%q): %v", id, err)
+		}
+		if got.Source != "refdata" {
+			t.Errorf("%s: Source = %q, want refdata", id, got.Source)
+		}
+		if got.Len() != want.Len() || got.First() != want.First() || got.Last() != want.Last() {
+			t.Errorf("%s: got len=%d (%v..%v), want len=%d (%v..%v)",
+				id, got.Len(), got.First(), got.Last(), want.Len(), want.First(), want.Last())
+		}
+		if got.Currency != want.Currency || got.Currency == "" {
+			t.Errorf("%s: Currency = %q, want non-empty %q", id, got.Currency, want.Currency)
+		}
+	}
+	if hits != 0 {
+		t.Errorf("provider received %d HTTP requests for bundled refdata IDs, want 0", hits)
+	}
+}

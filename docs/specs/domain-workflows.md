@@ -16,10 +16,12 @@ Read the relevant subsection before modifying its feature. General contribution 
     to 1), PERCENT in portfolio files and `Holding.RawWeight`.
 - Dates: every `marketdata.Point.Date` is normalized to 00:00 UTC. Metrics
   match series by exact `time.Time` equality; keep the invariant.
-- CURRENCY of a bundled reference series: the file states none, so
-  `Bundled` takes the one its identifier's last segment names (`EM-USD` is
-  USD, `EURCASH-EUR` EUR) and `Client.Load` converts it; an identifier that
-  names none (`TREASURY-LONG-DAILY`, `TBILL-3M`) is refused with
+- CURRENCY of a bundled reference series: `Bundled` and `FetchExtended` carry
+  the currency named by the identifier (`EM-USD` USD, `EURCASH-EUR` EUR) or
+  registered for daily/NAV/spot references (`BUND-DAILY` EUR,
+  `TREASURY-LONG-DAILY` USD, `WTI-DAILY` USD, `XAUUSD-LBMA` USD), so
+  `Client.Load` and `Client.FetchExtended` convert them; a currency-less FX
+  ratio or rate (`GBPUSD-DAILY`, `TBILL-3M`) is refused with
   `ErrUnknownCurrency` when a `Currency` is asked, never passed through
   unconverted. A FETCHED series whose source states no currency still passes
   `FetchExtended` unconverted, with a warning.

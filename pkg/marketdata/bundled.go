@@ -34,10 +34,11 @@ import (
 //     built on and the goldens validate against. None is a catalog asset,
 //     none carries a SIM form, and none states its currency in the file:
 //     Series.Currency is the one the identifier's last segment names
-//     (TREASURY-LONG-USD, EUROGOV-EUR, GILT-GBP), and empty for those whose
-//     identifier names none (TREASURY-LONG-DAILY, ERESMONDEM-NAV); a
-//     few are rate LEVELS in annualized percent (TREASURY-LONG-YIELD,
-//     TBILL-3M), which the file's Name says and which never belong in a
+//     (TREASURY-LONG-USD, EUROGOV-EUR, GILT-GBP) or the registered currency
+//     for daily/NAV/spot references (BUND-DAILY, EUROGOV-DAILY,
+//     TREASURY-LONG-DAILY, WTI-DAILY, XAUUSD-LBMA, ERESMONDEM-NAV), and empty
+//     only for dimensionless FX ratios or annualized percent rates
+//     (GBPUSD-DAILY, TBILL-3M, TREASURY-LONG-YIELD), which never belong in a
 //     return computation.
 //
 // Series.Symbol is the canonical identifier that answered ("IE00B4L5Y983SIM"
@@ -92,12 +93,21 @@ func Bundled(id string) (*Series, error) {
 		strings.ToUpper(strings.TrimSpace(id)), fs.ErrNotExist)
 }
 
-// refdataCurrency is the currency a reference series' identifier names in
-// its last hyphenated segment (EM-USD, EURCASH-EUR, GILT-GBP), when that
-// segment is one the FX layer converts; "" otherwise (TREASURY-LONG-DAILY,
-// TBILL-3M, ERESMONDEM-NAV), the files themselves stating none.
+// refdataCurrency is the currency of a bundled reference series: either the
+// explicit currency registered for daily/NAV/spot reference files whose
+// identifier does not end in a 3-letter ISO code (BUND-DAILY, TREASURY-*-DAILY,
+// WTI-DAILY, XAUUSD-LBMA, ...), or the identifier's last hyphenated segment
+// (EM-USD, EURCASH-EUR, GILT-GBP) when the FX layer converts it; "" for
+// currency-less FX ratios and annualized percent rate/yield levels
+// (GBPUSD-DAILY, TBILL-3M, TREASURY-LONG-YIELD).
 func refdataCurrency(id string) string {
 	id = strings.ToUpper(strings.TrimSpace(id))
+	switch id {
+	case "BUND-DAILY", "EUROGOV-DAILY", "EUROGOV-LONG-DAILY", "ERESMONDEM-NAV", "ERES_DATADOG-NAV":
+		return "EUR"
+	case "DEVEXUS-DAILY", "TREASURY-INT-DAILY", "TREASURY-LONG-DAILY", "WTI-DAILY", "XAUUSD-LBMA":
+		return "USD"
+	}
 	ccy := id[strings.LastIndexByte(id, '-')+1:]
 	if ccy == id || len(ccy) != 3 {
 		return ""
