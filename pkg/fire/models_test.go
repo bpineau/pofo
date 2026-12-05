@@ -95,3 +95,24 @@ func TestCAPEParsingRejectsNonfinite(t *testing.T) {
 		t.Fatalf("malformed CAPE observations retained: %+v", got)
 	}
 }
+
+func TestBroadSampleIgnoresShortPanelAndNormalNuBlend(t *testing.T) {
+	// BroadSample must ignore a panel shorter than MinPanelMonths and attach no caveat.
+	r, err := PrepareModel(BroadSample, MarketSpec{Panel: monthlyFixture(10)}, 30)
+	if err != nil {
+		t.Fatalf("BroadSample failed on short panel: %v", err)
+	}
+	if r.Caveat != "" {
+		t.Errorf("BroadSample attached portfolio caveat: %q", r.Caveat)
+	}
+
+	// Normal (Nu <= 2) blended on a short panel (s = 0.5) must move smoothly
+	// in 1/nu space toward 4 (giving 8), never dropping below 4 into t_3.
+	_, _, nu, err := CentralParameters(MarketSpec{Mu: 0.05, Sigma: 0.12, Nu: 2, Panel: monthlyFixture(120)}, 40)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(nu-8) > 1e-9 {
+		t.Errorf("Normal Nu blended at s=0.5 = %v, want 8", nu)
+	}
+}

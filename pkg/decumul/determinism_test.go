@@ -310,7 +310,7 @@ func TestDeterminismSources(t *testing.T) {
 		"parametric-normal":    "7f4e6c8f61c4142e068e4b49d6f9bf7b50b3d99bd1e192b5fa62db0feefb688f",
 		"markov-regime":        "e4ed46651f035189c1d1d4910b03453fc4c94a95a87ae727af96c4381ca07596",
 		"lost-decade":          "91beb54938043c3f2a1157d25acdfb3f5fdb0b74989a6babc5f007ff3154ce30",
-		"glidepath":            "64efaf7d2508c2b979b9d53015ed6087fcf3e883e070f91f640264a580b682fa",
+		"glidepath":            "9b94d47384adf3efd4dfb7aeb614dc62cc11cf7533a5e518e355b641ad15f5ff",
 		"block-bootstrap":      "cbd58edd340d18ef7bf1f822a7fdad2920d9720a39160c7d3b2095a307a9c826",
 		"stationary-bootstrap": "0acbd9fc3214573c60a5fd7419c6e1e1a2fc9fd52cac77c37ca21a1a29eb2696",
 		"historical-cohorts":   "0404178bd989607cdb3f14e2ce209102ea05b85821e5c69fd858b04c90849f41",

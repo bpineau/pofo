@@ -21,8 +21,10 @@ const (
 )
 
 // SolveOptions selects amount-search precision, separate from sampling error.
-// The zero value stops at max(10 amount units, 0.001*abs(feasible candidate)).
-// A nonzero tolerance overrides that default pair; both must be non-negative.
+// The zero value stops at max(min(10, 1e-4*(Hi-Lo)), 0.001*abs(feasible candidate)),
+// matching 10 amount units on euro-scale axes while staying proportional on
+// fractional axes such as FlexCutAxis. A nonzero tolerance overrides that
+// default pair; both must be non-negative.
 type SolveOptions struct {
 	AbsoluteTolerance float64 // amount units, e.g. real euros
 	RelativeTolerance float64 // fraction of the feasible candidate's magnitude
@@ -93,7 +95,7 @@ func (p Plan) SolveOnContext(ctx context.Context, target float64, axis SolveAxis
 		return SolveResult{}, err
 	}
 	if opts.Iterations == 0 && opts.AbsoluteTolerance == 0 && opts.RelativeTolerance == 0 {
-		opts.AbsoluteTolerance, opts.RelativeTolerance = 10, 0.001
+		opts.AbsoluteTolerance, opts.RelativeTolerance = math.Min(10, 1e-4*(axis.Hi-axis.Lo)), 0.001
 	}
 	eval := func(v float64) (float64, error) {
 		q := axis.Apply(p, v)
@@ -123,8 +125,16 @@ func (p Plan) SolveOnContext(ctx context.Context, target float64, axis SolveAxis
 		}
 		return hi
 	}
-	tolerance := func() float64 { return math.Max(opts.AbsoluteTolerance, opts.RelativeTolerance*math.Abs(feasible())) }
+	tolerance := func() float64 {
+		tol := math.Max(opts.AbsoluteTolerance, opts.RelativeTolerance*math.Abs(feasible()))
+		if tol == 0 && opts.RelativeTolerance > 0 {
+			tol = opts.RelativeTolerance * 1e-9 * (axis.Hi - axis.Lo)
+		}
+		return tol
+	}
 	switch {
+	case favorable > target && limit <= target:
+		return SolveResult{}, fmt.Errorf("decumul: solve endpoints contradict axis.Increasing (favorable ruin %g > target %g >= limit ruin %g)", favorable, target, limit)
 	case favorable > target:
 		r.Status = SolveTargetUnreachable
 	case limit <= target:

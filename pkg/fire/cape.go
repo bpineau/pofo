@@ -53,7 +53,11 @@ func CurrentCAPE() CAPESnapshot {
 		}
 	}
 	sort.Float64s(vals)
-	median := vals[len(vals)/2]
+	mid := len(vals) / 2
+	median := vals[mid]
+	if len(vals)%2 == 0 {
+		median = (vals[mid-1] + vals[mid]) / 2
+	}
 	return CAPESnapshot{
 		AsOf:        last.Date,
 		Value:       last.Value,

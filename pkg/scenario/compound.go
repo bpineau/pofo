@@ -42,8 +42,14 @@ type Compounded struct {
 	Group int    // inner periods per outer one (12: months to years)
 }
 
-// Len is the inner length divided by Group.
-func (c Compounded) Len() int { return c.Inner.Len() / c.Group }
+// Len is the inner length divided by Group (or Inner.Len() when Group <= 1,
+// matching Annualize).
+func (c Compounded) Len() int {
+	if c.Group <= 1 {
+		return c.Inner.Len()
+	}
+	return c.Inner.Len() / c.Group
+}
 
 // prepare implements preparer by preparing the inner source.
 func (c Compounded) prepare() Source {

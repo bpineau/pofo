@@ -258,10 +258,11 @@ type Fit struct {
 	Df    float64 // Student-t dof seeded from the monthly excess kurtosis
 }
 
-// Valid reports whether the fit carries usable estimates. A panel shorter
-// than about two years yields the zero Fit; seeding the UI sliders with
-// µ=0/σ=0 turns the central case into a certain-doom model, so callers must
-// keep their defaults when a fit is not Valid.
+// Valid reports whether the fit carries usable estimates (positive volatility
+// from at least 12 consecutive monthly returns, so at least one annual
+// compounded return exists). Seeding the UI sliders with mu=0/sigma=0 turns
+// the central case into a certain-doom model, so callers must keep their
+// defaults when a fit is not Valid.
 func (f Fit) Valid() bool { return f.Sigma > 0 }
 
 // FitParametric estimates the parametric annual model from a monthly panel.
@@ -305,13 +306,14 @@ func stdev(xs []float64) float64 {
 }
 
 // dofFromKurtosis maps a sample excess kurtosis to a Student-t dof seed,
-// inverting the t excess kurtosis 6/(df−4). Thin-tailed or undefined samples
-// map to the near-normal end (30); the result is clamped to the slider range.
+// inverting the t excess kurtosis 6/(df-4). Thin-tailed or undefined samples
+// map to the near-normal end (30); for any positive excess kurtosis,
+// 4+6/excess is strictly above 4 and capped at 30.
 func dofFromKurtosis(excess float64) float64 {
 	if math.IsNaN(excess) || excess <= 0 {
 		return 30
 	}
-	return math.Max(3, math.Min(4+6/excess, 30))
+	return math.Min(4+6/excess, 30)
 }
 
 // normalize scales weights to sum to 1 (returned unchanged if they sum to 0).

@@ -118,7 +118,7 @@ func TestWealthProportionalRulesNeverRuin(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, rule := range r.Rules {
-			if (rule.Tag == "VPW" || rule.Name == "ABW") && rule.Ruined {
+			if (rule.Tag == "Pct" || rule.Name == "ABW") && rule.Ruined {
 				t.Errorf("%d: %s ruined in %d", start, rule.Name, rule.RuinYear)
 			}
 		}
@@ -190,12 +190,46 @@ func TestSafeRateTableRisesAsTheHorizonShortens(t *testing.T) {
 	if tab[len(tab)-1] <= tab[0] {
 		t.Error("the short end must be looser than the long end")
 	}
-	// Cached: the same call must return the same slice content.
+	// Cached: mutating a returned table must not corrupt subsequent callers.
 	again := SafeRateTable(40, 0.045, 0.10, 5, 0.05)
 	for i := range tab {
 		if tab[i] != again[i] {
 			t.Fatalf("table not stable at %d: %.6f vs %.6f", i, tab[i], again[i])
 		}
+	}
+	tab[0] = -999
+	fresh := SafeRateTable(40, 0.045, 0.10, 5, 0.05)
+	if fresh[0] == -999 {
+		t.Fatal("mutating SafeRateTable return value corrupted the global cache")
+	}
+}
+
+func TestReplayEdgeCases(t *testing.T) {
+	// Unit-scale capital must still count LeanYears (relative tolerance, not -1).
+	unit := Setup{Start: 1973, Capital: 1, Spend: 0.04, Years: 40, Mu: 0.045, Sigma: 0.10, Df: 5, TargetRuin: 0.05, RaiseCap: 1.5}
+	res, err := Run(unit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range res.Rules {
+		if r.Name == "Flex -10%" && r.LeanYears == 0 {
+			t.Errorf("unit-scale Flex -10%% in 1973 reported 0 LeanYears")
+		}
+		if !r.Ruined && r.RuinYear != 0 {
+			t.Errorf("%s not ruined but RuinYear = %d, want 0", r.Name, r.RuinYear)
+		}
+	}
+	// Single-year horizon: Volatility and CV are undefined -> NaN.
+	oneYr := Setup{Start: 2020, Capital: 100_000, Spend: 4_000, Years: 1, Mu: 0.045, Sigma: 0.10, Df: 5, TargetRuin: 0.05}
+	res1, err := Run(oneYr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !math.IsNaN(res1.Volatility) {
+		t.Errorf("1-year Volatility = %v, want NaN", res1.Volatility)
+	}
+	if !math.IsNaN(res1.Rules[0].CV) {
+		t.Errorf("1-year CV = %v, want NaN", res1.Rules[0].CV)
 	}
 }
 

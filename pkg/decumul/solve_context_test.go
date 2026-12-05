@@ -72,3 +72,43 @@ func TestSolvePrecisionAndCancellation(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestSolveFractionalAxisInvertedAndZeroRelative(t *testing.T) {
+	ctx := context.Background()
+	// Default options on a fractional axis (FlexCutAxis [0, 0.60]) must bisect
+	// instead of stopping at iteration 0 because 0.60 <= 10.
+	p := Plan{
+		Capital: 100, NeedAnnual: 25, Years: 5,
+		Flex: FlexRule{Threshold: 0.10},
+	}
+	seq := scenario.Sequence{-0.20, 0, 0, 0, 0}
+	d := Draws{Returns: []scenario.Sequence{seq}}
+	r, err := p.SolveOnContext(ctx, 0, FlexCutAxis(0, 0.60), d, 1, SolveOptions{})
+	if err != nil {
+		t.Fatalf("FlexCutAxis default opts: %v", err)
+	}
+	if r.Status != SolveSolved || r.Iterations == 0 || r.Solution >= 0.59 {
+		t.Errorf("FlexCutAxis did not bisect under default opts: %+v", r)
+	}
+
+	// Inverted Increasing flag must return an explicit error.
+	inv := WithdrawalAxis(0, 30)
+	inv.Increasing = false
+	pFlat := Plan{Capital: 100, NeedAnnual: 10, Years: 10}
+	dFlat := Draws{Returns: []scenario.Sequence{make(scenario.Sequence, 10)}}
+	if _, err := pFlat.SolveOnContext(ctx, 0, inv, dFlat, 1, SolveOptions{}); err == nil {
+		t.Error("expected error on inverted axis.Increasing")
+	}
+
+	// RelativeTolerance > 0 with AbsoluteTolerance == 0 when feasible endpoint stays at 0.
+	pZero := Plan{Capital: 100, NeedAnnual: 10, Years: 10}
+	dFail := Draws{Returns: []scenario.Sequence{{-1, 0, 0, 0, 0, 0, 0, 0, 0, 0}}}
+	// At spend 0 ruin is 0, at spend 100 ruin is 1 (since after year 0 spend 100, wait: spend 0.01 fails year 1).
+	rZero, err := pZero.SolveOnContext(ctx, 0, WithdrawalAxis(0, 10), dFail, 1, SolveOptions{RelativeTolerance: 0.001})
+	if err != nil {
+		t.Fatalf("RelativeTolerance with zero feasible endpoint errored: %v", err)
+	}
+	if rZero.Status != SolveSolved {
+		t.Errorf("status = %s, want solved", rZero.Status)
+	}
+}

@@ -95,6 +95,9 @@ func (s StationaryBootstrap) drawContext(ctx context.Context, rng *rand.Rand) Se
 // indices. A new block starts when the running block reaches blockLen or
 // restart() returns true. hist is treated circularly.
 func blocks(ctx context.Context, rng *rand.Rand, hist Sequence, blockLen, n int, restart func() bool) Sequence {
+	if n <= 0 {
+		return nil
+	}
 	out := make(Sequence, 0, n)
 	h := len(hist)
 	if h == 0 {

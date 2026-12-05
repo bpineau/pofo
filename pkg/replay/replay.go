@@ -126,7 +126,7 @@ func Run(s Setup) (Result, error) {
 		for _, v := range r.Spend {
 			r.Total += v
 			r.Low, r.High = math.Min(r.Low, v), math.Max(r.High, v)
-			if v < s.Spend-1 {
+			if v < s.Spend*(1-1e-6) {
 				r.LeanYears++
 			}
 		}
@@ -134,7 +134,9 @@ func Run(s Setup) (Result, error) {
 		r.CV = coefVar(r.Spend, r.Mean)
 		// Ruin only counts inside the window the reader is shown.
 		r.Ruined = res.Ruined && res.RuinYear < years
-		r.RuinYear = s.Start + res.RuinYear
+		if r.Ruined {
+			r.RuinYear = s.Start + res.RuinYear
+		}
 		out.Rules = append(out.Rules, r)
 	}
 	out.fillMarketStats()
@@ -159,6 +161,8 @@ func (r *Result) fillMarketStats() {
 	}
 	if r.Years > 1 {
 		r.Volatility = math.Sqrt(v / (n - 1))
+	} else {
+		r.Volatility = math.NaN()
 	}
 	r.WorstYear, r.WorstAt = math.Inf(1), r.Start
 	for i, x := range r.Market {
@@ -174,7 +178,7 @@ func (r *Result) fillMarketStats() {
 // move the household's life about": 0 is an income that never changed.
 func coefVar(xs []float64, mean float64) float64 {
 	if mean <= 0 || len(xs) < 2 {
-		return 0
+		return math.NaN()
 	}
 	var v float64
 	for _, x := range xs {

@@ -67,7 +67,16 @@ func CentralParameters(m MarketSpec, years int) (mu, sigma, nu float64, err erro
 	s := (float64(years) - histYears) / float64(years)
 	s = math.Max(0, math.Min(s, .5))
 	blend := func(fit, prior float64) float64 { return (1-s)*fit + s*prior }
-	return blend(mu, .045), blend(sigma, .13), blend(nu, 4), nil
+	// Nu <= 2 encodes Normal (1/nu = 0); blend in 1/nu space there so Normal
+	// shrinks smoothly toward the prior (4) instead of landing below 4.
+	outNu := blend(nu, 4)
+	if nu <= 2 {
+		outNu = 1 / (s * (1.0 / 4.0)) // 4/s, >= 8 when s <= 0.5
+		if s == 0 {
+			outNu = nu
+		}
+	}
+	return blend(mu, .045), blend(sigma, .13), outNu, nil
 }
 
 // PrepareModel resolves one of the six model IDs without fallback. It rejects
@@ -80,21 +89,28 @@ func PrepareModel(model string, m MarketSpec, years int) (PreparedModel, error) 
 	if years <= 0 {
 		return r, fmt.Errorf("fire: horizon must be positive")
 	}
-	if m.Panel != nil {
+	checkPanel := func() error {
+		if m.Panel == nil {
+			return nil
+		}
 		if err := validatePanel(*m.Panel, m.Weights); err != nil {
-			return r, err
+			return err
 		}
 		if m.Panel.Periods() < MinPanelMonths {
-			return r, fmt.Errorf("fire: portfolio requires at least %d consecutive real-return months", MinPanelMonths)
+			return fmt.Errorf("fire: portfolio requires at least %d consecutive real-return months", MinPanelMonths)
 		}
 		if m.Panel.Periods() < years*12 {
 			r.Caveat = fmt.Sprintf("History %d months is shorter than the %d-year horizon; resampling this limited window cannot establish full-horizon reliability.", m.Panel.Periods(), years)
 		}
+		return nil
 	}
 	switch model {
 	case Bootstrap, Historical:
 		if m.Panel == nil {
 			return r, fmt.Errorf("fire: %s requires portfolio history", model)
+		}
+		if err := checkPanel(); err != nil {
+			return r, err
 		}
 		r.Basis = "portfolio_history"
 		if model == Bootstrap {
@@ -117,6 +133,9 @@ func PrepareModel(model string, m MarketSpec, years int) (PreparedModel, error) 
 		r.Description = "The empirical century: a 60/40 domestic stock/bond portfolio (the broad-sample SWR literature's baseline, Anarkulova et al.) block-bootstrapped from the actual 1870-2020 record of 16 developed markets (Jorda-Schularick-Taylor), resampling runs of single countries. Fully data-driven and fully external: it ignores both the supplied portfolio and the parametric inputs, and it carries the real disasters (1929-32, the inflationary 1970s, Japan post-1990) that cause ruin, on bonds as well as stocks."
 		r.Source = BroadSampleSource(years)
 	case Central, Stress, LostDecade:
+		if err := checkPanel(); err != nil {
+			return r, err
+		}
 		if !finite(m.Mu) || !finite(m.Sigma) || m.Sigma < 0 || !finite(m.Nu) || m.Nu < 0 {
 			return r, fmt.Errorf("fire: invalid parametric assumptions")
 		}

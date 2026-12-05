@@ -1452,9 +1452,12 @@ async function renderModels(b, id) {
   }
   foot += "</tr>";
   // Risk is carried by a coloured dot per cell; the figures stay in ink.
+  // The small ±pp sub-figure is Monte-Carlo sampling standard error within the
+  // model alone (zero observed failures is not zero risk), distinct from the
+  // much larger spread across models.
   const ruinRow = row("Ruin",
-    "Share of simulated retirements that run out of money, at your planned spend AND under the spending rule you selected (flex cut, guardrails, % of portfolio, ABW, bounded percent). An adaptive rule buys this number down by lowering the income you actually live on, so it is not comparable to the fixed rule's: read section 04 before reading it as safety.",
-    m => `<i class="dot" style="background:${beadColor(m.ruin)}"></i>${(m.ruin * 100).toFixed(1)}%`);
+    "Share of simulated retirements that run out of money, at your planned spend AND under the spending rule you selected (flex cut, guardrails, % of portfolio, ABW, bounded percent). The ±pp figure is Monte-Carlo sampling standard error inside this model, separate from the spread across models. An adaptive rule buys this number down by lowering the income you actually live on, so it is not comparable to the fixed rule's: read section 04 before reading it as safety.",
+    m => `<i class="dot" style="background:${beadColor(m.ruin)}"></i>${(m.ruin * 100).toFixed(1)}%${m.mcStandardErrorPP != null ? `<span class="sub">±${m.mcStandardErrorPP.toFixed(1)}pp</span>` : ""}`);
   const spendRow = row("Safe spend, no flex",
     "The most you could spend per year and still keep ruin at your acceptable level, under this model. Always solved on the FIXED rule, whatever adaptive rule you selected: a rule that rebases spending on wealth makes ruin non-monotonic in the withdrawal, so the solve would be ill-defined. Everything else (capital, buffer, pension, side income, taxes) is your plan. The gap between this figure and your planned spend is what your flexibility is buying; section 04 shows what it costs in lived income.",
     m => m.safeSpend == null ? `<span data-help="${esc(m.solveNote || "Unavailable")}">n/a</span>` : `${m.solveStatus === "boundary_satisfies" ? "≥ " : ""}${(m.safeSpend / 1000).toFixed(0)}k€<span class="sub">${(m.safeWR * 100).toFixed(m.safeWR < 0.01 ? 2 : 1)}%${m.solveStatus === "boundary_satisfies" ? " (bound)" : ""}</span>`);

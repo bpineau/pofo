@@ -16,14 +16,15 @@ import (
 // each model. SafeWR/SafeSpend are the withdrawal that meets the target ruin
 // under this model; Ruin/MedianWealth are evaluated at the user's planned spend.
 type ModelStat struct {
-	Name         string              `json:"name"`         // the return model
-	Ruin         float64             `json:"ruin"`         // fraction, at the planned spend
-	SafeWR       float64             `json:"safeWR"`       // fraction, safe spend / capital
-	SafeSpend    float64             `json:"safeSpend"`    // euros/yr meeting the target ruin
-	MedianWealth float64             `json:"medianWealth"` // median terminal real wealth
-	Help         string              `json:"help"`         // plain-language hover explanation
-	SolveStatus  decumul.SolveStatus `json:"solveStatus"`  // feasibility or search boundary
-	SolveNote    string              `json:"solveNote"`    // limitation when no crossing was bracketed
+	Name              string              `json:"name"`              // the return model
+	Ruin              float64             `json:"ruin"`              // fraction, at the planned spend
+	MCStandardErrorPP float64             `json:"mcStandardErrorPP"` // plug-in Monte-Carlo sampling standard error on Ruin, in percentage points
+	SafeWR            float64             `json:"safeWR"`            // fraction, safe spend / capital
+	SafeSpend         float64             `json:"safeSpend"`         // euros/yr meeting the target ruin
+	MedianWealth      float64             `json:"medianWealth"`      // median terminal real wealth
+	Help              string              `json:"help"`              // plain-language hover explanation
+	SolveStatus       decumul.SolveStatus `json:"solveStatus"`       // feasibility or search boundary
+	SolveNote         string              `json:"solveNote"`         // limitation when no crossing was bracketed
 }
 
 // MarshalJSON represents unavailable safe-spending figures as null.
@@ -37,9 +38,10 @@ func (m ModelStat) MarshalJSON() ([]byte, error) {
 	}
 	return json.Marshal(struct {
 		plain
-		SafeWR    *float64 `json:"safeWR"`
-		SafeSpend *float64 `json:"safeSpend"`
-	}{plain(m), number(m.SafeWR), number(m.SafeSpend)})
+		MCStandardErrorPP *float64 `json:"mcStandardErrorPP"`
+		SafeWR            *float64 `json:"safeWR"`
+		SafeSpend         *float64 `json:"safeSpend"`
+	}{plain(m), number(m.MCStandardErrorPP), number(m.SafeWR), number(m.SafeSpend)})
 }
 
 // ModelsResult is the multi-model comparison: the per-model stats, the target
@@ -207,10 +209,14 @@ func evalModel(ctx context.Context, base decumul.Plan, ns namedSource, capital, 
 		return ModelStat{}
 	}
 	o := e.Outcome()
+	mcSE := math.NaN()
+	if n := len(e.Paths); n > 0 {
+		mcSE = 100 * math.Sqrt(o.RuinProb*(1-o.RuinProb)/float64(n))
+	}
 	solve, note := solveOn(ctx, fixedRule(p), target, decumul.WithdrawalAxis(0, capital*0.15), draws)
 	return ModelStat{
 		Name: ns.name, Help: ns.help + " " + note,
-		Ruin: o.RuinProb, MedianWealth: o.TerminalP50,
+		Ruin: o.RuinProb, MCStandardErrorPP: mcSE, MedianWealth: o.TerminalP50,
 		SafeSpend: solve.Solution, SafeWR: solve.Solution / capital,
 		SolveStatus: solve.Status, SolveNote: note,
 	}

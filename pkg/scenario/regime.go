@@ -114,31 +114,37 @@ func (m MarkovRegime) Len() int { return m.Periods }
 func (m MarkovRegime) Draw(rng *rand.Rand) Sequence { return m.drawContext(context.Background(), rng) }
 
 func (m MarkovRegime) drawContext(ctx context.Context, rng *rand.Rand) Sequence {
+	if m.Periods <= 0 {
+		return nil
+	}
+	stayC := math.Max(0, math.Min(1, m.StayCalm))
+	stayB := math.Max(0, math.Min(1, m.StayBear))
 	// Stationary probability of the bear state: the two off-diagonal flows
 	// balance, so pi_bear = P(calm->bear) / (P(calm->bear) + P(bear->calm)).
-	toBear, toCalm := 1-m.StayCalm, 1-m.StayBear
+	toBear, toCalm := 1-stayC, 1-stayB
 	piBear := 0.0
 	if toBear+toCalm > 0 {
 		piBear = toBear / (toBear + toCalm)
 	}
 	bear := rng.Float64() < piBear
 
+	finiteDf := m.Df > 2 && !math.IsInf(m.Df, 1)
 	seq := make(Sequence, m.Periods)
 	for i := range seq {
 		if ctx.Err() != nil {
 			return nil
 		}
 		if bear {
-			bear = rng.Float64() <= m.StayBear
+			bear = rng.Float64() <= stayB
 		} else {
-			bear = rng.Float64() > m.StayCalm
+			bear = rng.Float64() > stayC
 		}
 		mu, sigma := m.CalmMu, m.CalmSigma
 		if bear {
 			mu, sigma = m.BearMu, m.BearSigma
 		}
 		scale := sigma
-		if m.Df > 2 {
+		if finiteDf {
 			scale = sigma / math.Sqrt(m.Df/(m.Df-2))
 		}
 		r := mu + scale*studentT(rng, m.Df)

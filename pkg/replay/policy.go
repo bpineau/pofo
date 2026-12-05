@@ -1,7 +1,9 @@
 package replay
 
 import (
+	"context"
 	"math"
+	"slices"
 	"sync"
 
 	"github.com/bpineau/pofo/pkg/decumul"
@@ -74,7 +76,7 @@ func Policies(c PolicyConfig) []Policy {
 		{"ABW", "Amortissement (ABW)", "ABW",
 			"Amortisation-based withdrawal (the ABW/TPAW family): every year, re-quote the payment that would exhaust what is left over the horizon that remains, like a mortgage run in reverse. Cannot run out before the horizon.",
 			"#6D28D9", func(p *decumul.Plan) { p.Amortize, p.AmortReturn = true, c.AmortReturn }},
-		{"% of portfolio", "% du portefeuille", "VPW",
+		{"% of portfolio", "% du portefeuille", "Pct",
 			"Pure percentage-of-portfolio: spend the same share of what you have each year. It can never run out, but the income follows the market all the way down.",
 			"#0B7285", func(p *decumul.Plan) { p.Percent = c.WR }},
 	}
@@ -115,7 +117,7 @@ func SafeRateTable(years int, mu, sigma, df, targetRuin float64) []float64 {
 	}
 	k := key{years, mu, sigma, df, targetRuin}
 	if v, ok := safeRateCache.Load(k); ok {
-		return v.([]float64)
+		return slices.Clone(v.([]float64))
 	}
 
 	// Solve the anchors, longest horizon first.
@@ -139,7 +141,7 @@ func SafeRateTable(years int, mu, sigma, df, targetRuin float64) []float64 {
 		out[i] = interpRate(horizons, rates, years-i)
 	}
 	safeRateCache.Store(k, out)
-	return out
+	return slices.Clone(out)
 }
 
 // safeRateAt solves the safe withdrawal rate for one remaining horizon, on the
@@ -157,8 +159,23 @@ func safeRateAt(years int, mu, sigma, df, target float64) float64 {
 	if years <= 1 {
 		return 1
 	}
-	safe := p.Solve(target, decumul.WithdrawalAxis(0, unit*0.60), safeRatePaths, 0, 11)
-	return safe / unit
+	ctx := context.Background()
+	draws, err := p.DrawContext(ctx, safeRatePaths, 0, 11)
+	if err != nil {
+		return math.NaN()
+	}
+	opts := decumul.SolveOptions{Iterations: 18, PreferMidpoint: true}
+	solved, err := p.SolveOnContext(ctx, target, decumul.WithdrawalAxis(0, unit*0.60), draws, 0, opts)
+	if err != nil {
+		return math.NaN()
+	}
+	if solved.Status == decumul.SolveBoundarySatisfies {
+		solved, err = p.SolveOnContext(ctx, target, decumul.WithdrawalAxis(0, unit*1.01), draws, 0, opts)
+		if err != nil {
+			return math.NaN()
+		}
+	}
+	return solved.Solution / unit
 }
 
 // interpRate reads the table between two solved anchors, linearly in the

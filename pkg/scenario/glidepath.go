@@ -32,12 +32,19 @@ func (g Glidepath) Len() int { return g.Periods }
 func (g Glidepath) Draw(rng *rand.Rand) Sequence { return g.drawContext(context.Background(), rng) }
 
 func (g Glidepath) drawContext(ctx context.Context, rng *rand.Rand) Sequence {
+	if g.Periods <= 0 {
+		return nil
+	}
+	finiteDf := g.Df > 2 && !math.IsInf(g.Df, 1)
 	eScale, bScale := g.EquitySigma, g.BondSigma
-	if g.Df > 2 {
+	if finiteDf {
 		f := math.Sqrt(g.Df / (g.Df - 2))
 		eScale, bScale = g.EquitySigma/f, g.BondSigma/f
 	}
-	rho := math.Max(-1, math.Min(1, g.Corr))
+	rho := 0.0
+	if !math.IsNaN(g.Corr) {
+		rho = math.Max(-1, math.Min(1, g.Corr))
+	}
 	comp := math.Sqrt(1 - rho*rho)
 	seq := make(Sequence, g.Periods)
 	for t := range seq {
@@ -47,11 +54,11 @@ func (g Glidepath) drawContext(ctx context.Context, rng *rand.Rand) Sequence {
 		z1 := rng.NormFloat64()
 		z2 := rho*z1 + comp*rng.NormFloat64()
 		s := 1.0
-		if g.Df > 2 {
+		if finiteDf {
 			s = math.Sqrt(g.Df / (2 * gamma(rng, g.Df/2))) // sqrt(df/chi2), the shared t mixing
 		}
-		e := g.EquityMu + eScale*z1*s
-		b := g.BondMu + bScale*z2*s
+		e := math.Max(-1, g.EquityMu+eScale*z1*s)
+		b := math.Max(-1, g.BondMu+bScale*z2*s)
 		w := g.weightAt(t)
 		r := w*e + (1-w)*b
 		if 1+r < 0 {

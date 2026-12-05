@@ -45,6 +45,9 @@ func (p PooledBootstrap) Draw(rng *rand.Rand) Sequence {
 }
 
 func (p PooledBootstrap) drawContext(ctx context.Context, rng *rand.Rand) Sequence {
+	if p.Periods <= 0 {
+		return nil
+	}
 	out := make(Sequence, p.Periods)
 	cont := 0.0 // MeanBlock 1 (or less): every period a fresh draw
 	if p.MeanBlock > 1 {

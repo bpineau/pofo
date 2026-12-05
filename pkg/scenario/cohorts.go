@@ -35,20 +35,33 @@ func (h HistoricalCohorts) Len() int { return h.Periods }
 // Count is the number of distinct start windows, 0 when history is shorter
 // than Periods.
 func (h HistoricalCohorts) Count() int {
+	if h.Periods <= 0 {
+		return 0
+	}
 	if n := h.Panel.Periods() - h.Periods + 1; n > 0 {
 		return n
 	}
 	return 0
 }
 
-// Cohort returns the i-th historical window (start index i).
+// Cohort returns the i-th historical window (start index i), or nil when out
+// of bounds.
 func (h HistoricalCohorts) Cohort(i int) Sequence {
+	if h.Periods <= 0 || i < 0 {
+		return nil
+	}
 	hist := h.history()
+	if i+h.Periods > len(hist) {
+		return nil
+	}
 	return Sequence(append([]float64(nil), hist[i:i+h.Periods]...))
 }
 
 // Draw returns a uniformly random cohort.
 func (h HistoricalCohorts) Draw(rng *rand.Rand) Sequence {
+	if h.Periods <= 0 {
+		return nil
+	}
 	if h.Count() == 0 {
 		return make(Sequence, h.Periods)
 	}

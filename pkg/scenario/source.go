@@ -36,8 +36,11 @@ func (p ParametricSource) Draw(rng *rand.Rand) Sequence {
 }
 
 func (p ParametricSource) drawContext(ctx context.Context, rng *rand.Rand) Sequence {
+	if p.Periods <= 0 {
+		return nil
+	}
 	scale := p.Sigma
-	if p.Df > 2 {
+	if p.Df > 2 && !math.IsInf(p.Df, 1) {
 		scale = p.Sigma / math.Sqrt(p.Df/(p.Df-2))
 	}
 	seq := make(Sequence, p.Periods)
@@ -55,12 +58,10 @@ func (p ParametricSource) drawContext(ctx context.Context, rng *rand.Rand) Seque
 }
 
 // studentT returns a standard Student-t variate at df degrees of freedom
-// (variance df/(df-2) for df>2). df <= 2 returns a standard normal: a t with
-// so few degrees of freedom has no finite variance, so it cannot be scaled to
-// a Sigma, and the sources fall back to a Normal there (they scale by Sigma
-// alone below df 2).
+// (variance df/(df-2) for df>2). df <= 2, NaN or +Inf returns a standard
+// normal: below 2 a t has no finite variance, and +Inf is the Normal limit.
 func studentT(rng *rand.Rand, df float64) float64 {
-	if df <= 2 {
+	if !(df > 2) || math.IsInf(df, 1) {
 		return rng.NormFloat64()
 	}
 	z := rng.NormFloat64()

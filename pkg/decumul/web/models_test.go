@@ -1,6 +1,7 @@
 package web
 
 import (
+	"math"
 	"testing"
 )
 
@@ -101,6 +102,12 @@ func TestModelsWithPanelAddsHistorical(t *testing.T) {
 	}
 	if res.Verdict == "" {
 		t.Errorf("expected a verdict line")
+	}
+	for _, m := range res.Models {
+		wantSE := 100 * math.Sqrt(m.Ruin*(1-m.Ruin)/float64(pr.NPaths))
+		if math.Abs(m.MCStandardErrorPP-wantSE) > 1e-9 {
+			t.Errorf("%s MCStandardErrorPP = %v, want %v", m.Name, m.MCStandardErrorPP, wantSE)
+		}
 	}
 }
 
