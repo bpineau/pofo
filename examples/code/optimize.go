@@ -35,7 +35,6 @@ import (
 	"time"
 
 	"github.com/bpineau/pofo/pkg/marketdata"
-	"github.com/bpineau/pofo/pkg/metrics"
 	"github.com/bpineau/pofo/pkg/optimize"
 	"github.com/bpineau/pofo/pkg/portfolio"
 )
@@ -84,9 +83,7 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		cp := *s // label the column as written, on a copy (the client memoizes)
-		cp.Symbol = h.ID
-		list = append(list, &cp)
+		list = append(list, s.WithSymbol(h.ID))
 		written[i] = h.Weight // a FRACTION, normalized to sum to 1 (RawWeight is the file's percent)
 		ids[i] = []string{h.ID, s.Symbol}
 	}
@@ -135,14 +132,11 @@ func main() {
 		name string
 		w    []float64
 	}{{"written", written}, {"optimized", res.Weights}} {
-		cagr, vol, dd := optimize.PathStats(p.R, row.w, ppy)
-		mix := make([]float64, p.Len()) // the rebalanced blend's returns, for its Sharpe
-		for t := range mix {
-			for i, w := range row.w {
-				mix[t] += w * p.R[i][t]
-			}
+		perf, err := optimize.EvaluateWithRiskFree(p.R, row.w, ppy, sp.RiskFree)
+		if err != nil {
+			log.Fatal(err)
 		}
-		fmt.Fprintf(tw, "%s\t%.2f %%\t%.1f %%\t%.1f %%\t%.2f\t\n", row.name, cagr*100, vol*100, dd*100, metrics.Sharpe(mix, 0, ppy))
+		fmt.Fprintf(tw, "%s\t%.2f %%\t%.1f %%\t%.1f %%\t%.2f\t\n", row.name, perf.CAGR*100, perf.Volatility*100, perf.MaxDrawdown*100, perf.Sharpe)
 	}
 	tw.Flush()
 	if sp.Limits.Any() && !res.Feasible {
