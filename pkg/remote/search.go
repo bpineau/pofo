@@ -66,7 +66,10 @@ type cursor struct {
 }
 
 func (s *Service) search(in SearchInput, r *Result) (SearchData, error) {
-	out := SearchData{Items: []Identity{}}
+	out := SearchData{
+		Items:             []Identity{},
+		CompositionSyntax: "Compose IDs left-to-right (max 4 ops, % in text): <id>@plus(<pct>)|@fee(<pct>)|@real(<cpi>)|@excess(<cash>)|@hedge(<CCY>[~from=<id>][~to=<id>])|@lever(<k>[~cash=<id>][~spread=<pct>])|@ratio(<other>)|@cash[(ACT360|ACT365|ACT36525)]",
+	}
 	limit := def(in.Limit, 10, "limit", r)
 	if utf8.RuneCountInString(in.Query) > 200 || limit < 1 || limit > 50 {
 		return out, invalid("query/limit", "Query is limited to 200 characters; limit must be 1 through 50.")

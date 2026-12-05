@@ -24,6 +24,7 @@ bundled data or the network.
 | compare series | `marketdata.AlignSeries`, `metrics.CorrelationMatrix`, `analyze.Pair` | [Comparing series](comparing.md) |
 | study a portfolio | `analyze.Portfolio`; `portfolio.Parse`, `Build`, `Simulate` | [Portfolios](portfolios.md) |
 | combine FX, inflation and cash; analyze own data | `Series.Deflate`, `CashIndex`, `Series.Excess`, `analyze.Series`, `SeriesSource` | [Adjustments](adjustments.md) |
+| compose hedged, levered, ratio or target curves | `Series.Hedge`, `Series.Lever`, `Series.AddAnnual`, `Series.Ratio`, `Series.Accrue`, `ParseComposite` | [Composition](composition.md) |
 | optimize weights | `optimize.ParseSpec`, `optimize.Solve` | [Optimization](optimization.md) |
 | rebuild a missing past | `simgen.Find`, `simgen.Validate` | [Backcasts](backcasts.md) |
 | draw charts or the report | `chart.Line`, `compare.Compute`, `report.Render` | [Rendering](rendering.md) |
@@ -110,6 +111,7 @@ step.
 | risk-free | annual arithmetic FRACTION, or total-return cash LEVEL | `analyze.Options.RiskFree`, `optimize.Spec.RiskFree`, `metrics.ComputeOptions.RiskFree`; `analyze.Options.RiskFreeIndex` |
 | execution costs | FRACTION of gross traded notional; results in money or turnover | `portfolio.SimOptions.TransactionCost`; `SimResult.Costs` is money, `SimResult.Turnover` gross trades / pre-trade capital |
 | #meta directives | PERCENT as written | `max-vol:9`, `view:ID:8@70`; FRACTION once parsed into `optimize.Spec` |
+| composite IDs | PERCENT as written; FRACTION in Go | `@plus(3)`, `@fee(0.25)`, `~spread=0.5` in text; FRACTION in `marketdata.CompositeOp.Rate`, `Series.AddAnnual`, `Series.LessFee`, `LeverOptions.Spread` |
 
 Volatility and ratios annualize at each series' own cadence, with a zero
 risk-free rate by default; `metrics.ComputeWith` and `analyze.Options` make

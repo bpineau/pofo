@@ -29,9 +29,15 @@
 //     [Panel.Mix], [Panel.Pick], [Panel.Track]. [AlignSeries] puts their
 //     levels on one calendar instead.
 //   - [Series.Deflate] expresses purchasing power using an explicit CPI;
-//     [Series.Excess] subtracts cash returns. [CashIndex] turns nominal annual
-//     percent rates into cash with an explicit day count. Coverage defaults
-//     are strict; [AdjustmentOptions] controls extrapolation and staleness.
+//     [Series.Excess] subtracts cash returns; [Series.Accrue] and [CashIndex]
+//     turn nominal annual percent rates into cash indices ([RateDayCount]
+//     registers each rate's market day-count convention); [Series.Hedge],
+//     [Series.Lever], [Series.AddAnnual] and [Series.Ratio] compose derived
+//     curves with strict [Series.Kind] and currency guards. [ParseComposite]
+//     parses left-to-right text identifiers ("IWDASIM@hedge(EUR)",
+//     "^HICP-FR@plus(3)") evaluated by [Client.Load] and [Client.FetchExtended].
+//     Coverage defaults are strict; [AdjustmentOptions] controls extrapolation
+//     and staleness.
 //   - [ReadSeriesCSV] detects simple/long CSV; [ReadCSV], [ReadLongCSV] and
 //     [WriteCSV] are the explicit file readers and writer. Warnings, currency
 //     and explicit cadence survive a round trip.
@@ -50,9 +56,49 @@
 //
 // Units: closes are ADJUSTED total-return levels in the major unit of
 // [Series].Currency, every [Point].Date is a session date at 00:00 UTC,
-// returns and annual fees ([Series.LessFee], [Client.Fees]) are FRACTIONS,
-// and the rate symbols (^IRX, ^ESTR...) are annualized PERCENT LEVELS,
-// never prices.
+// returns, annual fees and spreads ([Series.LessFee], [Series.AddAnnual],
+// [LeverOptions.Spread], [Client.Fees], [CompositeOp.Rate]) are FRACTIONS in
+// Go (composite identifier text uses percent, e.g. "@fee(0.25)"), and the
+// rate symbols (^IRX, ^ESTR...) are annualized PERCENT LEVELS, never prices.
+//
+// # Composition
+//
+// Five primitives compose derived price curves on [Series] with strict
+// [Series.Kind] and currency checks: [Series.Accrue], [Series.Hedge],
+// [Series.Lever], [Series.AddAnnual], and [Series.Ratio] (alongside
+// [Series.Deflate], [Series.Excess], and [Series.LessFee]).
+//
+// The same algebra is addressable as a flat, non-recursive text pipeline via
+// [ParseComposite], [Client.FetchExtended], and [Client.Load]:
+//
+//	<leaf-id>("@"<op>){1..4}   (max 160 bytes, no nested "@")
+//
+// Operators (annual rates in percent in text, fractions in Go):
+//
+//   - @plus(<pct>)                          pct in [-50, 50] (synthetic target)
+//   - @fee(<pct>)                           pct in [0, 20]
+//   - @real(<cpi-id>)
+//   - @excess(<cash-id>)                    auto-accrues KindRate leaves
+//   - @hedge(<CCY>[~from=<id>][~to=<id>])   3-letter ISO currency
+//   - @lever(<k>[~cash=<id>][~spread=<pct>]) k in [0, 5], spread in [0, 20]
+//   - @ratio(<other-id>)                    dimensionless relative strength
+//   - @cash or @cash(ACT360|ACT365|ACT36525)
+//
+// Rate day-count registry ([RateDayCount], [RateCurrency]): EUR money-market
+// and ECB policy rates (^ESTR, ^EONIA, ^ECB-DFR, ^ECB-MRO, ^EURIBOR3M) and USD
+// rates (^SOFR, ^FEDFUNDS, ^FED-TARGET, ^IRX, TBILL-3M) use ACT/360.
+//
+// Default deep cash chains used by @hedge and @lever when no explicit cash leg
+// is given (all work offline from bundled references; other currencies return
+// an explicit error):
+//
+//   - USD: ^IRX (when cached/reachable) extended by TBILL-3M (1934->, ACT/360)
+//   - EUR: EURCASH-EUR (1993-12->) extended by DECASH-EUR (1959-12->)
+//   - GBP: GBCASH-GBP (1977-12->)
+//   - JPY: JPCASH-JPY (1985-06->)
+//
+// Composite results are memoized in process memory only and never written to
+// the disk quote cache.
 //
 // # Loading series
 //

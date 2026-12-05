@@ -175,3 +175,64 @@ func ExampleCall() {
 	// Output:
 	// 1 IE00B4L5Y983
 }
+
+func TestCompositeIDsThroughRemote(t *testing.T) {
+	c := marketdata.NewOfflineClient("")
+	svc := remote.New(c, "test")
+	ctx := context.Background()
+	eur := "EUR"
+
+	// search_assets exposes composition syntax without indexing composites.
+	_, sdata, err := remote.Call[remote.SearchInput, remote.SearchData](ctx, svc, "search_assets", remote.SearchInput{Query: "IWDA", Scope: "catalog"})
+	if err != nil {
+		t.Fatalf("search_assets: %v", err)
+	}
+	if !strings.Contains(sdata.CompositionSyntax, "@hedge(") || !strings.Contains(sdata.CompositionSyntax, "@plus(") {
+		t.Errorf("CompositionSyntax missing expected operators: %q", sdata.CompositionSyntax)
+	}
+
+	// analyze_assets evaluates composite targets, hedged series, and ratios.
+	_, adata, err := remote.Call[remote.AssetsInput, remote.AssetsData](ctx, svc, "analyze_assets", remote.AssetsInput{
+		AnalysisInput: remote.AnalysisInput{
+			From:        "2018-01-01",
+			To:          "2024-12-31",
+			Currency:    &eur,
+			BenchmarkID: "^HICP-FR@plus(3)",
+		},
+		IDs: []string{"IWDASIM@hedge(EUR)", "SP500-USD@ratio(TREASURY-INT-USD)"},
+	})
+	if err != nil {
+		t.Fatalf("analyze_assets composites: %v", err)
+	}
+	if len(adata.Assets) != 2 {
+		t.Fatalf("got %d assets, want 2", len(adata.Assets))
+	}
+	if adata.Assets[0].Statistics == nil || adata.Assets[0].Statistics.CAGR != adata.Assets[0].Statistics.CAGR {
+		t.Errorf("IWDASIM@hedge(EUR) missing CAGR")
+	}
+	if adata.Assets[0].Relative == nil || adata.Assets[0].Relative.BenchmarkID != "^HICP-FR@plus(3)" {
+		t.Errorf("composite benchmark not evaluated: %+v", adata.Assets[0].Relative)
+	}
+
+	// compare_pair works on composite series.
+	_, pdata, err := remote.Call[remote.PairInput, remote.PairData](ctx, svc, "compare_pair", remote.PairInput{
+		A:        "IWDASIM@hedge(EUR)",
+		B:        "IWDASIM",
+		From:     "2018-01-01",
+		To:       "2024-12-31",
+		Currency: &eur,
+	})
+	if err != nil {
+		t.Fatalf("compare_pair composite: %v", err)
+	}
+	if pdata.Shared < 1000 {
+		t.Errorf("compare_pair shared dates = %d, want >= 1000", pdata.Shared)
+	}
+
+	// Invalid composite IDs are rejected.
+	for _, bad := range []string{"IWDASIM@fee(-1)", "IWDASIM@ratio(TLT@fee(0.2))", "IWDASIM@unknown(1)"} {
+		if _, _, err := remote.Call[remote.AssetsInput, remote.AssetsData](ctx, svc, "analyze_assets", remote.AssetsInput{IDs: []string{bad}}); err == nil {
+			t.Errorf("expected error for invalid composite %q", bad)
+		}
+	}
+}

@@ -137,8 +137,9 @@ type Identity struct {
 
 // SearchData is a deterministic catalog page. An empty cursor ends pagination.
 type SearchData struct {
-	Items      []Identity `json:"items"`                 // Catalog identities in deterministic relevance/ID order.
-	NextCursor string     `json:"next_cursor,omitempty"` // Continuation cursor; empty means the last page.
+	Items             []Identity `json:"items"`                        // Catalog identities in deterministic relevance/ID order.
+	NextCursor        string     `json:"next_cursor,omitempty"`        // Continuation cursor; empty means the last page.
+	CompositionSyntax string     `json:"composition_syntax,omitempty"` // Compact reference for composing returned IDs with @ operators.
 }
 
 // Statistics uses nominal returns, zero risk-free rate, and the series' measured cadence.

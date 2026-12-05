@@ -45,7 +45,7 @@ func (s *server) mountRemote(mux *http.ServeMux) {
 	}
 	service := remote.New(s.client, engineVersion())
 	service.BeforeFetch = func(ctx context.Context, id string) error {
-		if id == "^HICP-FR" || marketdata.KnownLocal(id) || s.client.Cached(id) {
+		if marketdata.IsPriceIndex(id) || marketdata.KnownLocal(id) || bundledViewIDs()[strings.ToUpper(id)] || s.client.Cached(id) {
 			return nil
 		}
 		if s.foreign == nil {

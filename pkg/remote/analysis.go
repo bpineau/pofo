@@ -87,8 +87,18 @@ func analysisContext(ctx context.Context, in AnalysisInput) context.Context {
 	return ctx
 }
 func nonInvestment(id string) bool {
+	if marketdata.IsComposite(id) {
+		return false
+	}
 	b := baseID(id)
 	return marketdata.IsRate(b) || marketdata.IsPriceIndex(b)
+}
+func isRatioComposite(id string) bool {
+	if !marketdata.IsComposite(id) {
+		return false
+	}
+	expr, err := marketdata.ParseComposite(id)
+	return err == nil && len(expr.Ops) > 0 && expr.Ops[len(expr.Ops)-1].Kind == marketdata.OpRatio
 }
 func statistics(s metrics.Stats, n int) *Statistics {
 	return &Statistics{Number(100 * s.CAGR), Number(100 * s.Volatility), Number(100 * s.MaxDrawdown), Number(s.Sharpe), Number(s.Sortino), s.Years, n, s.PeriodsPerYear}
@@ -189,7 +199,7 @@ func loaded(ctx context.Context, g *guardedSource, ids []string, opt analyze.Opt
 		if len(s.Points) < 2 {
 			return nil, &Error{Code: "no_common_period", Message: "At least two usable observations are required."}
 		}
-		if s.Currency == "" && opt.Currency != "" {
+		if s.Currency == "" && opt.Currency != "" && !isRatioComposite(id) {
 			return nil, &Error{Code: "unsupported_configuration", Message: "Evaluation currency cannot be established for this series."}
 		}
 		if (opt.Sim || fetchID != id) && !s.FullySimulated && s.SimulatedBefore.IsZero() {
@@ -352,10 +362,14 @@ func (s *Service) portfolios(ctx context.Context, in PortfoliosInput, r *Result)
 	}
 	unique := map[string]bool{}
 	for _, id := range ids {
-		unique[baseID(id)] = true
+		for _, k := range dependencyKeys(id) {
+			unique[k] = true
+		}
 	}
 	if in.BenchmarkID != "" {
-		unique[baseID(in.BenchmarkID)] = true
+		for _, k := range dependencyKeys(in.BenchmarkID) {
+			unique[k] = true
+		}
 	}
 	if len(unique) > 40 {
 		return out, invalid("portfolios", "At most 40 unique quote dependencies including the benchmark are allowed.")

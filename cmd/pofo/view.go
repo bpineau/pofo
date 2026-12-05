@@ -8,14 +8,17 @@
 //
 // What a p= holding identifier may be: any identifier the bundled catalog
 // resolves offline (an id, an ISIN, an alias or an embedded fund ticker, with
-// the optional SIM suffix), always; plus, when the server was started with a
-// foreign-identifier budget (-serve-foreign-per-hour, 10 by default, 0 = off), a
-// well-formed ISIN or exchange ticker outside the catalog, fetched from the
-// usual sources within an hourly per-client and per-process allowance. The
-// gate and the budgets live in foreign.go. A well-formed identifier no source
-// quotes gets its own answer rather than a generic failure: /view then
-// reports 404 and names it (renderStatus in serve.go), while an upstream
-// outage on a real identifier stays a 500.
+// the optional SIM suffix), always; a composite series identifier
+// (<leaf>@<op>..., see marketdata.ParseComposite) whose every leaf passes the
+// same gate (catalog, bundled refdata/rate/CPI, or budgeted foreign leaf);
+// plus, when the server was started with a foreign-identifier budget
+// (-serve-foreign-per-hour, 10 by default, 0 = off), a well-formed ISIN or
+// exchange ticker outside the catalog, fetched from the usual sources within
+// an hourly per-client and per-process allowance. The gate and the budgets
+// live in foreign.go. A well-formed identifier no source quotes gets its own
+// answer rather than a generic failure: /view then reports 404 and names it
+// (renderStatus in serve.go), while an upstream outage on a real identifier
+// stays a 500.
 package main
 
 import (
@@ -23,6 +26,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/bpineau/pofo/examples/portfolios"
@@ -241,7 +245,20 @@ func parseAdhocSpec(raw string, n int, gate *foreignGate) (*portfolio.Spec, []st
 			}
 			written += w
 		}
-		if !marketdata.KnownLocal(id) {
+		if marketdata.IsComposite(id) {
+			expr, err := marketdata.ParseComposite(id)
+			if err != nil {
+				return nil, nil, fmt.Errorf("invalid composite holding %q: %w", id, err)
+			}
+			for _, leaf := range expr.LeafIDs() {
+				if !knownLocalCompositeLeaf(leaf) {
+					if !gate.accepts(leaf) {
+						return nil, nil, fmt.Errorf("identifier not in the local catalog: %s", leaf)
+					}
+					foreign = append(foreign, leaf)
+				}
+			}
+		} else if !marketdata.KnownLocal(id) {
 			if !gate.accepts(id) {
 				return nil, nil, fmt.Errorf("identifier not in the local catalog: %s", id)
 			}
@@ -331,8 +348,20 @@ func parseViewGlobals(q url.Values, vr *viewRequest, base *options) error {
 	}
 	if vs, ok := q["bench"]; ok && len(vs) > 0 {
 		v := vs[0]
-		if v != "" && !marketdata.KnownLocal(v) && v != base.benchmark {
-			return fmt.Errorf("benchmark %q is not in the local catalog (empty disables it)", v)
+		if v != "" {
+			if marketdata.IsComposite(v) {
+				expr, err := marketdata.ParseComposite(v)
+				if err != nil {
+					return fmt.Errorf("invalid benchmark %q: %w", v, err)
+				}
+				for _, leaf := range expr.LeafIDs() {
+					if !knownLocalCompositeLeaf(leaf) && leaf != base.benchmark {
+						return fmt.Errorf("benchmark leaf %q is not in the local catalog (empty disables it)", leaf)
+					}
+				}
+			} else if !marketdata.KnownLocal(v) && v != base.benchmark {
+				return fmt.Errorf("benchmark %q is not in the local catalog (empty disables it)", v)
+			}
 		}
 		vr.bench = &v
 	}
@@ -358,6 +387,27 @@ func parseViewGlobals(q url.Values, vr *viewRequest, base *options) error {
 		return fmt.Errorf("invalid sim value %q (on or off)", v)
 	}
 	return nil
+}
+
+// bundledViewIDs indexes every identifier shipped in the binary (simdata and
+// refdata), uppercased, so composite leaves referencing bundled references
+// (SP500-USD, EURCASH-EUR, TBILL-3M, ...) pass the local gate without needing
+// foreign-fetch allowance.
+var bundledViewIDs = sync.OnceValue(func() map[string]bool {
+	out := map[string]bool{}
+	for _, id := range marketdata.BundledIDs() {
+		out[strings.ToUpper(id)] = true
+	}
+	return out
+})
+
+// knownLocalCompositeLeaf reports whether a leaf inside a composite identifier
+// resolves from local catalog, bundled data, or known rate/price-index tables.
+func knownLocalCompositeLeaf(id string) bool {
+	return marketdata.KnownLocal(id) ||
+		marketdata.IsPriceIndex(id) ||
+		marketdata.IsRate(id) ||
+		bundledViewIDs()[strings.ToUpper(id)]
 }
 
 // knownExamples indexes the embedded portfolio files by name.

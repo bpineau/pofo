@@ -21,9 +21,12 @@
 //   - Describe it ([metrics], [analyze]): Series.Stats, which returns a
 //     metrics.Stats; metrics.CalendarReturns, metrics.DrawdownEpisodes; or
 //     analyze.Asset for everything at once, analyze.Series for owned data.
-//   - Inflation and cash: Series.Deflate with an explicit CPI, Series.Excess
-//     with a total-return cash index, CashIndex for annual percent rates
-//     with an explicit day count. analyze.Options adds Real/Excess studies.
+//   - Inflation, cash and composition ([marketdata]): Series.Deflate with an
+//     explicit CPI, Series.Excess with a cash index, Series.Accrue / CashIndex
+//     for annual percent rates, Series.Hedge, Series.Lever, Series.AddAnnual,
+//     Series.Ratio; or composite identifiers ("IWDASIM@hedge(EUR)",
+//     "^HICP-FR@plus(3)", see ParseComposite) via Client.Load / FetchExtended.
+//     analyze.Options adds Real/Excess studies.
 //   - Compare series: analyze.Pair (a candidate against its reference: a
 //     backcast against its fund, a file against its previous version);
 //     marketdata.NewPanel then metrics.CorrelationMatrix on Panel.R.
@@ -152,6 +155,9 @@
 //	                 money, SimResult.Turnover gross trades / pre-trade capital
 //	#meta directives PERCENT as written (max-vol:9, view:ID:8@70), FRACTION
 //	                 once parsed into optimize.Spec
+//	composite IDs    PERCENT as written (@plus(3), @fee(0.25), ~spread=0.5),
+//	                 FRACTION once parsed into marketdata.CompositeOp.Rate and
+//	                 in Series.AddAnnual, Series.LessFee, LeverOptions.Spread
 //
 // Volatility and ratios annualize at each series' own cadence with a zero
 // risk-free rate by default (ComputeWith and analyze.Options override it),

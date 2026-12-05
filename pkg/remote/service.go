@@ -290,12 +290,33 @@ var bundledIDSet = sync.OnceValue(func() map[string]bool {
 })
 
 func validID(id string) bool {
+	if id == "" || id != strings.TrimSpace(id) || strings.ContainsAny(id, "/\\:\x00") || strings.Contains(id, "..") {
+		return false
+	}
+	if marketdata.IsComposite(id) {
+		expr, err := marketdata.ParseComposite(id)
+		if err != nil {
+			return false
+		}
+		for _, leaf := range expr.LeafIDs() {
+			if !validAtomicID(leaf) {
+				return false
+			}
+		}
+		return true
+	}
+	return validAtomicID(id)
+}
+func validAtomicID(id string) bool {
 	if id == "" || len(id) > 100 || id != strings.TrimSpace(id) || strings.ContainsAny(id, "/\\:\x00") || strings.Contains(id, "..") {
 		return false
 	}
-	return marketdata.IsPriceIndex(id) || bundledIDSet()[strings.ToUpper(id)] || marketdata.KnownLocal(id) || marketdata.PlausibleID(id)
+	return marketdata.IsPriceIndex(id) || marketdata.IsRate(id) || bundledIDSet()[strings.ToUpper(id)] || marketdata.KnownLocal(id) || marketdata.PlausibleID(id)
 }
 func canonical(id string) string {
+	if marketdata.IsComposite(id) {
+		return id
+	}
 	base, sim := marketdata.SplitSim(id)
 	base = marketdata.CanonicalID(base)
 	if sim {
@@ -303,12 +324,43 @@ func canonical(id string) string {
 	}
 	return base
 }
-func baseID(id string) string { b, _ := marketdata.SplitSim(id); return marketdata.CanonicalID(b) }
+func baseID(id string) string {
+	if marketdata.IsComposite(id) {
+		return id
+	}
+	b, _ := marketdata.SplitSim(id)
+	return marketdata.CanonicalID(b)
+}
+func dependencyKeys(id string) []string {
+	if marketdata.IsComposite(id) {
+		if expr, err := marketdata.ParseComposite(id); err == nil {
+			leaves := expr.LeafIDs()
+			keys := make([]string, 0, len(leaves))
+			for _, leaf := range leaves {
+				keys = append(keys, baseID(leaf))
+			}
+			return keys
+		}
+	}
+	return []string{baseID(id)}
+}
 func checkIDs(ids []string, history *string, path string) error {
 	for i, id := range ids {
 		p := fmt.Sprintf("%s[%d]", path, i)
 		if !validID(id) {
-			return invalid(p, "Use a catalog ID, ticker or checksummed ISIN; paths and URLs are not allowed.")
+			return invalid(p, "Use a catalog ID, ticker, checksummed ISIN, or valid composite expression; paths and URLs are not allowed.")
+		}
+		if marketdata.IsComposite(id) {
+			if history != nil && *history == "observed" {
+				if expr, err := marketdata.ParseComposite(id); err == nil {
+					for _, leaf := range expr.LeafIDs() {
+						if _, sim := marketdata.SplitSim(leaf); sim {
+							return invalid(p, "SIM conflicts with explicit observed history.")
+						}
+					}
+				}
+			}
+			continue
 		}
 		_, sim := marketdata.SplitSim(id)
 		if sim && history != nil && *history == "observed" {
@@ -336,20 +388,22 @@ func (g *guardedSource) FetchExtended(ctx context.Context, id string, opt market
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	key := baseID(id)
+	keys := dependencyKeys(id)
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	if !g.seen[key] {
-		if len(g.seen) >= 40 {
-			return nil, invalid("ids", "At most 40 unique data dependencies are allowed.")
-		}
-		localOnly, _ := ctx.Value(localOnlyKey{}).(bool)
-		if f := g.service.BeforeFetch; f != nil && !localOnly {
-			if err := f(ctx, key); err != nil {
-				return nil, err
+	for _, key := range keys {
+		if !g.seen[key] {
+			if len(g.seen) >= 40 {
+				return nil, invalid("ids", "At most 40 unique data dependencies are allowed.")
 			}
+			localOnly, _ := ctx.Value(localOnlyKey{}).(bool)
+			if f := g.service.BeforeFetch; f != nil && !localOnly {
+				if err := f(ctx, key); err != nil {
+					return nil, err
+				}
+			}
+			g.seen[key] = true
 		}
-		g.seen[key] = true
 	}
 	opt.ExactOnly = true
 	src := g.service.Source

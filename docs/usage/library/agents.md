@@ -191,6 +191,31 @@ plan := decumul.Plan{
 fmt.Println(plan.Validate() == nil)
 ```
 
+## Compose derived series in one identifier
+
+Pass composite identifiers (`<leaf>@<op>...`, max 4 ops, percent in text) to
+`Client.Load`, `Client.FetchExtended`, portfolio files, `/view`, or MCP tools
+such as `analyze_assets` and `compare_pair`. See
+[Composition](composition.md) for the full grammar, day-count registry, and
+default cash chains:
+
+```go
+// from marketdata.ExampleClient_Load_composite
+c := marketdata.NewClient("")
+c.Offline = true
+from := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+to := time.Date(2024, 12, 31, 0, 0, 0, 0, time.UTC)
+
+s, err := c.Load(context.Background(), "EURCASH-EUR@plus(3)", marketdata.FetchOptions{
+	From: from,
+	To:   to,
+})
+if err != nil {
+	panic(err)
+}
+fmt.Printf("symbol=%s currency=%s source=%s base=%.2f\n", s.Symbol, s.Currency, s.Source, s.First().Close)
+```
+
 ## MCP stdio setup
 
 Point any local MCP client at the binary with `-mcp-stdio` (add `-offline` to

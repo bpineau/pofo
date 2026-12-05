@@ -442,3 +442,45 @@ func TestParseViewQueryOptionalWeights(t *testing.T) {
 		}
 	}
 }
+
+func TestParseViewQueryCompositeIDs(t *testing.T) {
+	// Valid composite holdings and benchmarks using local catalog / bundled /
+	// rate / price-index leaves pass without needing a foreign gate.
+	vr, err := parseViewQuery(mustQuery(t, "p=IWDASIM@hedge(EUR):60,SP500-USD@ratio(TREASURY-INT-USD):40&bench=^HICP-FR@plus(3)"), viewBase(), nil)
+	if err != nil {
+		t.Fatalf("valid composites rejected: %v", err)
+	}
+	if len(vr.specs) != 1 || len(vr.specs[0].Holdings) != 2 {
+		t.Fatalf("unexpected specs: %+v", vr.specs)
+	}
+	if vr.bench == nil || *vr.bench != "^HICP-FR@plus(3)" {
+		t.Errorf("bench = %v, want ^HICP-FR@plus(3)", vr.bench)
+	}
+
+	// Malformed or out-of-bounds composites are rejected.
+	for _, q := range []string{
+		"p=IWDASIM@fee(-1)",
+		"p=IWDASIM@ratio(TLT@fee(0.2))",
+		"p=IWDASIM@unknown(1)",
+		"p=NTSG&bench=^HICP-FR@plus(99)",
+		"p=NTSG&bench=FOREIGNTICKER@fee(0.2)",
+	} {
+		if _, err := parseViewQuery(mustQuery(t, q), viewBase(), nil); err == nil {
+			t.Errorf("query %q accepted, want error", q)
+		}
+	}
+
+	// Foreign leaf inside a composite is rejected when gate is nil, and
+	// tracked in vr.foreign when gate accepts it.
+	if _, err := parseViewQuery(mustQuery(t, "p=DGRO@hedge(EUR)"), viewBase(), nil); err == nil {
+		t.Error("foreign composite leaf accepted with nil gate")
+	}
+	gate, _ := testGate(5, 10)
+	vr, err = parseViewQuery(mustQuery(t, "p=DGRO@hedge(EUR)"), viewBase(), gate)
+	if err != nil {
+		t.Fatalf("foreign composite leaf rejected with open gate: %v", err)
+	}
+	if len(vr.foreign) != 1 || len(vr.foreign[0]) != 1 || vr.foreign[0][0] != "DGRO" {
+		t.Errorf("vr.foreign = %v, want [[DGRO]]", vr.foreign)
+	}
+}
