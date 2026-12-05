@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 )
@@ -136,10 +137,15 @@ func (c *Client) coalesced(ctx context.Context, id string, opt FetchOptions) (*S
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	base, simulated := SplitSim(id)
-	keyID := CanonicalID(base)
-	if simulated {
-		keyID += "SIM"
+	var keyID string
+	if IsComposite(id) {
+		keyID = strings.TrimSpace(id)
+	} else {
+		base, simulated := SplitSim(id)
+		keyID = CanonicalID(base)
+		if simulated {
+			keyID += "SIM"
+		}
 	}
 	keyBytes, _ := json.Marshal(struct {
 		ID      string

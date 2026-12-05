@@ -263,3 +263,49 @@ func TestBuildDoesNotMutateSpecWarnings(t *testing.T) {
 		t.Errorf("Build must not grow the spec's warnings: %v", spec.Warnings)
 	}
 }
+
+func TestSimFetchIDComposite(t *testing.T) {
+	cases := []struct {
+		id   string
+		want string
+	}{
+		{"IWDA@hedge(EUR)", "IWDASIM@hedge(EUR)"},
+		{"IWDASIM@hedge(EUR)", "IWDASIM@hedge(EUR)"},
+		{"IWDA@lever(2~cash=^ESTR~spread=0.5)", "IWDASIM@lever(2~cash=^ESTR~spread=0.5)"},
+		{"^HICP-FR@plus(3)", "^HICP-FR@plus(3)"},
+		{"SP500-USD@ratio(TREASURY-INT-USD)", "SP500-USD@ratio(TREASURY-INT-USD)"},
+		{"IWDA@ratio(TLT)", "IWDASIM@ratio(TLTSIM)"},
+	}
+	for _, tc := range cases {
+		if got := SimFetchID(tc.id, true); got != tc.want {
+			t.Errorf("SimFetchID(%q, true) = %q, want %q", tc.id, got, tc.want)
+		}
+		if got := SimFetchID(tc.id, false); got != tc.id {
+			t.Errorf("SimFetchID(%q, false) = %q, want unchanged", tc.id, got)
+		}
+	}
+}
+
+func TestBuildSyntheticTargetWarning(t *testing.T) {
+	spec, err := Parse("target", strings.NewReader("100 ^HICP-FR@plus(3)\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	series := map[string]*marketdata.Series{
+		"^HICP-FR@plus(3)": buildTestSeries("^HICP-FR@plus(3)", "EUR"),
+	}
+	p, err := Build(spec, BuildOptions{Fetch: fetchFrom(series)})
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	found := false
+	for _, w := range p.Warnings {
+		if strings.Contains(w, "synthetic target (@plus)") {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Errorf("expected synthetic target warning in Portfolio.Warnings, got %v", p.Warnings)
+	}
+}

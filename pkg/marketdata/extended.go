@@ -98,7 +98,10 @@ type FetchOptions struct {
 //
 // Plain identifiers skip the extension: FetchExtended("VOO", …) behaves
 // like Fetch plus the window and currency handling, so it is safe to route
-// every asset of a portfolio through this single entry point.
+// every asset of a portfolio through this single entry point. Composite
+// identifiers ("IWDASIM@hedge(EUR)", "^HICP-FR@plus(3)", see [ParseComposite])
+// are evaluated here too and memoized in memory only (never written to the
+// disk quote cache).
 //
 // As with [Client.Fetch], memoized reads share capacity-clipped read-only
 // Points slices with the client's in-memory cache; do not mutate Points
@@ -108,6 +111,13 @@ func (c *Client) FetchExtended(ctx context.Context, id string, opt FetchOptions)
 }
 
 func (c *Client) fetchExtended(ctx context.Context, id string, opt FetchOptions) (*Series, error) {
+	if IsComposite(id) {
+		expr, err := ParseComposite(id)
+		if err != nil {
+			return nil, err
+		}
+		return c.evalComposite(ctx, expr, opt)
+	}
 	base, wantSim := SplitSim(id)
 	if opt.NoSim {
 		wantSim = false

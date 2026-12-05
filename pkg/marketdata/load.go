@@ -19,10 +19,13 @@ import (
 //     long exports keep their symbol and must contain exactly one series.
 //     Select from a multi-series export with ReadSeriesCSV instead. An older
 //     bundled file joins in when piped out of "git show".
-//  2. The BUNDLE (Bundled), for a bare identifier: a reference series (an
+//  2. A COMPOSITE identifier (containing "@", see [ParseComposite]): evaluated
+//     through Client.FetchExtended, loading each leaf from the bundle or
+//     client, and memoized in memory only (never written to the disk cache).
+//  3. The BUNDLE (Bundled), for a bare identifier: a reference series (an
 //     index, a yield, a cash rate) or a catalog index (SP500, MSCIWORLD),
 //     offline and the same on every machine.
-//  3. The CLIENT, Client.FetchExtended with opt: live quotes cached on disk,
+//  4. The CLIENT, Client.FetchExtended with opt: live quotes cached on disk,
 //     the bundled reconstruction spliced in front of a SIM identifier. With
 //     c.Offline set, only the quote cache and the bundle answer (a SIM
 //     identifier never fetched falls back on its bundled SIM history alone),
@@ -80,6 +83,13 @@ func (c *Client) load(ctx context.Context, id string, opt FetchOptions) (*Series
 			return nil, fmt.Errorf("%s holds %d series: use ReadSeriesCSV to select one by Symbol", id, len(list))
 		}
 		return c.localTo(ctx, list[0], "the file's header", opt)
+	}
+	if IsComposite(id) {
+		s, err := c.FetchExtended(ctx, id, opt)
+		if err != nil {
+			return nil, err
+		}
+		return s.WithoutEstimates().Trim(opt.From, opt.To), nil
 	}
 	if _, sim := SplitSim(id); !sim && !opt.Raw {
 		s, err := Bundled(id)

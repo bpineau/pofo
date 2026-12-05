@@ -117,6 +117,10 @@ func Build(spec *Spec, opt BuildOptions) (*Portfolio, error) {
 		if err != nil {
 			return nil, fmt.Errorf("portfolio %s, asset %q: %w", spec.Name, h.ID, err)
 		}
+		if expr, perr := marketdata.ParseComposite(h.ID); perr == nil && expr.HasSyntheticTarget() {
+			p.Warnings = append(p.Warnings, fmt.Sprintf(
+				"%s: synthetic target (@plus), not an investable asset", h.ID))
+		}
 		fees := h.Fees // the file column takes precedence
 		if fees < 0 && opt.Fees != nil {
 			if ter, ok := opt.Fees(h.ID); ok {
@@ -160,11 +164,21 @@ func Build(spec *Spec, opt BuildOptions) (*Portfolio, error) {
 // id. With sim set ("#meta sim:on") it appends the "SIM" suffix so the
 // backcast-extended history is spliced in, unless id already carries the
 // suffix (marketdata.SplitSim detects it, so it is never double-suffixed).
-// With sim false it returns id unchanged. Callers that pre-fetch series (the
-// pofo CLI) key their cache by this same value so Build finds them.
+// For composite identifiers (see marketdata.ParseComposite), only price-asset
+// leaves are suffixed, leaving rates, price indices, and bundled reference
+// series untouched. With sim false it returns id unchanged. Callers that
+// pre-fetch series (the pofo CLI) key their cache by this same value so Build
+// finds them.
 func SimFetchID(id string, sim bool) string {
 	if !sim {
 		return id
+	}
+	if marketdata.IsComposite(id) {
+		expr, err := marketdata.ParseComposite(id)
+		if err != nil {
+			return id
+		}
+		return expr.WithSim()
 	}
 	if _, already := marketdata.SplitSim(id); already {
 		return id
