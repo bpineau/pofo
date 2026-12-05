@@ -43,7 +43,7 @@ const GROUPS = [
   ]},
   {title: "Spending policy", col: 2, items: [
     r("flexCut", "Cut in downturns (0 = fixed rule)", 0, 0.40, 0.05, 0, "pct",
-      "Reversible spending cut while the portfolio drawdown exceeds 20%. The single most powerful lever: 15% roughly halves ruin. Section 04 shows its lived cost."),
+      "Reversible cut of what you draw from the portfolio (your spending net of pension and side income) while its drawdown exceeds 20%. A 40 k€ plan with a 30 k€ pension and a 25% cut draws 7.5 k€ instead of 10 k€. The single most powerful lever: 15% roughly halves ruin. Section 04 shows its lived cost."),
     r("wrTrigger", "Also cut above this WR (0 = off)", 0, 0.06, 0.002, 0, "pct",
       "Second trigger from the written rules: cut whenever the current withdrawal rate (spend / portfolio) exceeds this, e.g. 3.6%."),
     c("guardrails", "Guyton-Klinger guardrails",

@@ -165,14 +165,22 @@ func (b BufferSleeve) refillCap() float64 {
 	return *b.RefillCap
 }
 
-// FlexRule cuts the year's spending by Cut (e.g. 0.25) whenever the
-// portfolio drawdown exceeds Threshold (e.g. 0.20) or, when WRThreshold is
-// set, whenever the current withdrawal rate (this year's net need over the
-// portfolio value) exceeds it. The two triggers OR together, matching the
+// FlexRule cuts the year's withdrawal from the portfolio by Cut (e.g. 0.25)
+// whenever the portfolio drawdown exceeds Threshold (e.g. 0.20) or, when
+// WRThreshold is set, whenever the current withdrawal rate (this year's net
+// need over the portfolio value) exceeds it. The two triggers OR together, matching the
 // written-rules style "cut when drawdown > 20% or current rate > 3.6%"; a
 // zero WRThreshold keeps the drawdown-only behaviour. A zero rule is inactive.
+//
+// The cut applies to the lifestyle part of the NET withdrawal: the spending
+// the pensions and other incomes leave to the portfolio, not the household's
+// whole budget. With 40 k of spending, 30 k of pension and a 0.25 cut, the
+// year draws 7.5 k instead of 10 k: the household lives on 37.5 k, 6.25 % less.
+// A dated expense (a negative Cashflow) is never cut: it is a fixed cost.
+// Flex only acts on the fixed rule; Plan.OverridesFlex lists the rules that
+// take precedence over it.
 type FlexRule struct {
-	Threshold, Cut float64 // drawdown trigger and spending cut, FRACTIONS (0.20, 0.25)
+	Threshold, Cut float64 // drawdown trigger and cut of the net withdrawal, FRACTIONS (0.20, 0.25)
 	WRThreshold    float64 // current withdrawal-rate trigger, a FRACTION; 0 = off
 }
 
