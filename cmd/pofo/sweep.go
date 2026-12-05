@@ -64,7 +64,7 @@ func sweepPortfolio(ctx context.Context, c *marketdata.Client, spec *portfolio.S
 		BaseCurrency: opt.currency,
 	})
 	if err != nil {
-		return err
+		return formatCLIError(err)
 	}
 	rebalance := spec.RebalanceDays
 	if rebalance < 0 {

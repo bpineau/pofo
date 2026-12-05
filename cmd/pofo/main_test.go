@@ -250,3 +250,23 @@ func TestCLIChartTitleNamesTheScale(t *testing.T) {
 		t.Errorf("comparison: %q", got)
 	}
 }
+
+// Mixed-currency portfolios in native mode (-currency "") must fail with CLI
+// vocabulary (-currency EUR) rather than leaking the Go option AllowMixedCurrency.
+func TestCLIMixedCurrenciesNativeModeError(t *testing.T) {
+	pFile := filepath.Join(t.TempDir(), "mixed.txt")
+	if err := os.WriteFile(pFile, []byte("50 IWDASIM\n50 DBMFESIM\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err := runArgs(t, "-cli", "-offline", "-data", t.TempDir(), "-currency", "", pFile)
+	if err == nil {
+		t.Fatal("expected mixed-currency error in native mode")
+	}
+	msg := err.Error()
+	if !strings.Contains(msg, "-currency EUR") || !strings.Contains(msg, "EUR, USD") {
+		t.Errorf("CLI mixed-currency error = %q, want currencies and -currency EUR guidance", msg)
+	}
+	if strings.Contains(msg, "AllowMixedCurrency") {
+		t.Errorf("CLI error leaked Go option name: %q", msg)
+	}
+}

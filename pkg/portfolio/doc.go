@@ -146,11 +146,12 @@
 // exposure below 1 and enough post-flow capital to cover liquidation costs;
 // an execution error reports violations instead of silently borrowing a fee.
 //
-// Two failures are typed so a caller can tell a request it should reword
-// from a data problem: an asset with no point at all is a [NoQuotesError]
-// naming it (a fetch window that excludes the asset entirely is the usual
-// cause), and assets whose quoting spans never overlap are
-// [ErrNoCommonPeriod].
+// Three failures are typed so a caller can tell a request it should reword
+// from a data problem: holdings quoting in different currencies without
+// AllowMixedCurrency return a [MixedCurrenciesError], an asset with no point
+// at all is a [NoQuotesError] naming it (a fetch window that excludes the
+// asset entirely is the usual cause), and assets whose quoting spans never
+// overlap are [ErrNoCommonPeriod].
 //
 // # Units
 //

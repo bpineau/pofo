@@ -494,6 +494,11 @@ func renderStatus(err error, vr *viewRequest) (int, string) {
 		return http.StatusBadRequest, fmt.Sprintf("%s has no quotes in the window %s: widen it or drop the holding",
 			noQuotes.Symbol, windowText(vr))
 	}
+	var mixed *portfolio.MixedCurrenciesError
+	if errors.As(err, &mixed) {
+		return http.StatusBadRequest, fmt.Sprintf("portfolio %s mixes currencies (%s): choose a single currency such as currency=EUR",
+			mixed.Portfolio, strings.Join(mixed.Currencies, ", "))
+	}
 	if errors.Is(err, portfolio.ErrNoCommonPeriod) {
 		msg := "the holdings of one portfolio share no common period"
 		if windowed {

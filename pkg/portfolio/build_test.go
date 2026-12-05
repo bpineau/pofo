@@ -127,8 +127,10 @@ func TestBuildCurrencyWarnings(t *testing.T) {
 	}
 
 	series["BD"] = buildTestSeries("BD", "EUR")
-	if _, err := Build(spec, BuildOptions{Fetch: fetchFrom(series), BaseCurrency: "EUR"}); err == nil {
-		t.Fatal("default Build should reject mixed currencies")
+	_, err = Build(spec, BuildOptions{Fetch: fetchFrom(series), BaseCurrency: "EUR"})
+	var mixed *MixedCurrenciesError
+	if !errors.As(err, &mixed) || mixed.Portfolio != "fx" || !reflect.DeepEqual(mixed.Currencies, []string{"EUR", "USD"}) {
+		t.Fatalf("default Build err = %v, want *MixedCurrenciesError(fx, [EUR USD])", err)
 	}
 	p, err = Build(spec, BuildOptions{Fetch: fetchFrom(series), BaseCurrency: "EUR", AllowMixedCurrency: true})
 	if err != nil {

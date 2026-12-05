@@ -927,6 +927,19 @@ func TestServeViewWindowErrors(t *testing.T) {
 		t.Errorf("no common period: code=%d body=%q", rec.Code, rec.Body.String())
 	}
 
+	// Mixed currencies under currency=native earn a 400 in web vocabulary
+	// (currency=EUR), never leaking the Go option AllowMixedCurrency.
+	s.render = func(ctx context.Context, o *options, specs []*portfolio.Spec) ([]byte, error) {
+		return nil, fmt.Errorf("analyze: %w", &portfolio.MixedCurrenciesError{Portfolio: "mix", Currencies: []string{"EUR", "USD"}})
+	}
+	rec = serveGet(t, h, "/view?p=IWDA:50,DBMFE:50&currency=native")
+	if rec.Code != http.StatusBadRequest ||
+		!strings.Contains(rec.Body.String(), "currency=EUR") ||
+		!strings.Contains(rec.Body.String(), "EUR, USD") ||
+		strings.Contains(rec.Body.String(), "AllowMixedCurrency") {
+		t.Errorf("mixed currencies under currency=native: code=%d body=%q", rec.Code, rec.Body.String())
+	}
+
 	// A query the grammar rejects links back the same way: the composer
 	// reopens on what was typed, the mistake one edit away.
 	rec = serveGet(t, h, "/view?p=NTSG:abc&currency=EUR")

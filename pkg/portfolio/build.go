@@ -9,6 +9,19 @@ import (
 	"github.com/bpineau/pofo/pkg/marketdata"
 )
 
+// MixedCurrenciesError is returned by Build when holdings quote in different
+// currencies and AllowMixedCurrency is false.
+type MixedCurrenciesError struct {
+	Portfolio  string   // Portfolio is the Spec.Name that failed currency validation.
+	Currencies []string // Currencies lists the sorted distinct ISO currency codes found.
+}
+
+// Error implements the error interface.
+func (e *MixedCurrenciesError) Error() string {
+	return fmt.Sprintf("portfolio %s: mixed currencies (%s); convert every holding to one currency first or set AllowMixedCurrency",
+		e.Portfolio, strings.Join(e.Currencies, ", "))
+}
+
 // BuildOptions supplies the environment Build needs beyond the parsed spec.
 // Fetch is required; everything else is optional.
 type BuildOptions struct {
@@ -135,7 +148,7 @@ func Build(spec *Spec, opt BuildOptions) (*Portfolio, error) {
 		}
 		sort.Strings(list)
 		if !opt.AllowMixedCurrency {
-			return nil, fmt.Errorf("portfolio %s: mixed currencies (%s); convert every holding to one currency first or set AllowMixedCurrency", spec.Name, strings.Join(list, ", "))
+			return nil, &MixedCurrenciesError{Portfolio: spec.Name, Currencies: list}
 		}
 		p.Warnings = append(p.Warnings, fmt.Sprintf(
 			"mixed currencies (%s), no FX conversion applied", strings.Join(list, ", ")))

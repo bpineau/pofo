@@ -466,7 +466,7 @@ Options:
 	}
 	cmp, err := compare.Compute(ctx, client, specs, opt.compareOptions())
 	if err != nil {
-		return err
+		return formatCLIError(err)
 	}
 	if opt.cli {
 		return renderCLI(cmp, &opt)
@@ -487,6 +487,17 @@ Options:
 		openBrowser(outPath)
 	}
 	return nil
+}
+
+// formatCLIError translates library errors whose default message names a Go
+// option into command-line vocabulary so CLI users get an actionable flag.
+func formatCLIError(err error) error {
+	var mixed *portfolio.MixedCurrenciesError
+	if errors.As(err, &mixed) {
+		return fmt.Errorf("portfolio %s mixes currencies (%s): choose a single evaluation currency, e.g. -currency EUR",
+			mixed.Portfolio, strings.Join(mixed.Currencies, ", "))
+	}
+	return err
 }
 
 // buildSpecs assembles the run's portfolios: one per file, then one synthetic
