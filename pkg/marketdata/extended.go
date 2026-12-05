@@ -97,11 +97,13 @@ type FetchOptions struct {
 // under NoConvert) as the quotes it stands in for.
 //
 // Plain identifiers skip the extension: FetchExtended("VOO", …) behaves
-// like Fetch plus the window and currency handling, so it is safe to route
-// every asset of a portfolio through this single entry point. Composite
-// identifiers ("IWDASIM@hedge(EUR)", "^HICP-FR@plus(3)", see [ParseComposite])
-// are evaluated here too and memoized in memory only (never written to the
-// disk quote cache).
+// like Fetch plus the window and currency handling, and bundled reference
+// series ("EURCASH-EUR", "SP500-USD", "TBILL-3M", …) are served from the
+// embedded refdata bundle when Raw is false, so bare identifiers and
+// composite leaves resolve identically through this single entry point.
+// Composite identifiers ("IWDASIM@hedge(EUR)", "^HICP-FR@plus(3)", see
+// [ParseComposite]) are evaluated here too and memoized in memory only (never
+// written to the disk quote cache).
 //
 // As with [Client.Fetch], memoized reads share capacity-clipped read-only
 // Points slices with the client's in-memory cache; do not mutate Points
@@ -130,6 +132,13 @@ func (c *Client) fetchExtended(ctx context.Context, id string, opt FetchOptions)
 		spec.wantCurrency, spec.nativeOnly = opt.Currency, true
 	}
 	if !wantSim {
+		if !opt.Raw {
+			if ref, rerr := c.bundledRefdata(ctx, base, opt); rerr != nil {
+				return nil, rerr
+			} else if ref != nil {
+				return ref, nil
+			}
+		}
 		s, err := c.fetch(ctx, base, opt.From, spec)
 		if err != nil {
 			return nil, err
@@ -202,6 +211,29 @@ func (c *Client) fetchExtended(ctx context.Context, id string, opt FetchOptions)
 		}
 	}
 	return s.Trim(time.Time{}, opt.To), nil
+}
+
+// bundledRefdata serves an embedded reference series (pkg/datasets/refdata:
+// EURCASH-EUR, SP500-USD, TBILL-3M, ...) offline with opt's window and
+// currency contract, returning (nil, nil) for catalog assets or unknown ids so
+// normal fetch resolution handles them.
+func (c *Client) bundledRefdata(ctx context.Context, id string, opt FetchOptions) (*Series, error) {
+	canonical := CanonicalID(id)
+	if _, isAsset := catalogByID()[canonical]; isAsset {
+		return nil, nil
+	}
+	s, found, err := ReadSimdataFS(datasets.Refdata(), id)
+	if err != nil {
+		return nil, fmt.Errorf("marketdata: bundled %s: %w", canonical, err)
+	}
+	if !found {
+		return nil, nil
+	}
+	s.Symbol, s.Source, s.Currency = canonical, "refdata", refdataCurrency(id)
+	if s.Kind == KindPrice {
+		s.Kind = kindForSymbol(s.Symbol)
+	}
+	return c.localTo(ctx, s, "the bundled file", opt)
 }
 
 // simOnly serves a SIM request from its bundled history alone, when the real

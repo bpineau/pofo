@@ -460,6 +460,7 @@ func TestParseViewQueryCompositeIDs(t *testing.T) {
 	// Malformed or out-of-bounds composites are rejected.
 	for _, q := range []string{
 		"p=IWDASIM@fee(-1)",
+		"p=IWDASIM@hedge(XXX):100",
 		"p=IWDASIM@ratio(TLT@fee(0.2))",
 		"p=IWDASIM@unknown(1)",
 		"p=NTSG&bench=^HICP-FR@plus(99)",

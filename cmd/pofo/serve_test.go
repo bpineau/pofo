@@ -946,4 +946,13 @@ func TestServeViewWindowErrors(t *testing.T) {
 	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), `href="/visualizer?p=NTSG:abc&amp;currency=EUR"`) {
 		t.Errorf("parse failure back link: code=%d body=%q", rec.Code, rec.Body.String())
 	}
+
+	// Unsupported @hedge default currency fails at parse time with 400 (never
+	// 500 at evaluation time) and surfaces the supported defaults and ~to= fix.
+	rec = serveGet(t, h, "/view?p=IWDA@hedge(XXX):100")
+	if rec.Code != http.StatusBadRequest ||
+		!strings.Contains(rec.Body.String(), "USD, EUR, GBP, JPY") ||
+		!strings.Contains(rec.Body.String(), "~to=") {
+		t.Errorf("@hedge(XXX): code=%d body=%q", rec.Code, rec.Body.String())
+	}
 }

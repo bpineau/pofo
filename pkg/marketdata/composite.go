@@ -3,9 +3,7 @@ package marketdata
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
 	"math"
 	"strconv"
 	"strings"
@@ -470,6 +468,9 @@ func parseCompositeOp(seg string) (CompositeOp, error) {
 				return CompositeOp{}, fmt.Errorf("@hedge: unknown option %q (supported: from, to)", k)
 			}
 		}
+		if op.ToCash == "" && !isDefaultCashCurrency(op.Currency) {
+			return CompositeOp{}, fmt.Errorf("@hedge(%s): no built-in default cash for %s (supported defaults: USD, EUR, GBP, JPY); pass ~to=<cash-id> explicitly", op.Currency, op.Currency)
+		}
 		return op, nil
 
 	case OpLever:
@@ -585,7 +586,7 @@ func (c *Client) evalComposite(ctx context.Context, expr *CompositeExpr, opt Fet
 		baseOpt.Currency = opt.Currency
 		baseOpt.NoConvert = opt.NoConvert
 	}
-	baseSeries, err := c.loadCompositeLeaf(ctx, expr.Base, baseOpt)
+	baseSeries, err := c.FetchExtended(ctx, expr.Base, baseOpt)
 	if err != nil {
 		return nil, fmt.Errorf("%s: base %s: %w", expr.Raw, expr.Base, err)
 	}
@@ -629,7 +630,7 @@ func (c *Client) evalComposite(ctx context.Context, expr *CompositeExpr, opt Fet
 			}
 
 		case OpReal:
-			cpi, lerr := c.loadCompositeLeaf(ctx, op.Ref, FetchOptions{
+			cpi, lerr := c.FetchExtended(ctx, op.Ref, FetchOptions{
 				From:      refFrom,
 				To:        opt.To,
 				NoSim:     opt.NoSim,
@@ -742,7 +743,7 @@ func (c *Client) evalComposite(ctx context.Context, expr *CompositeExpr, opt Fet
 				Currency:  cur.Currency,
 				ExactOnly: opt.ExactOnly,
 			}
-			other, lerr := c.loadCompositeLeaf(ctx, op.Ref, otherOpt)
+			other, lerr := c.FetchExtended(ctx, op.Ref, otherOpt)
 			if lerr != nil {
 				return nil, fmt.Errorf("%s: @ratio(%s): %w", expr.Raw, op.Ref, lerr)
 			}
@@ -781,27 +782,11 @@ func (c *Client) evalComposite(ctx context.Context, expr *CompositeExpr, opt Fet
 	return out, nil
 }
 
-// loadCompositeLeaf loads one atomic leaf identifier without ever opening a
-// local filesystem path: bundled reference/index series first (when not SIM),
-// then Client.FetchExtended.
-func (c *Client) loadCompositeLeaf(ctx context.Context, id string, opt FetchOptions) (*Series, error) {
-	if _, sim := SplitSim(id); !sim && !opt.Raw {
-		s, err := Bundled(id)
-		switch {
-		case err == nil:
-			return c.localTo(ctx, s, "the bundled file", opt)
-		case !errors.Is(err, fs.ErrNotExist):
-			return nil, err
-		}
-	}
-	return c.FetchExtended(ctx, id, opt)
-}
-
 // resolveCashIndex loads id as a cash index: price/cash indices pass through,
 // while annualized rate levels (KindRate) are accrued automatically using
 // their registered market day-count convention via [Series.Accrue].
 func (c *Client) resolveCashIndex(ctx context.Context, id string, from time.Time, opt FetchOptions) (*Series, error) {
-	s, err := c.loadCompositeLeaf(ctx, id, FetchOptions{
+	s, err := c.FetchExtended(ctx, id, FetchOptions{
 		From:      from,
 		To:        opt.To,
 		NoSim:     opt.NoSim,
@@ -815,6 +800,17 @@ func (c *Client) resolveCashIndex(ctx context.Context, id string, from time.Time
 		return s.Accrue()
 	}
 	return s, nil
+}
+
+// isDefaultCashCurrency reports whether defaultCashIndex provides a built-in
+// money-market chain for currency.
+func isDefaultCashCurrency(currency string) bool {
+	switch strings.ToUpper(strings.TrimSpace(currency)) {
+	case "USD", "EUR", "GBP", "JPY":
+		return true
+	default:
+		return false
+	}
 }
 
 // defaultCashIndex returns the deep default money-market index for a currency,

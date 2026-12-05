@@ -66,7 +66,8 @@ func (s *Series) Accrue(basis ...DayCount) (*Series, error) {
 // All three inputs must be investable price/cash index levels ([KindPrice]),
 // never raw annualized rates (convert rates with [CashIndex] or [Series.Accrue]
 // first) nor consumer price indices. If both s.Currency and fromCash.Currency
-// are known they must match; toCash.Currency becomes the result's Currency.
+// are known they must match; toCash.Currency must be non-empty and becomes
+// the result's Currency.
 // The output always stops at s.Last().Date (never forward-filling s past its
 // last quote). Coverage defaults are strict; opt controls extrapolation and
 // staleness for both cash legs. Dividends are cleared; provenance and Warnings
@@ -81,6 +82,9 @@ func (s *Series) Hedge(fromCash, toCash *Series, opt AdjustmentOptions) (*Series
 	if err := requirePriceSeries("Hedge toCash", toCash); err != nil {
 		return nil, err
 	}
+	if toCash.Currency == "" {
+		return nil, fmt.Errorf("marketdata: Hedge %s: target cash %s states no currency", s.symbol(), toCash.symbol())
+	}
 	if s.Currency != "" && fromCash.Currency != "" && s.Currency != fromCash.Currency {
 		return nil, fmt.Errorf("marketdata: Hedge %s: asset currency %s does not match funding cash currency %s", s.symbol(), s.Currency, fromCash.Currency)
 	}
@@ -94,9 +98,7 @@ func (s *Series) Hedge(fromCash, toCash *Series, opt AdjustmentOptions) (*Series
 	}
 	out := s.clone()
 	out.Kind = KindPrice
-	if toCash.Currency != "" {
-		out.Currency = toCash.Currency
-	}
+	out.Currency = toCash.Currency
 	out.Dividends = nil
 	out.inheritProvenance(fromCash)
 	out.inheritProvenance(toCash)
@@ -120,13 +122,19 @@ func (s *Series) Hedge(fromCash, toCash *Series, opt AdjustmentOptions) (*Series
 }
 
 // Lever returns a base-one curve with constant target exposure opt.Multiple (k)
-// to s, with the residual (1 - k) earning or financed at cash on s's calendar:
+// to s, with the residual (1 - k) earning or financed at cash, resetting
+// exposure to k at EVERY step of s's calendar:
 //
 //	r[i] = k * r_asset[i] + (1 - k) * r_cash[i] - max(k-1, 0) * Spread * dt
 //
 // where dt is elapsed calendar days divided by 365.25 (capped at 1 year per
-// step, matching pkg/portfolio). Use [Series.LessFee] to apply an additional
-// annual fee on capital.
+// step, matching pkg/portfolio). Because the leverage ratio resets on s's own
+// cadence, a daily series behaves like a daily-reset leveraged ETF whereas a
+// monthly series behaves like a monthly-rebalanced levered portfolio:
+// IWDASIM@lever(2) (daily) and SP500-USD@lever(2) (monthly) are not directly
+// comparable without resampling both to a common cadence first (see
+// [Series.Resample]). Use [Series.LessFee] to apply an additional annual fee
+// on capital.
 //
 // Both s and cash must be investable levels ([KindPrice]), never rates or
 // price indices; when Multiple == 1, cash may be nil. Known currencies of s

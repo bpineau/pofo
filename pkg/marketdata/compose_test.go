@@ -115,6 +115,12 @@ func TestSeriesHedge(t *testing.T) {
 	if _, err := asset.Hedge(eurCash, eurCash, marketdata.AdjustmentOptions{}); err == nil {
 		t.Error("Hedge accepted EUR fromCash for USD asset")
 	}
+	// Missing currency on toCash must fail (never silently retain asset's currency).
+	noCcyCash := eurCash.Clone()
+	noCcyCash.Currency = ""
+	if _, err := asset.Hedge(usdCash, noCcyCash, marketdata.AdjustmentOptions{}); err == nil {
+		t.Error("Hedge accepted toCash with empty Currency")
+	}
 	// Raw rate rejected.
 	rate, _ := marketdata.NewSeries("^IRX", ds, []float64{5, 5, 5})
 	if _, err := asset.Hedge(rate, eurCash, marketdata.AdjustmentOptions{}); err == nil {

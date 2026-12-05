@@ -82,6 +82,13 @@ func TestParseCompositeValid(t *testing.T) {
 			wantSim:    "TBILL-3M@cash(ACT365)@plus(-0.5)",
 		},
 		{
+			raw:        "IWDASIM@hedge(CHF~to=MYCHFCASH)",
+			wantBase:   "IWDASIM",
+			wantOps:    1,
+			wantLeaves: []string{"IWDASIM", "MYCHFCASH"},
+			wantSim:    "IWDASIM@hedge(CHF~to=MYCHFCASHSIM)",
+		},
+		{
 			raw:        "IWDASIM@hedge(EUR)@lever(1.5~spread=0.4)@fee(0.2)@real(^HICP-FR)",
 			wantBase:   "IWDASIM",
 			wantOps:    4,
@@ -142,6 +149,8 @@ func TestParseCompositeRejects(t *testing.T) {
 		"IWDASIM@lever(2~cash=^ESTR~cash=^IRX)", // duplicate option
 		"IWDASIM@hedge(EU)",                     // non-3-letter currency
 		"IWDASIM@hedge(EUR1)",                   // non-alpha currency
+		"IWDASIM@hedge(XXX)",                    // unsupported default cash currency without ~to=
+		"IWDASIM@hedge(CHF)",                    // unsupported default cash currency without ~to=
 		"IWDASIM@hedge(EUR~bad=1)",              // unknown hedge option
 		"IWDASIM@hedge(EUR~from=A~from=B)",      // duplicate hedge option
 		"^ESTR@cash()",                          // empty parens
@@ -337,6 +346,41 @@ func TestCompositeOfflineEvaluation(t *testing.T) {
 		}
 		if !foundWarn {
 			t.Errorf("expected trim warning in Warnings, got %v", s.Warnings)
+		}
+	})
+
+	t.Run("bare_identifier_succeeds_whenever_composite_succeeds", func(t *testing.T) {
+		pairs := []struct {
+			bare      string
+			composite string
+		}{
+			{"EURCASH-EUR", "EURCASH-EUR@plus(2)"},
+			{"SP500-USD", "SP500-USD@fee(0.1)"},
+			{"TREASURY-INT-USD", "TREASURY-INT-USD@fee(0.1)"},
+			{"TBILL-3M", "TBILL-3M@cash"},
+			{"IWDASIM", "IWDASIM@hedge(EUR)"},
+			{"^HICP-FR", "^HICP-FR@plus(3)"},
+		}
+		opt := marketdata.FetchOptions{From: from, To: to}
+		for _, tc := range pairs {
+			if _, err := c.FetchExtended(ctx, tc.composite, opt); err != nil {
+				t.Fatalf("FetchExtended(%q) failed: %v", tc.composite, err)
+			}
+			gotBare, err := c.FetchExtended(ctx, tc.bare, opt)
+			if err != nil {
+				t.Errorf("FetchExtended(%q) failed while composite %q succeeded: %v", tc.bare, tc.composite, err)
+				continue
+			}
+			gotLoad, err := c.Load(ctx, tc.bare, opt)
+			if err != nil {
+				t.Errorf("Load(%q) failed: %v", tc.bare, err)
+				continue
+			}
+			gotBareTrimmed := gotBare.Trim(from, to)
+			if gotBareTrimmed.Len() != gotLoad.Len() || gotBareTrimmed.Currency != gotLoad.Currency {
+				t.Errorf("%s: FetchExtended.Trim (len=%d ccy=%q) != Load (len=%d ccy=%q)",
+					tc.bare, gotBareTrimmed.Len(), gotBareTrimmed.Currency, gotLoad.Len(), gotLoad.Currency)
+			}
 		}
 	})
 

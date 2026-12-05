@@ -58,7 +58,12 @@ fmt.Printf("%s %.2f\n", hedged.Currency, hedged.Last().Close)
 
 `Series.Lever` applies a constant target exposure `k` in `[0, 5]`, financing
 `(1 - k)` at `cash` and charging `LeverOptions.Spread` (a fraction per year) on
-`(k - 1)` when `k > 1`. Compose capital fees separately with `Series.LessFee`
+`(k - 1)` when `k > 1`. Exposure resets to `k` at **every step of `s`'s
+calendar**: a daily series behaves like a daily-reset leveraged ETF, whereas a
+monthly series behaves like a monthly-rebalanced levered portfolio.
+Consequently, `IWDASIM@lever(2)` (daily) and `SP500-USD@lever(2)` (monthly) are
+not directly comparable without resampling both to a common cadence first
+(`Series.Resample`). Compose capital fees separately with `Series.LessFee`
 (synthetic):
 
 ```go
@@ -162,7 +167,7 @@ fmt.Printf("symbol=%s currency=%s source=%s base=%.2f\n", s.Symbol, s.Currency, 
 | `@real(<cpi-id>)` | CPI leaf ID | `Series.Deflate(cpi, ...)` | Trims to CPI start; tolerates monthly publication tail with warning |
 | `@excess(<cash-id>)` | cash index or rate leaf ID | `Series.Excess(cash, ...)` | Auto-accrues `KindRate` leaves via `Series.Accrue` |
 | `@hedge(<CCY>[~from=<id>][~to=<id>])` | 3-letter ISO currency | `Series.Hedge(from, to, ...)` | Uses built-in deep cash chains when `~from`/`~to` are omitted |
-| `@lever(<k>[~cash=<id>][~spread=<pct>])` | `k` in `[0, 5]`, spread `%` in `[0, 20]` | `Series.Lever(cash, ...)` | Spread charged on `(k - 1)` when `k > 1` |
+| `@lever(<k>[~cash=<id>][~spread=<pct>])` | `k` in `[0, 5]`, spread `%` in `[0, 20]` | `Series.Lever(cash, ...)` | Resets exposure to `k` on each step of the base series' cadence (daily vs monthly are not directly comparable); spread charged on `(k - 1)` when `k > 1` |
 | `@ratio(<other-id>)` | price leaf ID | `Series.Ratio(other)` | Strict date intersection, dimensionless |
 | `@cash` / `@cash(ACT360\|ACT365\|ACT36525)` | optional day-count token | `Series.Accrue(...)` | Uses `RateDayCount` when omitted |
 
