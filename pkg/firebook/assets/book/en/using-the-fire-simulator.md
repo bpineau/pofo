@@ -1,5 +1,5 @@
 # Using the FIRE simulator
-<!-- source: utiliser-la-page-fire @ dac17a9b7204 -->
+<!-- source: utiliser-la-page-fire @ 44dce52b803f -->
 
 pofo's FIRE simulator is a laboratory for a retirement plan, and it runs in a browser. You describe your situation there: capital, spending, age, pension, spending rules. It then runs that plan through several market models: some replay your own funds, others put it through worlds harsher than your portfolio. This article is the full manual. It says which order to read the sections in, what each group of parameters controls, and above all how to **read** what you are looking at. The tool is built to inform a decision, not to hand down a verdict.
 
@@ -31,7 +31,7 @@ As soon as you scroll, the plan bar pinned to the top of the page reduces each m
 
 The suggested rule: plan on the central case and check that sequence stress does not overturn your decision. Then run Broad-sample and Lost decade as crash tests, and decide for yourself what you are willing to pay to pass them.
 
-Next to the table, the gauge shows the selected model's ruin against the ruin you are willing to accept (the Acceptable ruin field, 4% by default). Every solver on the page is solved against that threshold ([[failure-probability]] to pick it well).
+Next to the table, the gauge shows the selected model's ruin against the ruin you are willing to accept (the Acceptable ruin field, 5% by default). Every solver on the page is solved against that threshold ([[failure-probability]] to pick it well).
 
 ## The sections, in reading order
 

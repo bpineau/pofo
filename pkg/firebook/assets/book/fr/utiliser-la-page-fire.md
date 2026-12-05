@@ -30,7 +30,7 @@ Dès que vous faites défiler, la bande de plan collée en haut de page résume 
 
 La règle de décision suggérée : planifiez sur le central et vérifiez que le stress de séquence ne renverse pas votre décision. Passez ensuite le broad-sample et la décennie perdue comme des crash-tests, en décidant vous-même du prix que vous êtes prêt à payer pour les réussir.
 
-À côté du tableau, la jauge affiche la ruine du modèle sélectionné, comparée à votre ruine acceptable (le champ « acceptable ruin », 4 % par défaut). Ce seuil alimente tous les solveurs de la page ([[ruine-et-probabilites]] pour bien le choisir).
+À côté du tableau, la jauge affiche la ruine du modèle sélectionné, comparée à votre ruine acceptable (le champ « acceptable ruin », 5 % par défaut). Ce seuil alimente tous les solveurs de la page ([[ruine-et-probabilites]] pour bien le choisir).
 
 ## Les sections, dans l'ordre de lecture
 
