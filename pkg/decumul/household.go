@@ -21,7 +21,7 @@ func (p Plan) HouseholdSpendBands(e Ensemble, pcts []float64) ([][]float64, erro
 	bands := e.SpendBands(pcts)
 	for _, band := range bands {
 		for y := range band {
-			band[y] += income[y]
+			band[y] = max(0, band[y]+income[y])
 		}
 	}
 	return bands, nil
@@ -29,8 +29,9 @@ func (p Plan) HouseholdSpendBands(e Ensemble, pcts []float64) ([][]float64, erro
 
 // HouseholdSpendCV returns the population coefficient of variation of real
 // household spending over every fixed-horizon path-year, including deterministic
-// pension/income as in HouseholdSpendBands. Empty samples and zero mean return
-// NaN. The same horizon/mortality restrictions as HouseholdSpendBands apply.
+// pension/income as in HouseholdSpendBands (floored at zero on ruined years
+// with dated expenses). Empty samples and non-positive mean return NaN. The
+// same horizon/mortality restrictions as HouseholdSpendBands apply.
 func (p Plan) HouseholdSpendCV(e Ensemble) (float64, error) {
 	income, err := p.householdIncome(e)
 	if err != nil {
@@ -43,17 +44,17 @@ func (p Plan) HouseholdSpendCV(e Ensemble) (float64, error) {
 	sum := 0.
 	for _, path := range e.Paths {
 		for y, s := range path.Spend {
-			sum += s + income[y]
+			sum += max(0, s+income[y])
 		}
 	}
 	mean := sum / float64(n)
-	if mean == 0 {
+	if mean <= 0 {
 		return math.NaN(), nil
 	}
 	variance := 0.
 	for _, path := range e.Paths {
 		for y, s := range path.Spend {
-			delta := s + income[y] - mean
+			delta := max(0, s+income[y]) - mean
 			variance += delta * delta
 		}
 	}

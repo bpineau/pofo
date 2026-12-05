@@ -487,7 +487,8 @@ func ComputeWithPanel(pr Params, panel *scenario.Panel) Result {
 // failure rates for a fixed 4% rule). Returns an empty string when the sample is
 // adequate or the model is purely parametric.
 func reliabilityCaveat(pr Params, panel *scenario.Panel) string {
-	if panel == nil || pr.Model == "parametric" {
+	lens := pr.central()
+	if panel == nil || (lens != "boot" && lens != "hist") {
 		return ""
 	}
 	histYears := panel.Periods() / 12
@@ -584,13 +585,17 @@ func computeFrom(pr Params, p decumul.Plan) Result {
 		})
 	}
 
+	wr := math.NaN()
+	if pr.Capital > 0 {
+		wr = pr.NeedAnnual / pr.Capital * 100
+	}
 	return Result{
 		// The hero strip (/api/models) carries the multi-model ruin and safe
 		// withdrawal shown in the UI; these detail metrics are computed for the
 		// API response and the tests, not rendered on the page.
 		Cards: []Card{
 			{Label: "Ruin", Value: fmt.Sprintf("%.1f%%", o.RuinProb*100)},
-			{Label: "Withdrawal rate", Value: fmt.Sprintf("%.2f%%", pr.NeedAnnual/pr.Capital*100)},
+			{Label: "Withdrawal rate", Value: fmtMetric("%.2f%%", wr)},
 			{Label: "Terminal wealth (p50)", Value: fmtWealth(o.TerminalP50)},
 			{Label: "Terminal wealth (p5)", Value: fmtWealth(o.TerminalP5)},
 			{Label: "Median years underwater", Value: fmt.Sprintf("%.0f y", o.MedianYearsUnderwater)},

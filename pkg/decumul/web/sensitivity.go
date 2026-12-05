@@ -47,12 +47,33 @@ func Sensitivity(pr Params, panel *scenario.Panel) SensitivityResult {
 
 	// Each nudge is a single-lever change. The source's path length (Periods) is
 	// at least Years, so shortening the horizon needs no source rebuild.
-	nudges := []struct {
+	rebuild := func(q Params) decumul.Plan {
+		q.RiskGuard = false // reuse base's precomputed safe-rate table below
+		p := q.plan()
+		p.Monthly = false
+		p.Source = base.Source
+		if pr.RiskGuard && q.Capital > 0 {
+			p.RiskGuard = base.RiskGuard
+			p.RiskGuard.Floor = q.GKFloor * q.NeedAnnual
+			p.RiskGuard.Cap = q.raiseCap()
+		}
+		return p
+	}
+	type nudge struct {
 		label string
 		apply func(decumul.Plan) decumul.Plan
-	}{
-		{"Spend -5 k€/yr", func(p decumul.Plan) decumul.Plan { p.NeedAnnual -= 5000; return p }},
-		{"Capital +100 k€", func(p decumul.Plan) decumul.Plan { p.Capital += 100000; return p }},
+	}
+	nudges := []nudge{
+		{"Spend -5 k€/yr", func(_ decumul.Plan) decumul.Plan {
+			q := pr
+			q.NeedAnnual = max(0, q.NeedAnnual-5000)
+			return rebuild(q)
+		}},
+		{"Capital +100 k€", func(_ decumul.Plan) decumul.Plan {
+			q := pr
+			q.Capital += 100000
+			return rebuild(q)
+		}},
 		// Floored at zero: a horizon shorter than the nudge would otherwise
 		// hand the kernel a negative year count, which is not a shorter plan
 		// but an invalid one (it panics allocating the path).
@@ -61,25 +82,17 @@ func Sensitivity(pr Params, panel *scenario.Panel) SensitivityResult {
 			p.RiskGuard = shortenedTable(p.RiskGuard, 5)
 			return p
 		}},
-		{"Buffer +2 y", func(p decumul.Plan) decumul.Plan { p.Buffer.Years += 2; return p }},
-		{"Cut 20% in downturns", func(p decumul.Plan) decumul.Plan { p.Flex = decumul.FlexRule{Threshold: 0.20, Cut: 0.20}; return p }},
+		{"Buffer +2 y", func(_ decumul.Plan) decumul.Plan {
+			q := pr
+			q.BufferYears += 2
+			return rebuild(q)
+		}},
 		{"Pension +500 €/m", func(p decumul.Plan) decumul.Plan {
 			p.Cashflows = append(slices.Clip(p.Cashflows), decumul.Cashflow{FromYear: pr.PensionYear, Annual: 6000, Drift: pr.PensionDrift})
 			return p
 		}},
 		{"Side income 12 k€ ×8 y", func(p decumul.Plan) decumul.Plan {
 			p.Cashflows = append(slices.Clip(p.Cashflows), decumul.Cashflow{FromYear: 0, ToYear: 8, Annual: 12000})
-			return p
-		}},
-		{"Also cut above WR 3.6%", func(p decumul.Plan) decumul.Plan {
-			p.Flex.WRThreshold = 0.036
-			if p.Flex.Cut == 0 {
-				p.Flex.Cut = 0.15
-			}
-			return p
-		}},
-		{"Ratchet lifestyle up when rich", func(p decumul.Plan) decumul.Plan {
-			p.Ratchet = decumul.Ratchet{Trigger: 1.2, Step: 0.10 * p.NeedAnnual, Cap: 1.2 * p.NeedAnnual, Cooldown: 2, MaxWR: 0.022}
 			return p
 		}},
 		// No annuity lever here, deliberately. Every bar above is a paired
@@ -91,6 +104,32 @@ func Sensitivity(pr Params, panel *scenario.Panel) SensitivityResult {
 		// kernel and a different definition of ruin, which cannot share this
 		// axis. The lifecycle view carries that measurement, before and after,
 		// as its own readout.
+	}
+	var note string
+	if hasOverridingRule(base) {
+		note = "Downturn-cut and ratchet levers are omitted: overridden by the active spending rule."
+	} else {
+		// Never reduce an existing stronger downturn cut.
+		if pr.FlexCut < 0.20 {
+			nudges = append(nudges, nudge{"Cut 20% in downturns", func(p decumul.Plan) decumul.Plan {
+				p.Flex.Threshold = 0.20
+				p.Flex.Cut = 0.20
+				return p
+			}})
+		}
+		nudges = append(nudges,
+			nudge{"Also cut above WR 3.6%", func(p decumul.Plan) decumul.Plan {
+				p.Flex.WRThreshold = 0.036
+				if p.Flex.Cut == 0 {
+					p.Flex.Cut = 0.15
+				}
+				return p
+			}},
+			nudge{"Ratchet lifestyle up when rich", func(p decumul.Plan) decumul.Plan {
+				p.Ratchet = decumul.Ratchet{Trigger: 1.2, Step: 0.10 * p.NeedAnnual, Cap: 1.2 * p.NeedAnnual, Cooldown: 2, MaxWR: 0.022}
+				return p
+			}},
+		)
 	}
 
 	bars := make([]chart.Bar, len(nudges))
@@ -107,7 +146,7 @@ func Sensitivity(pr Params, panel *scenario.Panel) SensitivityResult {
 
 	svg := darkHbars(chart.Options{Title: "One change at a time", XLabel: "change in ruin, percentage points",
 		Width: 720, Height: 380}, bars)
-	return SensitivityResult{SVG: svg}
+	return SensitivityResult{SVG: svg, Note: note}
 }
 
 // shortenedTable re-indexes the risk guardrail's safe-rate table for a plan

@@ -200,6 +200,7 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 	bounded := p.NeedAnnual          // last delivered level for the bounded-percent rule
 	lastRaise := -p.Ratchet.Cooldown // so a first raise is never cooldown-blocked
 	ratchetActive := p.Ratchet.active()
+	hasExpense := p.hasDatedExpense()
 	// The annuity is bought in one year and one year only: testing the year
 	// here keeps a no-op call, on a Plan-sized receiver, out of every other.
 	annuityYear := -1
@@ -348,10 +349,15 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 			if ratchetActive {
 				level, lastRaise = p.Ratchet.raise(level, total, p.Capital, k, lastRaise)
 			}
-			need = netAfter(level*p.schedAt(k)*lf.spendFactor(k), inc)
+			baseSpend := level * p.schedAt(k) * lf.spendFactor(k)
+			need = netAfter(baseSpend, inc)
 			uncut = need
 			if p.Flex.Cut > 0 && p.Flex.triggered(dd, need, total) {
-				need *= 1 - p.Flex.Cut
+				var fixedExp float64
+				if hasExpense {
+					fixedExp = p.datedExpense(k, lf)
+				}
+				need = flexCutNeed(baseSpend, inc, fixedExp, need, p.Flex.Cut)
 			}
 		}
 

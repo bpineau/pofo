@@ -789,3 +789,38 @@ func (p *Plan) income(year int, l life) float64 {
 	}
 	return sum
 }
+
+// hasDatedExpense reports whether any cashflow carries a negative annual amount
+// (a fixed dated expense rather than an income).
+func (p *Plan) hasDatedExpense() bool {
+	for _, c := range p.Cashflows {
+		if c.Annual < 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// datedExpense returns the positive magnitude of fixed dated expenses active in
+// year (the negated sum of negative Cashflow.paidAt values).
+func (p *Plan) datedExpense(year int, l life) float64 {
+	sum := 0.0
+	for _, c := range p.Cashflows {
+		if c.Annual < 0 {
+			if v := c.paidAt(year, l); v < 0 {
+				sum -= v
+			}
+		}
+	}
+	return sum
+}
+
+// flexCutNeed applies Flex.Cut to the portfolio-funded lifestyle share of need
+// while leaving any fixed dated expense (negative cashflow) uncut.
+func flexCutNeed(base, inc, fixedExp, need, cut float64) float64 {
+	if fixedExp <= 0 {
+		return need * (1 - cut)
+	}
+	lifestyle := netAfter(base, inc+fixedExp)
+	return need - lifestyle*cut
+}

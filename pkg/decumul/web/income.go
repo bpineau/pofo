@@ -79,23 +79,26 @@ func Income(pr Params, panel *scenario.Panel) IncomeResult {
 	}
 	series = append(series, chart.AreaSeries{Name: "Portfolio withdrawals", Values: pf, Color: chart.PaletteColor(0)})
 
-	// The gap years: how long the portfolio carries the household alone, and
-	// how much of late-retirement spending is guaranteed.
-	gapYears := min(pr.PensionYear, years)
-	if pr.PensionAnnual <= 0 {
-		gapYears = years
+	// The gap years: how many plan years have no outside income (pension, side
+	// income or positive dated income), and how much of late-retirement
+	// spending outside income covers.
+	gapYears := 0
+	for k := range years {
+		if pension[k]+side[k]+dated[k] <= 0 {
+			gapYears++
+		}
 	}
-	// The pension as it stands in the last year, after its indexation drift.
-	lastGuaranteed := flowAt(pr.pension(), years-1)
+	// Outside income in the last year, after indexation drift.
+	lastGuaranteed := (pension[years-1] + side[years-1] + dated[years-1]) * 1000
 	lastShare := 0.0
 	if total := lastGuaranteed + pf[years-1]*1000; total > 0 {
 		lastShare = lastGuaranteed / total
 	}
 	cards := []Card{
 		{Label: "Years carried by the portfolio alone", Value: fmt.Sprintf("%d y", gapYears),
-			Help: "Before any pension starts, every euro of spending is a portfolio sale: these are the years sequence risk can do real damage."},
+			Help: "Years with no outside income (pension, side income or dated income), when every euro of spending is a portfolio sale."},
 		{Label: "Guaranteed share, final years", Value: fmt.Sprintf("%.0f%%", lastShare*100),
-			Help: "The pension as a share of the median household spending in the last plan year: the part of late-life spending no market crash can take away."},
+			Help: "Outside income (pension, side and dated income) as a share of the median household spending in the last plan year."},
 	}
 	return IncomeResult{
 		SVG: darkStackedArea(chart.Options{

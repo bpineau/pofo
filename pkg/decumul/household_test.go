@@ -41,3 +41,31 @@ func TestHouseholdSpendingUndefined(t *testing.T) {
 		t.Fatal("lifetime silently treated as fixed income")
 	}
 }
+
+// A ruined path with a dated expense (negative cashflow) must floor household
+// spending at zero rather than reporting negative spending or negative CV.
+func TestHouseholdSpendingNonNegativeAfterRuinWithExpense(t *testing.T) {
+	p := Plan{
+		Capital: 50, NeedAnnual: 100, Years: 3,
+		Cashflows: []Cashflow{{FromYear: 1, ToYear: 3, Annual: -40}},
+	}
+	e := p.SimulateOn(Draws{Returns: []scenario.Sequence{{0, 0, 0}, {0, 0, 0}}}, 1)
+	bands, err := p.HouseholdSpendBands(e, []float64{0.05, 0.50})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for bIdx, band := range bands {
+		for y, v := range band {
+			if v < 0 {
+				t.Errorf("band %d year %d = %v, want >= 0", bIdx, y, v)
+			}
+		}
+	}
+	cv, err := p.HouseholdSpendCV(e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !math.IsNaN(cv) && cv < 0 {
+		t.Errorf("HouseholdSpendCV = %v, want >= 0 or NaN", cv)
+	}
+}

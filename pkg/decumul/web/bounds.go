@@ -119,6 +119,16 @@ func (pr Params) validateDomain() error {
 		{"pensionAnnual", pr.PensionAnnual, 0, maxMoney},
 		{"sideAnnual", pr.SideAnnual, 0, maxMoney},
 		{"bufferYears", pr.BufferYears, 0, maxYears},
+		{"flexCut", pr.FlexCut, 0, 1},
+		{"wrTrigger", pr.WRTrigger, 0, 1},
+		{"gkFloor", pr.GKFloor, 0, 1},
+		{"gkCap", pr.GKCap, 0, 10},
+		{"gkRaiseCap", pr.GKRaiseCap, 0, 10},
+		{"bufferRefill", pr.BufferRefill, 0, 1},
+		{"percent", pr.Percent, 0, 1},
+		{"targetRuin", pr.TargetRuin, 0, 1},
+		{"annuityShare", pr.AnnuityShare, 0, 1},
+		{"annuityLoad", pr.AnnuityLoad, 0, 1},
 	} {
 		if !(f.v >= f.lo && f.v <= f.hi) {
 			return fmt.Errorf("%s = %g is outside the model's domain [%g, %g]", f.name, f.v, f.lo, f.hi)
@@ -126,6 +136,9 @@ func (pr Params) validateDomain() error {
 	}
 	if pr.TaxRate == 1 {
 		return fmt.Errorf("taxRate must be below 1")
+	}
+	if pr.AnnuityLoad == 1 {
+		return fmt.Errorf("annuityLoad must be below 1")
 	}
 	if pr.BufferReturn == -1 {
 		return fmt.Errorf("bufferReturn must be above -1")

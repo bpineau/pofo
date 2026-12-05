@@ -74,6 +74,7 @@ func (p *Plan) runPathMonthly(returns scenario.Sequence, lives Lives, buf []floa
 	guardM := p.Guard.stepped(12)
 	riskM := p.RiskGuard.stepped(12)
 	adaptive := p.Guard.active() || p.RiskGuard.active()
+	hasExpense := p.hasDatedExpense()
 
 	// The annuity is bought in one year only (see the annual kernel).
 	annuityYear := -1
@@ -161,10 +162,15 @@ func (p *Plan) runPathMonthly(returns scenario.Sequence, lives Lives, buf []floa
 				}
 				need = netAfter(spending*p.schedAt(k)*lf.spendFactor(k), inc) / 12
 			} else {
-				yearNeed := netAfter(level*p.schedAt(k)*lf.spendFactor(k), inc)
+				baseSpend := level * p.schedAt(k) * lf.spendFactor(k)
+				yearNeed := netAfter(baseSpend, inc)
 				need = yearNeed / 12
 				if p.Flex.Cut > 0 && p.Flex.triggered(dd, yearNeed, total) {
-					need *= 1 - p.Flex.Cut
+					var fixedExp float64
+					if hasExpense {
+						fixedExp = p.datedExpense(k, lf)
+					}
+					need = flexCutNeed(baseSpend, inc, fixedExp, yearNeed, p.Flex.Cut) / 12
 				}
 			}
 

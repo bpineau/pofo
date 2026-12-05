@@ -71,23 +71,26 @@ func SolveMenu(pr Params, panel *scenario.Panel) SolverMenu {
 
 	// The safe spend at the target on the fixed rule (no flex/guardrails), the
 	// monotonic and conventional safe withdrawal. Above the plan when the target
-	// is already met (headroom), below it when the plan is too aggressive. When
-	// the target is missed, the two other levers are solved alongside it.
+	// is already met on the fixed rule (headroom), below it when the plan is too
+	// aggressive. When the target is missed, the two other levers are solved
+	// alongside it.
 	var safe float64
 	var safeResult decumul.SolveResult
 	var safeNote string
 	var flex, buffer SolverOption
-	flexBase := base
+	adaptive := hasOverridingRule(base)
+	flexBase := fixedRule(base)
 	flexBase.Flex.Threshold = 0.20
 	levers := []func(){
 		func() {
 			safeResult, safeNote = solveOn(ctx, fixedRule(base), target, decumul.WithdrawalAxis(0, pr.Capital*0.15), draws)
 			safe = safeResult.Solution
 		},
-		// Temporary downturn cut (flex): keep the spend, accept a reversible cut.
+		// Temporary downturn cut (flex): keep the spend, accept a reversible cut
+		// on the fixed rule (flex is overridden by adaptive rules in the kernel).
 		func() {
 			cut, note := solveOn(ctx, flexBase, target, decumul.FlexCutAxis(0, 0.60), draws)
-			flex = flexOption(cut, note)
+			flex = flexOption(cut, note, adaptive)
 		},
 		// Buffer: keep the spend, hold N years of cash (scan; ruin is non-monotonic).
 		func() { buffer = bufferOption(ctx, base, target, draws) },
@@ -104,13 +107,30 @@ func SolveMenu(pr Params, panel *scenario.Panel) SolverMenu {
 		return menu
 	}
 
+	wrPct := func(spend float64) string {
+		if pr.Capital <= 0 {
+			return "n/a"
+		}
+		return fmt.Sprintf("%.1f%%", spend/pr.Capital*100)
+	}
+
 	// Met: the reach-the-target levers would all read "no change" (a 0% cut, a
 	// 0-year buffer), so report the spending headroom instead of a nonsense menu.
+	// When an adaptive rule met the target above the fixed-rule safe spend, say
+	// so rather than reporting a lower number as "Room to spare".
 	if menu.Met {
+		if adaptive && safe < pr.NeedAnnual {
+			menu.Options = append(menu.Options, SolverOption{
+				Lever: "Target met (adaptive)", OK: true,
+				Text: fmt.Sprintf("Your adaptive rule meets the target at %.0f k€/yr (%s); the fixed-rule safe spend is %.0f k€/yr (%s)",
+					pr.NeedAnnual/1000, wrPct(pr.NeedAnnual), safe/1000, wrPct(safe)),
+			})
+			return menu
+		}
 		menu.Options = append(menu.Options, SolverOption{
 			Lever: "Room to spare", OK: true,
-			Text: fmt.Sprintf("You could spend up to %.0f k€/yr (%.1f%%) and still meet the target (you plan %.0f k€, %.1f%%)",
-				safe/1000, safe/pr.Capital*100, pr.NeedAnnual/1000, pr.NeedAnnual/pr.Capital*100),
+			Text: fmt.Sprintf("You could spend up to %.0f k€/yr (%s) and still meet the target (you plan %.0f k€, %s)",
+				safe/1000, wrPct(safe), pr.NeedAnnual/1000, wrPct(pr.NeedAnnual)),
 		})
 		return menu
 	}
@@ -118,21 +138,40 @@ func SolveMenu(pr Params, panel *scenario.Panel) SolverMenu {
 	// Missed: the equivalent ways to bring ruin down to the target.
 	menu.Options = append(menu.Options, SolverOption{
 		Lever: "Spend less", OK: true,
-		Text: fmt.Sprintf("Spend down to %.0f k€/yr (%.1f%%) instead of %.0f k€ (%.1f%%)",
-			safe/1000, safe/pr.Capital*100, pr.NeedAnnual/1000, pr.NeedAnnual/pr.Capital*100),
+		Text: fmt.Sprintf("Spend down to %.0f k€/yr (%s) instead of %.0f k€ (%s)",
+			safe/1000, wrPct(safe), pr.NeedAnnual/1000, wrPct(pr.NeedAnnual)),
 	})
 
 	menu.Options = append(menu.Options, flex, buffer)
 	return menu
 }
 
+// hasOverridingRule reports whether p carries a spending rule that takes
+// precedence over FlexRule and Ratchet in the kernel.
+func hasOverridingRule(p decumul.Plan) bool {
+	return p.Amortize ||
+		p.Bounded.Pct > 0 ||
+		p.Percent > 0 ||
+		(p.Guard.Upper > 0 && (p.Guard.Cut > 0 || p.Guard.Raise > 0)) ||
+		(len(p.RiskGuard.SafeWR) > 0 && p.RiskGuard.Band > 0 && (p.RiskGuard.Cut > 0 || p.RiskGuard.Raise > 0))
+}
+
 // flexOption describes the smallest downturn cut reaching the target, checking
-// reachability at the solved depth.
-func flexOption(cut decumul.SolveResult, note string) SolverOption {
-	if cut.Status != decumul.SolveSolved {
-		return SolverOption{Lever: "Cut in downturns", OK: cut.Status == decumul.SolveBoundarySatisfies, Status: cut.Status, Text: note}
+// reachability at the solved depth. When an overriding adaptive rule is active,
+// it labels the lever honestly as switching to the fixed rule with a cut.
+func flexOption(cut decumul.SolveResult, note string, adaptive bool) SolverOption {
+	lever := "Cut in downturns"
+	if adaptive {
+		lever = "Fixed rule + downturn cut"
 	}
-	return SolverOption{Lever: "Cut in downturns", OK: true, Status: cut.Status,
+	if cut.Status != decumul.SolveSolved {
+		return SolverOption{Lever: lever, OK: cut.Status == decumul.SolveBoundarySatisfies, Status: cut.Status, Text: note}
+	}
+	if adaptive {
+		return SolverOption{Lever: lever, OK: true, Status: cut.Status,
+			Text: fmt.Sprintf("Switch to the fixed rule with up to a %.0f%% cut in downturns (drawdowns over 20%%)", cut.Solution*100)}
+	}
+	return SolverOption{Lever: lever, OK: true, Status: cut.Status,
 		Text: fmt.Sprintf("Keep the spend but accept up to a %.0f%% cut in downturns (drawdowns over 20%%)", cut.Solution*100)}
 }
 

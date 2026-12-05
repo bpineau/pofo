@@ -197,3 +197,30 @@ func TestBrokeYearsCountAsCut(t *testing.T) {
 		}
 	}
 }
+
+// Flex.Cut trims only the portfolio-funded lifestyle spending, never a fixed
+// dated expense (negative cashflow), in both the annual and monthly kernels.
+func TestFlexDoesNotCutDatedExpense(t *testing.T) {
+	p := Plan{
+		Capital: 1_000_000, NeedAnnual: 40_000, Years: 3,
+		Flex: FlexRule{Threshold: 0.20, Cut: 0.25},
+		Cashflows: []Cashflow{
+			{FromYear: 0, Annual: 10_000},             // pension
+			{FromYear: 1, ToYear: 2, Annual: -20_000}, // fixed dated expense in year 1
+		},
+	}
+	// Year 0 crashes -30%, triggering Flex in year 1.
+	// Year 1 lifestyle net of pension is 40k - 10k = 30k; 25% flex cut trims
+	// 7.5k -> 22.5k, plus the full 20k fixed expense = 42.5k total withdrawal.
+	ann := p.RunPath(scenario.Sequence{-0.30, 0, 0}, Lives{})
+	if math.Abs(ann.Spend[1]-42_500) > 1e-6 {
+		t.Errorf("annual year 1 spend = %.2f, want 42500 (fixed expense uncut)", ann.Spend[1])
+	}
+	// Monthly twin: -30% drop in month 11 triggers Flex throughout year 1.
+	mseq := make(scenario.Sequence, 36)
+	mseq[11] = -0.30
+	mon := p.RunPathMonthly(mseq, Lives{})
+	if math.Abs(mon.Spend[1]-42_500) > 1e-3 {
+		t.Errorf("monthly year 1 spend = %.2f, want 42500 (fixed expense uncut)", mon.Spend[1])
+	}
+}

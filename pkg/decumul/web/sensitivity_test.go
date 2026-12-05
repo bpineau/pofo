@@ -73,3 +73,33 @@ func TestShortenedTableToleratesAShortTable(t *testing.T) {
 		t.Errorf("shift by 1: %v", got.SafeWR)
 	}
 }
+
+// Sensitivity omits inert flex/ratchet bars under overriding adaptive rules,
+// never lowers an already-stronger flex cut, and clamps Spend -5k at zero.
+func TestSensitivityAdaptiveAndSmallSpend(t *testing.T) {
+	pr := Params{
+		Capital: 1_000_000, NeedAnnual: 2_000, Years: 30,
+		Mu: 0.05, Sigma: 0.11, Df: 5, TaxRate: 0.30, NPaths: 400,
+		Guardrails: true,
+	}
+	res := Sensitivity(pr, nil)
+	if !strings.HasPrefix(res.SVG, "<svg") {
+		t.Fatal("small-spend Guardrails Sensitivity did not render SVG")
+	}
+	if strings.Contains(res.SVG, "Cut 20% in downturns") || strings.Contains(res.SVG, "Ratchet lifestyle") {
+		t.Error("inert flex/ratchet bars should be omitted under Guardrails")
+	}
+	if res.Note == "" {
+		t.Error("expected note explaining omitted flex/ratchet bars under Guardrails")
+	}
+
+	strongFlex := Params{
+		Capital: 1_000_000, NeedAnnual: 40_000, Years: 30,
+		Mu: 0.05, Sigma: 0.11, Df: 5, TaxRate: 0.30, NPaths: 400,
+		FlexCut: 0.25,
+	}
+	resFlex := Sensitivity(strongFlex, nil)
+	if strings.Contains(resFlex.SVG, "Cut 20% in downturns") {
+		t.Error("Cut 20% bar should be omitted when FlexCut is already >= 20%")
+	}
+}

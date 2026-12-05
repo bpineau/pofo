@@ -36,7 +36,6 @@ func Curves(pr Params, panel *scenario.Panel) CurvesResult {
 	}
 	const seed = uint64(7)
 	paths := min(pr.NPaths, shapePaths)
-	cMu, cSigma, cDf := centralParams(pr, panel)
 
 	// Safe WR vs horizon, central Student-t and broad-sample regime curves.
 	// slot pins each model to its hero-strip palette slot (Student-t 0,
@@ -44,20 +43,22 @@ func Curves(pr Params, panel *scenario.Panel) CurvesResult {
 	type curveModel struct {
 		name   string
 		slot   int
-		source func(years int) scenario.Source
+		source func(q Params, years int) scenario.Source
 	}
 	models := []curveModel{
-		{"Central (Student-t)", 0, func(years int) scenario.Source {
-			return centralSource(pr, cMu, cSigma, cDf, years)
+		{"Central (Student-t)", 0, func(q Params, years int) scenario.Source {
+			hMu, hSigma, hDf := centralParams(q, panel)
+			return centralSource(q, hMu, hSigma, hDf, years)
 		}},
-		{"Broad-sample", 2, func(years int) scenario.Source {
+		{"Broad-sample", 2, func(_ Params, years int) scenario.Source {
 			return broadSampleSource(years)
 		}},
 	}
+	spends := curveSpends(pr.NeedAnnual)
 	// Every point of both curves is its own solve, independent of the others,
 	// so they all run at once (concurrently).
 	nh := len(curveHorizons)
-	notes := make([]string, len(models)*nh+9)
+	notes := make([]string, len(models)*nh+len(spends))
 	series := make([]chart.XYSeries, len(models))
 	for i, m := range models {
 		series[i] = chart.XYSeries{Name: m.name, Xs: make([]float64, nh), Ys: make([]float64, nh), Color: chart.PaletteColor(m.slot)}
@@ -65,10 +66,15 @@ func Curves(pr Params, panel *scenario.Panel) CurvesResult {
 	concurrently(len(models)*nh, func(k int) {
 		i, j := k/nh, k%nh
 		years := curveHorizons[j]
-		p := fixedRule(pr.plan())
+		if pr.Capital <= 0 {
+			series[i].Xs[j], series[i].Ys[j] = float64(years), math.NaN()
+			return
+		}
+		q := pr
+		q.Years = years
+		p := fixedRule(q.plan())
 		p.Monthly = false
-		p.Years = years
-		p.Source = models[i].source(years)
+		p.Source = models[i].source(q, years)
 		draws, err := p.DrawContext(pr.computationContext(), paths, simWorkers, seed)
 		if err != nil {
 			return
@@ -89,20 +95,32 @@ func Curves(pr Params, panel *scenario.Panel) CurvesResult {
 	)
 
 	// Required capital vs annual spending, central model, at the target ruin.
-	spends := []float64{36000, 42000, 48000, 54000, 60000, 66000, 72000, 78000, 84000}
+	cMu, cSigma, cDf := centralParams(pr, panel)
 	xs := make([]float64, len(spends))
 	ys := make([]float64, len(spends))
 	concurrently(len(spends), func(j int) {
-		p := fixedRule(pr.plan())
+		q := pr
+		q.NeedAnnual = spends[j]
+		p := fixedRule(q.plan())
 		p.Monthly = false
-		p.NeedAnnual = spends[j]
-		p.Source = centralSource(pr, cMu, cSigma, cDf, pr.Years)
+		p.Source = centralSource(q, cMu, cSigma, cDf, pr.Years)
 		// Ruin falls as capital rises: the smallest capital meeting the target.
 		draws, err := p.DrawContext(pr.computationContext(), paths, simWorkers, seed)
 		if err != nil {
 			return
 		}
-		cap, note := solveOn(pr.computationContext(), p, target, decumul.CapitalAxis(solveLo, solveHi), draws)
+		axis := decumul.CapitalAxis(solveLo, solveHi)
+		if q.PEACapital > 0 || q.AVCapital > 0 {
+			// Keep fixed PEA/AV euro amounts instead of scaling them pro-rata.
+			axis.Apply = func(base decumul.Plan, v float64) decumul.Plan {
+				cq := q
+				cq.Capital = v
+				base.Capital = v
+				base.Envelopes = cq.envelopes()
+				return base
+			}
+		}
+		cap, note := solveOn(pr.computationContext(), p, target, axis, draws)
 		if note != "" {
 			notes[len(models)*nh+j] = fmt.Sprintf("Spending %.0f: %s", spends[j], note)
 		}
@@ -122,6 +140,28 @@ func Curves(pr Params, panel *scenario.Panel) CurvesResult {
 		}
 	}
 	return CurvesResult{HorizonSVG: horizonSVG, CapitalSVG: capitalSVG, Note: strings.Join(limitations, " ")}
+}
+
+// curveSpends builds nine evenly spaced spending levels centred on the user's
+// planned NeedAnnual so plans below 36 k€/yr (such as the default 24 k€/yr)
+// or above 84 k€/yr stay inside the required-capital curve.
+func curveSpends(need float64) []float64 {
+	if need <= 0 {
+		return []float64{36000, 42000, 48000, 54000, 60000, 66000, 72000, 78000, 84000}
+	}
+	step := math.Round(need*0.125/1000) * 1000
+	if step < 1000 {
+		step = 1000
+	}
+	center := math.Round(need/1000) * 1000
+	if center < 5*step {
+		center = 5 * step
+	}
+	out := make([]float64, 9)
+	for i := range out {
+		out[i] = center + float64(i-4)*step
+	}
+	return out
 }
 
 func definedPairs(xs, ys []float64) ([]float64, []float64) {

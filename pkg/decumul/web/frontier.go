@@ -2,7 +2,6 @@ package web
 
 import (
 	"github.com/bpineau/pofo/pkg/chart"
-	"github.com/bpineau/pofo/pkg/decumul"
 	"github.com/bpineau/pofo/pkg/scenario"
 )
 
@@ -52,14 +51,24 @@ func Frontier(pr Params, panel *scenario.Panel) FrontierResult {
 		xs := make([]float64, len(frontierWRs))
 		ys := make([]float64, len(frontierWRs))
 		for j, wr := range frontierWRs {
-			p := mp
-			p.NeedAnnual = wr * pr.Capital
-			// Under guardrails the spending band is centred on the initial
-			// withdrawal rate, so it must be re-anchored at each swept rate;
-			// otherwise every point keeps the band of the user's current spend
-			// and the whole curve barely moves when guardrails are toggled.
-			if pr.Guardrails {
-				p.Guard = decumul.Guardrails{Upper: wr * 1.2, Lower: wr * 0.8, Cut: 0.10, Raise: 0.10}
+			// Rebuild the candidate plan from Params so every spend-anchored
+			// policy field (Guard Floor/Cap/NetOfIncome, RiskGuard Floor/Cap,
+			// Bounded Pct, Percent, Ratchet, Envelopes) follows wr. Reuse the
+			// precomputed RiskGuard table, which is scale-invariant and does
+			// not depend on NeedAnnual.
+			q := pr
+			q.NeedAnnual = wr * pr.Capital
+			if q.Percent > 0 {
+				q.Percent = wr
+			}
+			q.RiskGuard = false // avoid rebuilding the safe-rate table per point
+			p := q.plan()
+			p.Monthly = false
+			p.Source = ns.source
+			if pr.RiskGuard && pr.Capital > 0 {
+				p.RiskGuard = base.RiskGuard
+				p.RiskGuard.Floor = q.GKFloor * q.NeedAnnual
+				p.RiskGuard.Cap = q.raiseCap()
 			}
 			xs[j] = wr * 100
 			ruin, err := p.RuinProbOnContext(ctx, draws, simWorkers)

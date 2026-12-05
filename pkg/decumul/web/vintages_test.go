@@ -119,7 +119,9 @@ func TestIncome(t *testing.T) {
 	}
 	found := false
 	for _, c := range res.Cards {
-		if c.Label == "Years carried by the portfolio alone" && c.Value == "15 y" {
+		// Years 0..4 have side income, years 5..14 have no outside income (10 y),
+		// years 15..39 have the pension.
+		if c.Label == "Years carried by the portfolio alone" && c.Value == "10 y" {
 			found = true
 		}
 	}

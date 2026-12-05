@@ -41,10 +41,11 @@ func Spending(pr Params, panel *scenario.Panel) SpendingResult {
 	// The kernel's Spend series is what the portfolio delivered, net of
 	// cashflows; the household's standard of living adds the pension and side
 	// income back. Cashflows are deterministic per year, so adding them to
-	// each quantile is exact.
+	// each quantile is exact (floored at 0 so a ruined path with a dated
+	// expense never plots negative spending).
 	for _, band := range bands {
 		for k := range band {
-			band[k] += pr.cashflowAt(k)
+			band[k] = max(0, band[k]+pr.cashflowAt(k))
 		}
 	}
 

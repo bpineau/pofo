@@ -320,3 +320,57 @@ func TestActiveSimulationCancellation(t *testing.T) {
 		t.Fatalf("canceled run returned %d and holds %d slots", rec.Code, len(gate))
 	}
 }
+
+func TestValidateDomainPolicyFields(t *testing.T) {
+	base := Params{Capital: 1e6, NeedAnnual: 40_000, Years: 30, Mu: 0.05, Sigma: 0.11, Df: 5}
+	bad := []struct {
+		name string
+		mod  func(*Params)
+	}{
+		{"flexCut > 1", func(p *Params) { p.FlexCut = 1.5 }},
+		{"flexCut < 0", func(p *Params) { p.FlexCut = -0.1 }},
+		{"wrTrigger > 1", func(p *Params) { p.WRTrigger = 1.2 }},
+		{"gkFloor > 1", func(p *Params) { p.GKFloor = 1.2 }},
+		{"gkCap < 0", func(p *Params) { p.GKCap = -1 }},
+		{"gkRaiseCap < 0", func(p *Params) { p.GKRaiseCap = -1 }},
+		{"bufferRefill > 1", func(p *Params) { p.BufferRefill = 1.1 }},
+		{"percent > 1", func(p *Params) { p.Percent = 1.1 }},
+		{"targetRuin > 1", func(p *Params) { p.TargetRuin = 1.1 }},
+		{"annuityShare > 1", func(p *Params) { p.AnnuityShare = 1.1 }},
+		{"annuityLoad == 1", func(p *Params) { p.AnnuityLoad = 1.0 }},
+	}
+	for _, tc := range bad {
+		p := base
+		tc.mod(&p)
+		if err := p.validate(nil); err == nil {
+			t.Errorf("%s: expected validation error, got nil", tc.name)
+		}
+	}
+}
+
+func TestReliabilityCaveatOnlyForPanelResampling(t *testing.T) {
+	short := monthlyPanel(120) // 10y < 30y horizon
+	pr := Params{Capital: 1e6, NeedAnnual: 40_000, Years: 30, Mu: 0.05, Sigma: 0.11, Df: 5}
+	for _, lens := range []string{"", "stress", "broad", "lost"} {
+		pr.Central = lens
+		if got := reliabilityCaveat(pr, &short); got != "" {
+			t.Errorf("lens %q should not emit panel-resampling caveat, got %q", lens, got)
+		}
+	}
+	for _, lens := range []string{"boot", "hist"} {
+		pr.Central = lens
+		if got := reliabilityCaveat(pr, &short); got == "" {
+			t.Errorf("lens %q on 10y panel / 30y horizon should emit caveat", lens)
+		}
+	}
+}
+
+func TestCurveSpendsCentredOnPlan(t *testing.T) {
+	spends := curveSpends(24_000)
+	if len(spends) != 9 || spends[4] != 24_000 {
+		t.Errorf("curveSpends(24000) = %v, want 9 points centred on 24000", spends)
+	}
+	if spends[0] >= 24_000 || spends[8] <= 24_000 {
+		t.Errorf("curveSpends(24000) = %v does not bracket 24000", spends)
+	}
+}
