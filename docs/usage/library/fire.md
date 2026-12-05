@@ -69,8 +69,9 @@ historical horizons must fit the panel. Available cohort count describes
 windows in one finite record, not independent historical evidence.
 
 The central model blends short histories toward its conservative prior.
-`CAPE: true` bypasses that blend and replaces the mean in central, stress and
-lost-decade models with the bundled CAPE-implied arithmetic return. It leaves
+`CAPE: true` then replaces the mean in central, stress and lost-decade models
+with the bundled CAPE-implied arithmetic return at the blended volatility; the
+blend of volatility and tail df still applies. It leaves
 bootstrap, historical and broad-sample draws unchanged. Invalid CAPE prevents
 an adjustment; a valid stale observation remains usable with an explicit
 `Stale` flag. Prepared results identify raw/effective parameters and the input

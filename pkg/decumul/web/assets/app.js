@@ -85,7 +85,7 @@ const GROUPS = [
     c("conservative", "Broad-sample prior (override the fit)",
       "Rewrites the three μ/σ/df sliders with cautious world-equity assumptions (~3.5% real geometric, fat tails): what broad century-long samples suggest, not this fund's history. Sliders only: the data-driven columns (Historical, Block bootstrap, Broad-sample) never read the sliders and are untouched."),
     c("capeAdjust", "Anchor return to today's valuation (CAPE)",
-      "Replaces ONLY the central mean with the CAPE-implied estimate (1/CAPE): today's rich valuation compresses the next decade, the years that make or break a retirement. Volatility and tails keep their fitted values; the data-driven columns are untouched. Overrides the return slider and the broad-sample blend."),
+      "Replaces ONLY the central mean with the CAPE-implied estimate (1/CAPE): today's rich valuation compresses the next decade, the years that make or break a retirement. Volatility and tails keep their central values (fitted, and blended toward the prior when the history is short); the data-driven columns are untouched. Overrides the return slider and the broad-sample blend."),
     c("glidepath", "Rising-equity glidepath (bond tent)",
       "Hold less equity at retirement (30%) gliding to 75% later, blending in bonds (~1.5% real). It cuts sequence risk (the danger years are the least equity-heavy) but gives up return; with a wide equity-bond gap the drag can outweigh the protection, so compare the ruin both ways. Applies to the central case."),
     c("monthly", "Monthly withdrawals (salary-like)",

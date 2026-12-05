@@ -28,7 +28,8 @@ const (
 // Student-t degrees of freedom. Mu and Sigma are fractions. Panel contains
 // monthly real holding returns; nil selects parametric mode. Weights are
 // fractions per panel row; nil uses Panel.Weights. CAPE replaces the central
-// mean for Central, Stress and LostDecade, bypassing short-history blending.
+// mean for Central, Stress and LostDecade; the short-history blend of sigma
+// and nu still applies (see CentralParameters).
 type MarketSpec struct {
 	Mu, Sigma, Nu float64         // annual real arithmetic mean/volatility fractions, Student-t degrees of freedom
 	Panel         *scenario.Panel // monthly real history; nil for parametric assumptions
@@ -50,33 +51,38 @@ type PreparedModel struct {
 	PeriodsPerYear                           int             // one annual withdrawal step for every prepared model
 }
 
-// CentralParameters applies the shared short-history blend or the requested
-// CAPE anchor. A missing panel leaves raw values unchanged. It returns an
-// error for an invalid requested CAPE observation; stale observations remain
-// usable and must be reported with CurrentCAPE's Stale indication.
+// CentralParameters applies the shared short-history blend, then the
+// requested CAPE anchor. With a panel shorter than the horizon, mu, sigma and
+// nu lean toward the broad-sample prior (4.5 % arithmetic, 13 %, df 4) by the
+// history shortfall, capped at half: a short window cannot show long-horizon
+// volatility and tails. CAPE then replaces the blended mean with the
+// CAPE-implied arithmetic return at the blended sigma, so the anchor fixes the
+// geometric return while the short-window caution on dispersion still holds.
+// A missing panel leaves raw values unchanged. It returns an error for an
+// invalid requested CAPE observation; stale observations remain usable and
+// must be reported with CurrentCAPE's Stale indication.
 func CentralParameters(m MarketSpec, years int) (mu, sigma, nu float64, err error) {
 	mu, sigma, nu = m.Mu, m.Sigma, m.Nu
-	if m.CAPE {
-		mu, err = CurrentCAPE().ArithmeticMean(sigma)
-		return
-	}
-	if m.Panel == nil || years <= 0 {
-		return
-	}
-	histYears := float64(m.Panel.Periods() / 12)
-	s := (float64(years) - histYears) / float64(years)
-	s = math.Max(0, math.Min(s, .5))
-	blend := func(fit, prior float64) float64 { return (1-s)*fit + s*prior }
-	// Nu <= 2 encodes Normal (1/nu = 0); blend in 1/nu space there so Normal
-	// shrinks smoothly toward the prior (4) instead of landing below 4.
-	outNu := blend(nu, 4)
-	if nu <= 2 {
-		outNu = 1 / (s * (1.0 / 4.0)) // 4/s, >= 8 when s <= 0.5
-		if s == 0 {
+	if m.Panel != nil && years > 0 {
+		histYears := float64(m.Panel.Periods() / 12)
+		s := (float64(years) - histYears) / float64(years)
+		s = math.Max(0, math.Min(s, .5))
+		blend := func(fit, prior float64) float64 { return (1-s)*fit + s*prior }
+		// Nu <= 2 encodes Normal (1/nu = 0); blend in 1/nu space there so
+		// Normal shrinks smoothly toward the prior (4) instead of landing
+		// below 4.
+		outNu := blend(nu, 4)
+		if nu <= 2 && s > 0 {
+			outNu = 4 / s // 1/(s * 1/4), >= 8 when s <= 0.5
+		} else if nu <= 2 {
 			outNu = nu
 		}
+		mu, sigma, nu = blend(mu, .045), blend(sigma, .13), outNu
 	}
-	return blend(mu, .045), blend(sigma, .13), outNu, nil
+	if m.CAPE {
+		mu, err = CurrentCAPE().ArithmeticMean(sigma)
+	}
+	return mu, sigma, nu, err
 }
 
 // PrepareModel resolves one of the six model IDs without fallback. It rejects

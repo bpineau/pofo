@@ -48,18 +48,26 @@ func TestPrepareModelSources(t *testing.T) {
 	}
 }
 
-func TestCAPEBypassesBlendAndLeavesEmpiricalDraws(t *testing.T) {
+// Under CAPE a short panel still blends sigma and nu toward the prior (here
+// 20 years of history for 40: half way, sigma 10% -> 11.5%, df 8 -> 6); the
+// anchor then sets the mean at the blended sigma.
+func TestCAPEAnchorsMeanAfterBlendAndLeavesEmpiricalDraws(t *testing.T) {
 	m := MarketSpec{Mu: .08, Sigma: .10, Nu: 8, Panel: monthlyFixture(240), CAPE: true}
 	r, err := PrepareModel(Central, m, 40)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, err := CurrentCAPE().ArithmeticMean(m.Sigma)
+	wantSigma, wantNu := .5*.10+.5*.13, .5*8+.5*4.
+	want, err := CurrentCAPE().ArithmeticMean(wantSigma)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.EffectiveMu != want || r.EffectiveSigma != m.Sigma || r.EffectiveNu != m.Nu || !r.CAPEApplied {
-		t.Fatalf("CAPE branch blended: %+v", r)
+	if math.Abs(r.EffectiveMu-want) > 1e-15 || math.Abs(r.EffectiveSigma-wantSigma) > 1e-15 || r.EffectiveNu != wantNu || !r.CAPEApplied {
+		t.Fatalf("CAPE branch: mu %v sigma %v nu %v, want %v %v %v", r.EffectiveMu, r.EffectiveSigma, r.EffectiveNu, want, wantSigma, wantNu)
+	}
+	// Ample history: no blend, the anchor reads the fitted sigma as is.
+	if _, s, nu, err := CentralParameters(MarketSpec{Mu: .08, Sigma: .10, Nu: 8, Panel: monthlyFixture(600), CAPE: true}, 40); err != nil || s != .10 || nu != 8 {
+		t.Fatalf("ample history blended under CAPE: sigma %v nu %v err %v", s, nu, err)
 	}
 	if r.Caveat == "" {
 		t.Fatal("missing short-window caution")

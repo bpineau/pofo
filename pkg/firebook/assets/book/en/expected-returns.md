@@ -1,5 +1,5 @@
 # Forward-looking expected returns (Morningstar, Vanguard, the investment banks)
-<!-- source: rendements-attendus @ f18f50aacd58 -->
+<!-- source: rendements-attendus @ 7ed73b32cb63 -->
 
 Every moving part of a withdrawal plan rests on one number nobody knows: the real return your assets will deliver over the coming decades. Two attitudes compete to fill it.
 
@@ -71,7 +71,7 @@ A full simulator offers four mechanisms that touch expected return, and the most
 
 1. **μ fitted to your history, then blended** toward the broad-sample prior (μ 4.5% arithmetic, σ 13%, df 4), the prior weighing more as your history falls short of the horizon. That is already an anti-rear-view correction, and it applies without you typing anything, including to a μ you type in by hand.
 2. **The same prior taken as it stands**, rewriting all three parameters with the world century's values alone (about 3.5% real geometric): the same prudence pushed all the way, giving nothing to your own data.
-3. **The CAPE anchor**, which replaces the mean with the estimate today's CAPE implies (about 1/CAPE): this page's forward-looking correction, automated. It also bypasses the blend of point 1, so volatility and tails go back to their unblended values.
+3. **The CAPE anchor**, which replaces the mean with the estimate today's CAPE implies (about 1/CAPE): this page's forward-looking correction, automated. The blend of point 1 still applies to volatility and tails.
 4. **The data models** (historical windows, block bootstrap, the century of 16 developed countries), which ignore your parameters and replay observed returns, your funds' for the first two, a domestic 60/40 for the third: empirical reference points, independent of any calibration, but not a bound on your risk.
 
 The first three are competing ways to calibrate the same central model ([[making-monte-carlo-relevant]]). The fourth is not a calibration, it is a point of comparison. Few tools offer all four. TPAW Planner derives its equity expectations from today's CAPE, the simulator behind this book blends parameters toward the broad-sample prior and shows the data models beside the central case, and plenty of others simply take a μ you type in, with no net.

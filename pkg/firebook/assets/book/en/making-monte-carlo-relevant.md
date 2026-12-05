@@ -1,5 +1,5 @@
 # Making a Monte Carlo relevant: blending, regimes, stress
-<!-- source: rendre-monte-carlo-pertinent @ a703416de1e4 -->
+<!-- source: rendre-monte-carlo-pertinent @ 762aef3dae96 -->
 
 A naive Monte Carlo (independent Gaussian draws, parameters copied from recent history, a cartoon of a plan) is worse than useless. It is convincing. It turns out handsome fan charts and probabilities to three decimals, all resting on assumptions that understate a retiree's risk every single time ([[simulator-traps]]).
 
@@ -33,7 +33,7 @@ The extreme variant rounds out the kit: the lost decade, a long deep bear market
 
 Blending corrects the past, which is to say your window. It stays blind to the present: where are valuations today? The same portfolio does not carry the same expectation at a CAPE of 20 and at a CAPE of 38 ([[valuations-and-cape]]), and no historical average, however well blended, holds that information. Hence anchoring, which rewrites the model's parameters with information from outside your portfolio. Two anchors are worth the trip.
 
-**The CAPE anchor** replaces the central model's mean with what today's CAPE implies (about 1/CAPE), leaving σ and df at their fitted values. In the simulator, this anchor applies to the whole portfolio and bypasses the blend: σ and df go back to their unblended values. This is the forward-looking fix: the central model stops assuming the decisive decade will look like the average decade, and assumes it will look like what current prices allow. In an expensive market it is the harshest fix of the six. That is as it should be, since it is the one carrying the bad news. Few consumer tools offer it. TPAW Planner is the notable exception, with equity expectations derived from the current CAPE, either raw 1/CAPE or a regression on that same 1/CAPE.
+**The CAPE anchor** replaces the central model's mean with what today's CAPE implies (about 1/CAPE), leaving σ and df at their fitted values. In the simulator, this anchor applies to the whole portfolio, after the blend: σ and df keep their pull toward the prior when the history is short. This is the forward-looking fix: the central model stops assuming the decisive decade will look like the average decade, and assumes it will look like what current prices allow. In an expensive market it is the harshest fix of the six. That is as it should be, since it is the one carrying the bad news. Few consumer tools offer it. TPAW Planner is the notable exception, with equity expectations derived from the current CAPE, either raw 1/CAPE or a regression on that same 1/CAPE.
 
 **The broad-sample prior** (not to be confused with the Broad-sample column, which replays data) rewrites all three parameters at once with those prudent values, which amounts to blending pushed to 100%. Useful as a prudent cross-reading, or as a default stance for anyone who distrusts every fit to recent data.
 
