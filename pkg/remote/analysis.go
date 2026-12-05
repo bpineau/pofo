@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"math"
 	"slices"
-	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -66,6 +65,17 @@ func analysisOptions(in AnalysisInput, defaults, allowed []string, r *Result) (a
 			return opt, invalid("benchmark_id", "A rate or inflation level cannot be a total-return benchmark.")
 		}
 	}
+	if in.RiskFreePct != nil {
+		if math.IsNaN(*in.RiskFreePct) || math.IsInf(*in.RiskFreePct, 0) || *in.RiskFreePct < -20 || *in.RiskFreePct > 50 {
+			return opt, invalid("risk_free_pct", "Risk-free rate must be between -20 and 50 percent.")
+		}
+		opt.RiskFree = *in.RiskFreePct / 100
+	}
+	if in.InflationID != "" {
+		if !marketdata.IsPriceIndex(in.InflationID) {
+			return opt, invalid("inflation_id", "Inflation ID must be a price-level index such as ^HICP-FR or ^CPI-US.")
+		}
+	}
 	r.Meta.RequestedWindow = &Window{in.From, in.To}
 	return opt, nil
 }
@@ -78,7 +88,7 @@ func analysisContext(ctx context.Context, in AnalysisInput) context.Context {
 }
 func nonInvestment(id string) bool {
 	b := baseID(id)
-	return marketdata.RateName(b) != "" || strings.HasPrefix(b, "^HICP") || strings.HasPrefix(b, "^CPI") || slices.Contains([]string{"^IRX", "^FVX", "^TNX", "^TYX", "TBILL-3M", "TREASURY-LONG-YIELD"}, b)
+	return marketdata.IsRate(b) || marketdata.IsPriceIndex(b)
 }
 func statistics(s metrics.Stats, n int) *Statistics {
 	return &Statistics{Number(100 * s.CAGR), Number(100 * s.Volatility), Number(100 * s.MaxDrawdown), Number(s.Sharpe), Number(s.Sortino), s.Years, n, s.PeriodsPerYear}
@@ -139,6 +149,9 @@ func assetProjection(a *analyze.AssetStudy, r *Result, requested string, bench *
 	}
 	if section(r, "statistics") || section(r, "holdings") {
 		d.Statistics = statistics(a.Stats, len(a.Series.Points))
+		if a.Real != nil {
+			d.Real = statistics(a.Real.Stats, len(a.Real.Series.Points))
+		}
 	}
 	if section(r, "metadata") && a.HasMeta {
 		m := a.Meta
@@ -207,7 +220,21 @@ func (s *Service) assets(ctx context.Context, in AssetsInput, r *Result) (Assets
 	}
 	ctx = analysisContext(ctx, in.AnalysisInput)
 	g := s.source()
-	r.Meta.Assumptions = AnalysisAssumptions{ReturnBasis: "nominal", BenchmarkID: in.BenchmarkID}
+	basis := "nominal"
+	if in.InflationID != "" {
+		cpi, e := g.FetchExtended(ctx, in.InflationID, marketdata.FetchOptions{ExactOnly: true})
+		if e != nil {
+			return out, e
+		}
+		opt.Inflation = cpi
+		opt.Adjustment.AllowExtrapolation = true
+		basis = "nominal_and_real"
+	}
+	rfPct := 0.0
+	if in.RiskFreePct != nil {
+		rfPct = *in.RiskFreePct
+	}
+	r.Meta.Assumptions = AnalysisAssumptions{ReturnBasis: basis, RiskFreePct: rfPct, InflationID: in.InflationID, BenchmarkID: in.BenchmarkID}
 	var bench *marketdata.Series
 	if in.BenchmarkID != "" {
 		b, e := loaded(ctx, g, []string{in.BenchmarkID}, opt, r)
@@ -361,7 +388,21 @@ func (s *Service) portfolios(ctx context.Context, in PortfoliosInput, r *Result)
 	from, to := panel.Starts[0], panel.Ends[panel.Len()-1]
 	opt.From, opt.To = from, to
 	r.Meta.EffectiveWindow = &Window{date(from), date(to)}
-	r.Meta.Assumptions = AnalysisAssumptions{ReturnBasis: "nominal", CorrelationFrequency: "monthly", BenchmarkID: in.BenchmarkID}
+	basis := "nominal"
+	if in.InflationID != "" {
+		cpi, e := g.FetchExtended(ctx, in.InflationID, marketdata.FetchOptions{ExactOnly: true})
+		if e != nil {
+			return out, e
+		}
+		opt.Inflation = cpi
+		opt.Adjustment.AllowExtrapolation = true
+		basis = "nominal_and_real"
+	}
+	rfPct := 0.0
+	if in.RiskFreePct != nil {
+		rfPct = *in.RiskFreePct
+	}
+	r.Meta.Assumptions = AnalysisAssumptions{ReturnBasis: basis, RiskFreePct: rfPct, InflationID: in.InflationID, CorrelationFrequency: "monthly", BenchmarkID: in.BenchmarkID}
 	var bench *marketdata.Series
 	if in.BenchmarkID != "" {
 		b, e := loaded(ctx, g, []string{in.BenchmarkID}, analyze.Options{Currency: opt.Currency, Sim: opt.Sim, ExactOnly: true}, r)
@@ -395,6 +436,9 @@ func (s *Service) portfolios(ctx context.Context, in PortfoliosInput, r *Result)
 		}
 		if section(r, "statistics") {
 			d.Statistics = statistics(study.Stats, len(study.Sim.Index))
+			if study.Real != nil {
+				d.Real = statistics(study.Real.Stats, len(study.Real.Series.Points))
+			}
 		}
 		if section(r, "composition") {
 			c := study.Composition

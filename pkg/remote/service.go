@@ -265,11 +265,19 @@ func date(t time.Time) string {
 	}
 	return t.UTC().Format(time.DateOnly)
 }
+var bundledIDSet = sync.OnceValue(func() map[string]bool {
+	out := map[string]bool{}
+	for _, id := range marketdata.BundledIDs() {
+		out[strings.ToUpper(id)] = true
+	}
+	return out
+})
+
 func validID(id string) bool {
 	if id == "" || len(id) > 100 || id != strings.TrimSpace(id) || strings.ContainsAny(id, "/\\:\x00") || strings.Contains(id, "..") {
 		return false
 	}
-	return id == "^HICP-FR" || marketdata.KnownLocal(id) || marketdata.PlausibleID(id)
+	return marketdata.IsPriceIndex(id) || bundledIDSet()[strings.ToUpper(id)] || marketdata.KnownLocal(id) || marketdata.PlausibleID(id)
 }
 func canonical(id string) string {
 	base, sim := marketdata.SplitSim(id)

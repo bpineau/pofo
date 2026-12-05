@@ -73,24 +73,28 @@ func (n Number) MarshalJSON() ([]byte, error) {
 	return json.Marshal(v)
 }
 
-// SearchInput browses the embedded catalog without network access.
+// SearchInput browses the embedded catalog (and optionally bundled reference
+// series) without network access.
 type SearchInput struct {
-	Query      string `json:"query,omitempty"`       // Case-insensitive catalog ID, alias or name query; at most 200 characters.
+	Query      string `json:"query,omitempty"`       // Case-insensitive ID, alias or name query; at most 200 characters.
 	AssetClass string `json:"asset_class,omitempty"` // Catalog classification filter or resolved classification.
 	Currency   string `json:"currency,omitempty"`    // Evaluation currency, distinct from economic currency exposure.
+	Scope      string `json:"scope,omitempty"`       // Search scope: catalog (default), bundled, or all.
 	Limit      *int   `json:"limit,omitempty"`       // Search page size, 1 through 50; omitted means 10.
 	Cursor     string `json:"cursor,omitempty"`      // Opaque continuation tied to the current build and filters.
 }
 
 // AnalysisInput contains shared analysis options. Percentages use 5 for five percent.
 type AnalysisInput struct {
-	Currency    *string  `json:"currency,omitempty"`     // Evaluation currency, distinct from economic currency exposure.
-	From        string   `json:"from,omitempty"`         // Inclusive UTC start date, YYYY-MM-DD; empty is unbounded.
-	To          string   `json:"to,omitempty"`           // Inclusive UTC end date, YYYY-MM-DD; empty is unbounded.
-	History     *string  `json:"history,omitempty"`      // Observed prices by default, or explicitly extended reconstructed history.
-	DataPolicy  *string  `json:"data_policy,omitempty"`  // cached_or_fetch by default; cache_only forbids all network access.
-	BenchmarkID string   `json:"benchmark_id,omitempty"` // Optional exact benchmark ID, evaluated on its own overlap.
-	Sections    []string `json:"sections,omitempty"`     // Distinct requested result sections; defaults depend on the operation.
+	Currency    *string  `json:"currency,omitempty"`      // Evaluation currency, distinct from economic currency exposure.
+	From        string   `json:"from,omitempty"`          // Inclusive UTC start date, YYYY-MM-DD; empty is unbounded.
+	To          string   `json:"to,omitempty"`            // Inclusive UTC end date, YYYY-MM-DD; empty is unbounded.
+	History     *string  `json:"history,omitempty"`       // Observed prices by default, or explicitly extended reconstructed history.
+	DataPolicy  *string  `json:"data_policy,omitempty"`   // cached_or_fetch by default; cache_only forbids all network access.
+	BenchmarkID string   `json:"benchmark_id,omitempty"`  // Optional exact benchmark ID, evaluated on its own overlap.
+	InflationID string   `json:"inflation_id,omitempty"`  // Optional price-index ID (e.g. ^HICP-FR, ^CPI-US) for real_statistics.
+	RiskFreePct *float64 `json:"risk_free_pct,omitempty"` // Optional annual arithmetic risk-free rate in percent for Sharpe/Sortino; default 0.
+	Sections    []string `json:"sections,omitempty"`      // Distinct requested result sections; defaults depend on the operation.
 }
 
 // AssetsInput analyzes one to ten exact identifiers; it never accepts paths or URLs.
@@ -123,6 +127,7 @@ type PortfoliosInput struct {
 type Identity struct {
 	ID                       string   `json:"id"`                         // Canonical or explicitly requested asset/model identifier.
 	Name                     string   `json:"name"`                       // Human-readable name.
+	Kind                     string   `json:"kind,omitempty"`             // Series kind for bundled results: simdata, index, rate, inflation, refdata.
 	ISIN                     string   `json:"isin,omitempty"`             // International security identifier when known.
 	AssetClass               string   `json:"asset_class,omitempty"`      // Catalog classification filter or resolved classification.
 	QuoteCurrency            string   `json:"quote_currency,omitempty"`   // Native quote currency, before evaluation conversion.
@@ -198,14 +203,15 @@ type RelativeStatistics struct {
 
 // AssetData is a compact projection; requested details never hide provenance or warnings.
 type AssetData struct {
-	RequestedID   string              `json:"requested_id"`             // Identifier exactly as supplied by the caller.
-	Identity      *Identity           `json:"identity,omitempty"`       // Selected public asset identity.
-	Provenance    *Provenance         `json:"provenance,omitempty"`     // Required source, observation and reconstruction qualifications.
-	Statistics    *Statistics         `json:"statistics,omitempty"`     // Selected compact nominal risk/return measurements.
-	Metadata      *AssetMetadata      `json:"metadata,omitempty"`       // Selected catalog exposures and source dates.
-	AnnualReturns []AnnualReturn      `json:"annual_returns,omitempty"` // At most 150 calendar-year rows.
-	Drawdowns     *[]Drawdown         `json:"drawdowns,omitempty"`      // At most ten episodes, deepest first.
-	Relative      *RelativeStatistics `json:"relative,omitempty"`       // Benchmark overlap and relative measurements; undefined values are null.
+	RequestedID   string              `json:"requested_id"`              // Identifier exactly as supplied by the caller.
+	Identity      *Identity           `json:"identity,omitempty"`        // Selected public asset identity.
+	Provenance    *Provenance         `json:"provenance,omitempty"`      // Required source, observation and reconstruction qualifications.
+	Statistics    *Statistics         `json:"statistics,omitempty"`      // Selected compact nominal risk/return measurements.
+	Real          *Statistics         `json:"real_statistics,omitempty"` // Purchasing-power statistics when inflation_id is supplied.
+	Metadata      *AssetMetadata      `json:"metadata,omitempty"`        // Selected catalog exposures and source dates.
+	AnnualReturns []AnnualReturn      `json:"annual_returns,omitempty"`  // At most 150 calendar-year rows.
+	Drawdowns     *[]Drawdown         `json:"drawdowns,omitempty"`       // At most ten episodes, deepest first.
+	Relative      *RelativeStatistics `json:"relative,omitempty"`        // Benchmark overlap and relative measurements; undefined values are null.
 }
 
 // AssetsData contains every requested asset in input order.
@@ -233,19 +239,20 @@ type Attribution struct {
 
 // PortfolioData reports one allocation on the shared effective window.
 type PortfolioData struct {
-	Label         string              `json:"label,omitempty"`          // Optional caller label, at most 80 characters.
-	Holdings      []Holding           `json:"effective_holdings"`       // Normalized effective holdings in caller order.
-	RebalanceDays int                 `json:"rebalance_days"`           // Calendar-day interval; zero is buy-and-hold, default 90.
-	AnnualFeePct  float64             `json:"annual_fee_pct"`           // Additional annual portfolio charge in percent, default zero.
-	Statistics    *Statistics         `json:"statistics,omitempty"`     // Selected compact nominal risk/return measurements.
-	Composition   *Composition        `json:"composition,omitempty"`    // Selected look-through exposure and coverage data.
-	Assets        []AssetData         `json:"holdings,omitempty"`       // One through twenty fully invested holdings, or requested holding studies.
-	Correlations  [][]Number          `json:"correlations,omitempty"`   // Pearson matrix on shared monthly intervals, in holding order.
-	Attribution   *Attribution        `json:"attribution,omitempty"`    // Selected monthly risk and return contribution shares.
-	AnnualReturns []AnnualReturn      `json:"annual_returns,omitempty"` // At most 150 calendar-year rows.
-	Drawdowns     *[]Drawdown         `json:"drawdowns,omitempty"`      // At most ten episodes, deepest first.
-	Relative      *RelativeStatistics `json:"relative,omitempty"`       // Benchmark overlap and relative measurements; undefined values are null.
-	Provenance    []Provenance        `json:"provenance"`               // Required source, observation and reconstruction qualifications.
+	Label         string              `json:"label,omitempty"`           // Optional caller label, at most 80 characters.
+	Holdings      []Holding           `json:"effective_holdings"`        // Normalized effective holdings in caller order.
+	RebalanceDays int                 `json:"rebalance_days"`            // Calendar-day interval; zero is buy-and-hold, default 90.
+	AnnualFeePct  float64             `json:"annual_fee_pct"`            // Additional annual portfolio charge in percent, default zero.
+	Statistics    *Statistics         `json:"statistics,omitempty"`      // Selected compact nominal risk/return measurements.
+	Real          *Statistics         `json:"real_statistics,omitempty"` // Purchasing-power statistics when inflation_id is supplied.
+	Composition   *Composition        `json:"composition,omitempty"`     // Selected look-through exposure and coverage data.
+	Assets        []AssetData         `json:"holdings,omitempty"`        // One through twenty fully invested holdings, or requested holding studies.
+	Correlations  [][]Number          `json:"correlations,omitempty"`    // Pearson matrix on shared monthly intervals, in holding order.
+	Attribution   *Attribution        `json:"attribution,omitempty"`     // Selected monthly risk and return contribution shares.
+	AnnualReturns []AnnualReturn      `json:"annual_returns,omitempty"`  // At most 150 calendar-year rows.
+	Drawdowns     *[]Drawdown         `json:"drawdowns,omitempty"`       // At most ten episodes, deepest first.
+	Relative      *RelativeStatistics `json:"relative,omitempty"`        // Benchmark overlap and relative measurements; undefined values are null.
+	Provenance    []Provenance        `json:"provenance"`                // Required source, observation and reconstruction qualifications.
 }
 
 // PortfoliosData contains every requested allocation, with no partial comparisons.
@@ -255,8 +262,9 @@ type PortfoliosData struct {
 
 // AnalysisAssumptions names nominal return and measurement conventions.
 type AnalysisAssumptions struct {
-	ReturnBasis          string  `json:"return_basis"`                    // ReturnBasis is nominal for all analysis operations.
-	RiskFreePct          float64 `json:"risk_free_pct"`                   // RiskFreePct is zero for unadjusted Sharpe and Sortino.
+	ReturnBasis          string  `json:"return_basis"`                    // ReturnBasis is nominal (or nominal_and_real when inflation_id is set).
+	RiskFreePct          float64 `json:"risk_free_pct"`                   // RiskFreePct is the annual risk-free rate in percent used for Sharpe and Sortino.
+	InflationID          string  `json:"inflation_id,omitempty"`          // InflationID is the price-index identifier used for real_statistics.
 	CorrelationFrequency string  `json:"correlation_frequency,omitempty"` // CorrelationFrequency is monthly for portfolios.
 	BenchmarkID          string  `json:"benchmark_id,omitempty"`          // BenchmarkID is optional and uses its own overlap.
 }

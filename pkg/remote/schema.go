@@ -26,8 +26,8 @@ type operation struct {
 }
 
 var operations = []operation{
-	{"search_assets", "/api/v1/assets/search", "Search the bundled catalog for canonical IDs; no network. Empty query browses; limit 1-50, default 10.", reflect.TypeFor[SearchInput](), reflect.TypeFor[SearchData]()},
-	{"analyze_assets", "/api/v1/assets/analyze", "Analyze 1-10 exact IDs. Default identity/statistics; optional metadata, annual_returns, drawdowns. Percentages, nominal returns; no raw quotes.", reflect.TypeFor[AssetsInput](), reflect.TypeFor[AssetsData]()},
+	{"search_assets", "/api/v1/assets/search", "Search catalog or bundled reference IDs; no network. Scope: catalog (default), bundled, all. Limit 1-50.", reflect.TypeFor[SearchInput](), reflect.TypeFor[SearchData]()},
+	{"analyze_assets", "/api/v1/assets/analyze", "Analyze 1-10 exact IDs. Nominal (plus real with inflation_id), optional risk_free_pct, benchmark_id, metadata, annual_returns, drawdowns.", reflect.TypeFor[AssetsInput](), reflect.TypeFor[AssetsData]()},
 	{"analyze_portfolio", "/api/v1/portfolios/analyze", "Compare 1-4 allocations (1-20 holdings each) on one common window. Weights sum to 100%; rebalance_days=0 is buy-and-hold, default 90.", reflect.TypeFor[PortfoliosInput](), reflect.TypeFor[PortfoliosData]()},
 	{"simulate_fire", "/api/v1/fire/simulate", "Simulate real-EUR annual withdrawals with six models. Default central, paths 2000, seed 7. Portfolio or explicit parametric market. Optional annual_bands, outcome_metrics, fixed-rule safe_spending.", reflect.TypeFor[SimulationInput](), reflect.TypeFor[SimulationData]()},
 	{"solve_fire", "/api/v1/fire/solve", "Solve fixed_real annual_spending or capital at a target ruin percent (default 5). Omit solved amount. Explicit bounds/statuses; default brackets 0-15% capital or EUR 200000-6000000.", reflect.TypeFor[SolveInput](), reflect.TypeFor[SolveData]()},
@@ -113,6 +113,8 @@ func inputSchema(o operation) map[string]any {
 	decorateSchema(s)
 	p := s["properties"].(map[string]any)
 	switch o.name {
+	case "search_assets":
+		p["scope"] = enum("catalog", "bundled", "all")
 	case "analyze_assets":
 		p["currency"].(map[string]any)["enum"] = evaluationCurrencies
 		p["sections"].(map[string]any)["items"] = enum("identity", "statistics", "metadata", "annual_returns", "drawdowns")
@@ -248,6 +250,9 @@ func decorateSchema(s map[string]any) {
 		case "weight_pct", "initial_gain_pct", "target_ruin_pct":
 			p["minimum"] = 0
 			p["maximum"] = 100
+		case "risk_free_pct":
+			p["minimum"] = -20
+			p["maximum"] = 50
 		}
 	}
 	if items, ok := s["items"].(map[string]any); ok {
