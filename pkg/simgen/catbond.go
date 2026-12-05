@@ -141,19 +141,66 @@ func hedgeToEUR(name string, local *marketdata.Series, f Fetcher, from time.Time
 	if len(dates) < 2 {
 		return nil, fmt.Errorf("%s: %d aligned dates", name, len(dates))
 	}
-	out := &marketdata.Series{Name: name, Source: "simdata", Currency: "EUR"}
-	v = 100.0
-	out.Points = append(out.Points, marketdata.Point{Date: dates[0], Close: v})
-	for k := 1; k < len(dates); k++ {
-		r := 0.0
-		for i, leg := range [3]float64{1, -1, 1} {
-			if lv[i][k-1] > 0 && lv[i][k] > 0 {
-				r += leg * (lv[i][k]/lv[i][k-1] - 1)
-			}
-		}
-		v *= 1 + r
-		out.Points = append(out.Points, marketdata.Point{Date: dates[k], Close: v})
+	localDaily, err := marketdata.NewSeries(local.Symbol, dates, lv[0])
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", name, err)
 	}
+	localDaily.Currency = "USD"
+	usd.Symbol = "USD-CASH"
+	usd.Currency = "USD"
+	eur.Currency = "EUR"
+	hedged, err := localDaily.Hedge(usd, eur, marketdata.AdjustmentOptions{AllowExtrapolation: true})
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+	out := hedged.Rebase(100)
+	out.Symbol = ""
+	out.Name = name
+	out.Source = "simdata"
+	out.Currency = "EUR"
+	out.SimulatedBefore = time.Time{}
+	out.ProxySymbol = ""
+	out.FullySimulated = false
+	out.Warnings = nil
+	return out, nil
+}
+
+// hedgeUSDOnCalendar hedges a USD donor chain into EUR on usd's own trading
+// calendar using marketdata.Series.Hedge, accruing the USD cash leg from
+// irxLvl (annualized percent rate) onto usd's dates and reading EUR cash from
+// eurIdx.
+func hedgeUSDOnCalendar(name string, usd, irxLvl, eurIdx *marketdata.Series) (*marketdata.Series, error) {
+	if usd == nil || len(usd.Points) < 2 {
+		return nil, fmt.Errorf("%s: too few quotes to hedge", name)
+	}
+	dates := usd.Dates()
+	usdCashVals := make([]float64, len(dates))
+	usdCashVals[0] = 1
+	for i := 1; i < len(dates); i++ {
+		usdCashVals[i] = usdCashVals[i-1] * (1 + cashAccrual(irxLvl, dates[i-1], dates[i]))
+	}
+	usdCash, err := marketdata.NewSeries("USD-CASH", dates, usdCashVals)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+	usdCash.Currency = "USD"
+	src := *usd
+	src.Currency = "USD"
+	eur := *eurIdx
+	eur.Currency = "EUR"
+	hedged, err := (&src).Hedge(usdCash, &eur, marketdata.AdjustmentOptions{AllowExtrapolation: true})
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+	out := hedged.Rebase(100)
+	out.Symbol = ""
+	out.Name = name
+	out.Source = "simdata"
+	out.Currency = "EUR"
+	out.SimulatedBefore = time.Time{}
+	out.ProxySymbol = ""
+	out.FullySimulated = false
+	out.Warnings = nil
 	return out, nil
 }
 

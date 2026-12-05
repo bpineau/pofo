@@ -3374,16 +3374,7 @@ func mfehBuild(f Fetcher, from time.Time) (*marketdata.Series, error) {
 	if err != nil {
 		return nil, err
 	}
-	hedged := &marketdata.Series{Name: "iMGP DBi Managed Futures (EUR-hedged)", Source: "simdata", Currency: "EUR"}
-	val := 100.0
-	hedged.Points = append(hedged.Points, marketdata.Point{Date: usd.Points[0].Date, Close: val})
-	for i := 1; i < len(usd.Points); i++ {
-		prev, cur := usd.Points[i-1].Date, usd.Points[i].Date
-		rUSD := usd.Points[i].Close/usd.Points[i-1].Close - 1
-		val *= 1 + rUSD + eurCashReturn(eurIdx, prev, cur) - cashAccrual(irxLvl, prev, cur)
-		hedged.Points = append(hedged.Points, marketdata.Point{Date: cur, Close: val})
-	}
-	return hedged, nil
+	return hedgeUSDOnCalendar("iMGP DBi Managed Futures (EUR-hedged)", usd, irxLvl, eurIdx)
 }
 
 // campbellB is the EUR-hedged accumulating B class of the Campbell sub-fund of
@@ -3488,16 +3479,7 @@ func campbellBuild(f Fetcher, from time.Time) (*marketdata.Series, error) {
 	if err != nil {
 		return nil, err
 	}
-	hedged := &marketdata.Series{Name: "Campbell Absolute Return (EUR-hedged)", Source: "simdata", Currency: "EUR"}
-	val := 100.0
-	hedged.Points = append(hedged.Points, marketdata.Point{Date: usd.Points[0].Date, Close: val})
-	for i := 1; i < len(usd.Points); i++ {
-		prev, cur := usd.Points[i-1].Date, usd.Points[i].Date
-		rUSD := usd.Points[i].Close/usd.Points[i-1].Close - 1
-		val *= 1 + rUSD + eurCashReturn(eurIdx, prev, cur) - cashAccrual(irxLvl, prev, cur)
-		hedged.Points = append(hedged.Points, marketdata.Point{Date: cur, Close: val})
-	}
-	return hedged, nil
+	return hedgeUSDOnCalendar("Campbell Absolute Return (EUR-hedged)", usd, irxLvl, eurIdx)
 }
 
 // kmlmRecipe reconstructs KMLM from the same TSMOM engine at a higher vol
@@ -3677,14 +3659,9 @@ func aqrHedgedRecon(f Fetcher, from time.Time, donorAdj float64, donorName strin
 	if err != nil {
 		return nil, err
 	}
-	hedged := &marketdata.Series{Name: "AQR Managed Futures (EUR-hedged)", Source: "simdata", Currency: "EUR"}
-	val := 100.0
-	hedged.Points = append(hedged.Points, marketdata.Point{Date: usd.Points[0].Date, Close: val})
-	for i := 1; i < len(usd.Points); i++ {
-		prev, cur := usd.Points[i-1].Date, usd.Points[i].Date
-		rUSD := usd.Points[i].Close/usd.Points[i-1].Close - 1
-		val *= 1 + rUSD + eurCashReturn(eurIdx, prev, cur) - cashAccrual(irxLvl, prev, cur)
-		hedged.Points = append(hedged.Points, marketdata.Point{Date: cur, Close: val})
+	hedged, err := hedgeUSDOnCalendar("AQR Managed Futures (EUR-hedged)", usd, irxLvl, eurIdx)
+	if err != nil {
+		return nil, err
 	}
 
 	// Prefer the real B EUR sister class over the reconstruction wherever it
