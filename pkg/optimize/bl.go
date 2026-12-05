@@ -291,7 +291,10 @@ func solveBlackLitterman(returns [][]float64, ppy float64, spec Spec) (Result, e
 	if err := checkPrior(spec.Prior, n); err != nil {
 		return Result{}, err
 	}
-	_, cov := meanCov(returns, ppy)
+	_, cov, err := meanCovSpec(returns, ppy, spec)
+	if err != nil {
+		return Result{}, err
+	}
 	lambda, err := riskAversion(spec.Prior, cov, spec.PriorReturn)
 	if err != nil {
 		return Result{}, err

@@ -42,7 +42,10 @@ func solveConstrained(returns [][]float64, ppy float64, spec Spec, bl *blProblem
 		}
 	}
 
-	mu, cov := meanCov(returns, ppy)
+	mu, cov, err := meanCovSpec(returns, ppy, spec)
+	if err != nil {
+		return Result{}, err
+	}
 	buf := make([]float64, t)
 	objective, err := objectiveFn(returns, ppy, mu, cov, buf, spec, bl)
 	if err != nil {

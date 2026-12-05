@@ -16,6 +16,19 @@ func validateSpec(s Spec, n int, cwarp bool) error {
 	if s.RiskFree != 0 && s.Objective != MaxSharpe && s.Objective != MaxSortino {
 		return fmt.Errorf("risk-free rate applies only to max-sharpe and max-sortino")
 	}
+	if !finite(s.Shrinkage) || s.Shrinkage < 0 || s.Shrinkage > 1 {
+		return fmt.Errorf("shrinkage must be finite and in [0,1]")
+	}
+	if s.Shrinkage > 0 && s.LedoitWolf {
+		return fmt.Errorf("choose Shrinkage or LedoitWolf, not both")
+	}
+	if s.Shrinkage > 0 || s.LedoitWolf {
+		switch s.Objective {
+		case MinVolatility, MaxSharpe, RiskParity, BlackLitterman:
+		default:
+			return fmt.Errorf("covariance shrinkage applies only to min-volatility, max-sharpe, risk-parity and black-litterman")
+		}
+	}
 	switch s.Objective {
 	case MaxSharpe, MinVolatility, RiskParity, MaxSortino, ReturnToDrawdown, MinUlcer, MaxWorst5y, MaxReturn, BlackLitterman:
 		if cwarp {

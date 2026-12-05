@@ -166,6 +166,18 @@ type Spec struct {
 	// for MaxSharpe and MaxSortino. Zero preserves their historical default.
 	// Other objectives reject a nonzero value. Negative finite rates are valid.
 	RiskFree float64
+	// Shrinkage applies linear diagonal shrinkage in [0,1] to the sample
+	// covariance matrix via [metrics.ShrinkageCovariance] before solving
+	// covariance-based objectives (MinVolatility, MaxSharpe, RiskParity,
+	// BlackLitterman). Zero uses the unshrunk sample covariance. Cannot be
+	// combined with LedoitWolf, and rejected by path-only objectives.
+	Shrinkage float64
+	// LedoitWolf replaces the sample covariance matrix with the analytical
+	// Ledoit-Wolf (2004) shrunk estimator ([metrics.LedoitWolfCovariance]) for
+	// covariance-based objectives (MinVolatility, MaxSharpe, RiskParity,
+	// BlackLitterman). Cannot be combined with Shrinkage, and rejected by
+	// path-only objectives.
+	LedoitWolf bool
 
 	boundsResolved bool
 }
@@ -601,7 +613,10 @@ func Solve(returns [][]float64, periodsPerYear float64, spec Spec) (Result, erro
 			res.Sortino = metrics.Sortino(buf, spec.RiskFree, periodsPerYear)
 		}
 		if spec.Objective == RiskParity {
-			_, cov := meanCov(returns, periodsPerYear)
+			_, cov, covErr := meanCovSpec(returns, periodsPerYear, spec)
+			if covErr != nil {
+				return Result{}, covErr
+			}
 			marginal := matVec(cov, res.Weights)
 			variance := dot(res.Weights, marginal)
 			for i, w := range res.Weights {
@@ -658,7 +673,10 @@ func solvePanel(returns [][]float64, periodsPerYear float64, spec Spec) (Result,
 	case MaxSortino, ReturnToDrawdown, MinUlcer, MaxWorst5y:
 		return solveSeries(returns, periodsPerYear, spec)
 	}
-	mu, cov := meanCov(returns, periodsPerYear)
+	mu, cov, err := meanCovSpec(returns, periodsPerYear, spec)
+	if err != nil {
+		return Result{}, err
+	}
 	return solve(mu, cov, spec)
 }
 
@@ -757,6 +775,38 @@ func maximizeSimplex(n int, maxW float64, score func([]float64) (float64, bool))
 		}
 	}
 	return best
+}
+
+// meanCovSpec returns meanCov when no shrinkage is requested (preserving the
+// exact historical sample covariance), or applies metrics.ShrinkageCovariance /
+// metrics.LedoitWolfCovariance and annualizes by periodsPerYear.
+func meanCovSpec(returns [][]float64, periodsPerYear float64, spec Spec) ([]float64, [][]float64, error) {
+	if spec.Shrinkage == 0 && !spec.LedoitWolf {
+		mu, cov := meanCov(returns, periodsPerYear)
+		return mu, cov, nil
+	}
+	mu := make([]float64, len(returns))
+	for i, r := range returns {
+		mu[i] = metrics.Mean(r) * periodsPerYear
+	}
+	var (
+		cov [][]float64
+		err error
+	)
+	if spec.LedoitWolf {
+		cov, _, err = metrics.LedoitWolfCovariance(returns)
+	} else {
+		cov, err = metrics.ShrinkageCovariance(returns, spec.Shrinkage)
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	for i := range cov {
+		for j := range cov[i] {
+			cov[i][j] *= periodsPerYear
+		}
+	}
+	return mu, cov, nil
 }
 
 // meanCov returns the mean vector and covariance matrix of the per-asset
