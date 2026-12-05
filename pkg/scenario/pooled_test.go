@@ -132,3 +132,24 @@ func TestPooledBootstrapMeanBlockOne(t *testing.T) {
 		t.Errorf("%d of %d transitions continued a block, want ~0", runs, len(s)-1)
 	}
 }
+
+// Block starts are uniform over the pool's observations, so a series weighs
+// in proportion to its length: a 10-year stub beside a 90-year history opens
+// a tenth of the blocks, not half of them.
+func TestPooledBootstrapWeightsSeriesByLength(t *testing.T) {
+	stub, long := make([]float64, 10), make([]float64, 90)
+	for i := range stub {
+		stub[i] = 1
+	}
+	p := PooledBootstrap{Series: [][]float64{stub, nil, long}, MeanBlock: 1, Periods: 200_000}
+	seq := p.Draw(rand.New(rand.NewPCG(5, 6)))
+	ones := 0
+	for _, v := range seq {
+		if v == 1 {
+			ones++
+		}
+	}
+	if share := float64(ones) / float64(len(seq)); math.Abs(share-0.10) > 0.005 {
+		t.Errorf("stub share = %.3f, want 0.10 (its share of the pool's years)", share)
+	}
+}

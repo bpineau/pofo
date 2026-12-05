@@ -314,7 +314,7 @@ func TestDeterminismSources(t *testing.T) {
 		"block-bootstrap":      "77652b7162cd09d1acde72aa6fa86e86a309f40f0086b2bb6aa420cc3464b13b",
 		"stationary-bootstrap": "3668128bc14b7ae2189086302e0a9dfc89e72b5c5589dc7e7135c4c8e9ee8694",
 		"historical-cohorts":   "efba101dbadc7611bb1093fab34c7911f88f19b29291a66ae80234399926fef6",
-		"pooled-bootstrap":     "42ad8a25aac7d2337b82f152403991919e937e429958347ced5279acd5b7c416",
+		"pooled-bootstrap":     "bddfafc2abe83cbd7f3af9e2f7e2c9c652607d8c8256628dc3a403320b2c11f7",
 	}
 	for _, c := range determinismSources() {
 		d := newDigest()
