@@ -33,6 +33,7 @@ import (
 const (
 	keyName            = "name"                   // Series.Name
 	keyCurrency        = "currency"               // Series.Currency
+	keyKind            = "kind"                   // Series.Kind ("rate", "price_index")
 	keyJunctions       = "junctions"              // Series.Junctions, comma-separated ISO dates
 	keySimulatedBefore = "simulated-before"       // Series.SimulatedBefore, one ISO date
 	keyEnds            = "ends"                   // Series.Ends, one ISO date, then an optional free-text reason
@@ -43,7 +44,7 @@ const (
 )
 
 // seriesKeys lists the metadata keys in the order WriteCSV writes them.
-var seriesKeys = []string{keyName, keyCurrency, keySimulatedBefore, keyFullySimulated, keyJunctions, keyEnds, keyCadence, keyWarnings, keyFXBefore}
+var seriesKeys = []string{keyName, keyCurrency, keyKind, keySimulatedBefore, keyFullySimulated, keyJunctions, keyEnds, keyCadence, keyWarnings, keyFXBefore}
 
 // ReadSeriesCSV reads either supported CSV layout, detecting it from the
 // first data or column-header row. A date,value file uses id as its symbol;
@@ -284,6 +285,10 @@ func metadataValue(s *Series, key string) string {
 		return strings.TrimSpace(s.Name)
 	case keyCurrency:
 		return strings.TrimSpace(s.Currency)
+	case keyKind:
+		if s.Kind != KindPrice {
+			return string(s.Kind)
+		}
 	case keySimulatedBefore:
 		if !s.SimulatedBefore.IsZero() {
 			return s.SimulatedBefore.Format(time.DateOnly)
@@ -354,6 +359,15 @@ type csvRow struct {
 // metadata applies one header; an unknown key is ignored, as any comment.
 func (b *seriesBuilder) metadata(n int, key, val string) error {
 	switch key {
+	case keyKind:
+		switch SeriesKind(val) {
+		case KindPrice, "price":
+			b.s.Kind = KindPrice
+		case KindRate, KindPriceIndex:
+			b.s.Kind = SeriesKind(val)
+		default:
+			return fmt.Errorf("line %d: unknown series kind %q", n, val)
+		}
 	case keyFullySimulated:
 		v, err := strconv.ParseBool(val)
 		if err != nil {
@@ -436,6 +450,9 @@ func (b *seriesBuilder) series() (*Series, error) {
 				b.rows[i-1].line, r.line, r.p.Date.Format(time.DateOnly))
 		}
 		b.s.Points[i] = r.p
+	}
+	if b.s.Kind == KindPrice {
+		b.s.Kind = kindForSymbol(b.s.Symbol)
 	}
 	return b.s, nil
 }

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -124,6 +125,15 @@ func NewClient(cacheDir string) *Client {
 		retryDelay:      time.Second,
 		memo:            make(map[string]memoEntry),
 	}
+}
+
+// NewOfflineClient returns a Client with Offline set so no network request is
+// ever issued. Pass an empty cacheDir to read only the embedded bundle and
+// offline snapshots, or DefaultCacheDir to also read cached quotes from disk.
+func NewOfflineClient(cacheDir string) *Client {
+	c := NewClient(cacheDir)
+	c.Offline = true
+	return c
 }
 
 // resolution is the cached mapping from an ISIN to a quotable instrument.
@@ -243,6 +253,9 @@ func (c *Client) fetch(ctx context.Context, id string, from time.Time, spec fetc
 	// refusal stays itself, the instrument having been found.
 	if err != nil && (c.Offline || cacheOnly(ctx)) && !errors.Is(err, ErrWrongCurrency) {
 		return nil, fmt.Errorf("%s: %w", canonical, ErrOffline)
+	}
+	if err == nil && s != nil && s.Kind == KindPrice {
+		s.Kind = kindForSymbol(s.Symbol)
 	}
 	return s, err
 }
@@ -1068,25 +1081,37 @@ type memoEntry struct {
 
 func (c *Client) memoizedContext(ctx context.Context, key string) (*Series, bool) {
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	e, ok := c.memo[key]
-	if !ok {
-		return nil, false
-	}
-	if c.MemoTTL > 0 && time.Since(e.at) > c.MemoTTL {
+	if ok && c.MemoTTL > 0 && time.Since(e.at) > c.MemoTTL {
 		delete(c.memo, key)
+		ok = false
+	}
+	c.mu.Unlock()
+	if !ok {
 		return nil, false
 	}
 	if cacheOnly(ctx) && (e.series.cacheRelaxed || !e.series.cacheFetchedAt.IsZero() && time.Since(e.series.cacheFetchedAt) > c.MaxAge) {
 		return nil, false
 	}
-	return e.series, true
+	// Shallow-copy the Series header while sharing the capacity-clipped
+	// read-only slices stored by memoize: metadata edits and slice appends
+	// cannot corrupt the cache, without copying ~0.5 MB per hot read.
+	// Callers that mutate Points elements in place must call Series.Clone().
+	cp := *e.series
+	return &cp, true
 }
 
 func (c *Client) memoize(key string, s *Series) {
+	cl := s.Clone()
+	if cl != nil {
+		cl.Points = slices.Clip(cl.Points)
+		cl.Dividends = slices.Clip(cl.Dividends)
+		cl.Junctions = slices.Clip(cl.Junctions)
+		cl.Warnings = slices.Clip(cl.Warnings)
+	}
 	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.memo[key] = memoEntry{series: s, at: time.Now()}
+	c.memo[key] = memoEntry{series: cl, at: time.Now()}
+	c.mu.Unlock()
 }
 
 func (c *Client) get(ctx context.Context, rawURL string) ([]byte, error) {

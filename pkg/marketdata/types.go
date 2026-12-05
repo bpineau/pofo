@@ -142,17 +142,35 @@ func MergeDividends(dst []Dividend, events ...Dividend) []Dividend {
 	return dst
 }
 
+// SeriesKind identifies what the values in Series.Points represent so
+// return and statistics helpers can refuse meaningless operations even
+// after renaming a series via Series.WithSymbol.
+type SeriesKind string
+
+const (
+	// KindPrice is a price or total-return index level (the default zero value).
+	KindPrice SeriesKind = ""
+	// KindRate is an annualized percent rate or yield level (^IRX, ^ESTR,
+	// TBILL-3M...). Such series may be zero or negative and must be converted
+	// with [CashIndex] before computing returns or price statistics.
+	KindRate SeriesKind = "rate"
+	// KindPriceIndex is a consumer price / inflation index (^HICP-FR, ^CPI-US...)
+	// used to deflate nominal series via [Series.Deflate].
+	KindPriceIndex SeriesKind = "price_index"
+)
+
 // Series is the price history of one asset, sorted by ascending date.
 type Series struct {
 	// Cache provenance is internal: it prevents strict cache-only callers from
 	// inheriting the relaxed Offline or failed-refresh fallback through memoization.
 	cacheFetchedAt time.Time
 	cacheRelaxed   bool
-	Symbol         string  // the identifier it was fetched or loaded under (canonical)
-	Name           string  // display name, from the source or the catalog; may be empty
-	Currency       string  // ISO code of Points (major unit); "" for rates and indices without one
-	Source         string  // "yahoo", "stooq", "ft", "morningstar", "simdata", "refdata"...
-	Points         []Point // strictly ascending dates, one per session
+	Symbol         string     // the identifier it was fetched or loaded under (canonical)
+	Name           string     // display name, from the source or the catalog; may be empty
+	Currency       string     // ISO code of Points (major unit); "" for rates and indices without one
+	Source         string     // "yahoo", "stooq", "ft", "morningstar", "simdata", "refdata"...
+	Kind           SeriesKind // what Points represent: KindPrice (""), KindRate or KindPriceIndex
+	Points         []Point    // strictly ascending dates, one per session
 	// Cadence is the explicit periods per year of a sampled return path.
 	// Zero infers it from dates. Panel.Series preserves its measured cadence.
 	Cadence float64

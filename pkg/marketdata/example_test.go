@@ -342,7 +342,10 @@ func ExampleNewSeries() {
 		panic(err)
 	}
 	fmt.Println(s.Len(), s.Values())
-	r := s.Returns()
+	r, err := s.Returns()
+	if err != nil {
+		panic(err)
+	}
 	fmt.Printf("%+.2f%% %+.2f%%\n", 100*r[0], 100*r[1])
 
 	_, err = marketdata.NewSeries("MY-BOOK", []time.Time{dates[1], dates[0]}, []float64{1, 2})
@@ -443,7 +446,11 @@ func Example_priceHistory() {
 	if err != nil {
 		panic(err)
 	}
-	dates, closes, returns := iwda.Dates(), iwda.Values(), iwda.Returns()
+	dates, closes := iwda.Dates(), iwda.Values()
+	returns, err := iwda.Returns()
+	if err != nil {
+		panic(err)
+	}
 	monthEnds, err := iwda.Resample(marketdata.Monthly)
 	if err != nil {
 		panic(err)

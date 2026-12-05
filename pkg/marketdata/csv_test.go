@@ -85,6 +85,7 @@ func TestWriteCSVRoundTrip(t *testing.T) {
 			Symbol:          "TREASURY-LONG-YIELD",
 			Name:            "US long Treasury yield: percent",
 			Currency:        "USD",
+			Kind:            KindRate,
 			SimulatedBefore: d(1973, 1, 3),
 			Junctions:       []time.Time{d(1973, 1, 4), d(1977, 2, 15)},
 			Ends:            d(1977, 2, 15),

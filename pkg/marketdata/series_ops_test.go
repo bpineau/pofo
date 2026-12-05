@@ -45,8 +45,11 @@ func TestNewSeries(t *testing.T) {
 	}
 
 	empty, err := NewSeries("E", nil, nil)
-	if err != nil || empty.Len() != 0 || empty.Returns() != nil {
+	if err != nil || empty.Len() != 0 {
 		t.Errorf("empty: %v, %+v", err, empty)
+	}
+	if r, rerr := empty.Returns(); rerr != nil || r != nil {
+		t.Errorf("empty.Returns() = (%v, %v), want (nil, nil)", r, rerr)
 	}
 
 	for name, tc := range map[string]struct {
@@ -81,7 +84,10 @@ func TestSeriesSlices(t *testing.T) {
 		t.Error("Dates aliases the points")
 	}
 
-	got := s.Returns()
+	got, err := s.Returns()
+	if err != nil {
+		t.Fatalf("s.Returns(): %v", err)
+	}
 	want := []float64{1, 0.65} // 2/1-1, 3.3/2-1
 	if len(got) != len(want) {
 		t.Fatalf("returns = %v", got)
@@ -93,11 +99,11 @@ func TestSeriesSlices(t *testing.T) {
 	}
 
 	var null *Series
-	if null.Len() != 0 || len(null.Dates()) != 0 || len(null.Values()) != 0 || null.Returns() != nil {
+	if r, rerr := null.Returns(); null.Len() != 0 || len(null.Dates()) != 0 || len(null.Values()) != 0 || r != nil || rerr != nil {
 		t.Error("a nil series is not empty")
 	}
-	if one := mustSeries(t, "O", date(2024, 1, 2)); one.Returns() != nil {
-		t.Errorf("single point: returns = %v, want nil", one.Returns())
+	if one := mustSeries(t, "O", date(2024, 1, 2)); func() bool { r, rerr := one.Returns(); return rerr != nil || r != nil }() {
+		t.Errorf("single point: want (nil, nil)")
 	}
 }
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -118,6 +119,53 @@ func RateSymbols() []string {
 // RateName returns the display name of a rate symbol, or "" if unknown.
 func RateName(symbol string) string { return policyRates[symbol].name }
 
+// IsRate reports whether id names an annualized percent rate or yield level
+// (policy rate, money-market rate, Treasury yield) rather than an investable
+// price or total-return index. Such series may be zero or negative and must be
+// converted with [CashIndex] before computing returns or price statistics.
+func IsRate(id string) bool {
+	base, _ := SplitSim(id)
+	s := strings.ToUpper(strings.TrimSpace(base))
+	if isPolicyRate(s) || isRateSymbol(s) {
+		return true
+	}
+	return s == "TBILL-3M" || s == "TREASURY-LONG-YIELD" || strings.HasSuffix(s, "-YIELD")
+}
+
+// IsPriceIndex reports whether id names an inflation / consumer price index
+// (^HICP-*, ^CPI-*). Such series measure purchasing power for [Series.Deflate]
+// rather than an investable total-return asset.
+func IsPriceIndex(id string) bool {
+	base, _ := SplitSim(id)
+	s := strings.ToUpper(strings.TrimSpace(base))
+	return strings.HasPrefix(s, "^HICP") || strings.HasPrefix(s, "^CPI")
+}
+
+// kindForSymbol classifies a canonical identifier into its SeriesKind.
+func kindForSymbol(id string) SeriesKind {
+	switch {
+	case IsRate(id):
+		return KindRate
+	case IsPriceIndex(id):
+		return KindPriceIndex
+	default:
+		return KindPrice
+	}
+}
+
+// isRate reports whether s carries annualized rate levels rather than prices,
+// checking the explicit Kind first and falling back to IsRate(s.Symbol) for
+// caller-constructed Series literals.
+func (s *Series) isRate() bool {
+	if s == nil {
+		return false
+	}
+	if s.Kind != KindPrice {
+		return s.Kind == KindRate
+	}
+	return IsRate(s.Symbol)
+}
+
 // fetchPolicyRate serves a rate symbol through the normal disk cache, trying
 // its sources in order. No cleaning pass runs on it: these are published
 // official levels, and the repairs that protect prices (dropouts, denomination
@@ -129,7 +177,7 @@ func (c *Client) fetchPolicyRate(ctx context.Context, symbol string, from time.T
 		for _, src := range spec.sources {
 			pts, err := c.fetchRateFrom(ctx, src, spec.monthly)
 			if err == nil {
-				return (&Series{Symbol: symbol, Name: spec.name, Source: src.provider, Points: pts}).Trim(from, time.Time{}), nil
+				return (&Series{Symbol: symbol, Name: spec.name, Source: src.provider, Kind: KindRate, Points: pts}).Trim(from, time.Time{}), nil
 			}
 			if ctx.Err() != nil {
 				return nil, err

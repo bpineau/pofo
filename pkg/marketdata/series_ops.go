@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"time"
 
@@ -45,7 +46,7 @@ func NewSeries(symbol string, dates []time.Time, values []float64) (*Series, err
 				symbol, i, points[i].Date.Format(time.DateOnly), i-1, points[i-1].Date.Format(time.DateOnly))
 		}
 	}
-	return &Series{Symbol: symbol, Points: points}, nil
+	return &Series{Symbol: symbol, Kind: kindForSymbol(symbol), Points: points}, nil
 }
 
 // Len is the number of points; zero for a nil series.
@@ -82,20 +83,47 @@ func (s *Series) Values() []float64 {
 // whatever separates two points, a session on a daily series, a month on a
 // resampled one.
 //
-// It reads every step as it is: a step into one of the series' Junctions is
-// returned like any other, and a caller working on a series that declares
-// some must skip those steps itself (NewPanel does). It is meaningless on a
-// rate or a yield, which is a percent LEVEL, not a price.
-func (s *Series) Returns() []float64 {
-	return metrics.Returns(s.Values())
+// Annualized rate levels ([KindRate], [IsRate]) are rejected because their
+// values are percent rates rather than prices (convert with [CashIndex] first).
+// Series spanning a definition junction ([Series.Junctions]) are also rejected
+// because the step into a junction is not a market move (trim past the
+// junction with [Series.Trim] or use [NewPanel], which drops junction steps).
+func (s *Series) Returns() ([]float64, error) {
+	if err := s.checkReturnable("Returns"); err != nil {
+		return nil, err
+	}
+	return metrics.Returns(s.Values()), nil
+}
+
+// checkReturnable rejects rate series and series whose active span crosses a
+// declared definition junction.
+func (s *Series) checkReturnable(op string) error {
+	if s == nil {
+		return nil
+	}
+	if s.isRate() {
+		return fmt.Errorf("marketdata: %s %s: annualized rate level, not a price series (use CashIndex first)", op, s.symbol())
+	}
+	if len(s.Points) >= 2 {
+		if j, ok := s.junctionIn(s.First().Date, s.Last().Date); ok {
+			return fmt.Errorf("marketdata: %s %s: definition junction on %s inside [%s, %s] (trim with Series.Trim or use NewPanel)",
+				op, s.symbol(), j.Format(time.DateOnly), s.First().Date.Format(time.DateOnly), s.Last().Date.Format(time.DateOnly))
+		}
+	}
+	return nil
 }
 
 // Stats is metrics.Compute over the series' dates and closes: CAGR,
 // volatility, drawdowns and the rest, annualized at the series' own cadence
 // (252 on daily closes, 12 on a month-end series such as Panel.Series
-// returns). The closes must be positive, so it is meaningless on a rate or a
-// yield; the error names the series.
+// returns). The closes must be positive. Annualized rate levels ([KindRate],
+// [IsRate]) and series spanning a declared definition junction
+// ([Series.Junctions]) are rejected; convert a rate with [CashIndex] or use
+// [Series.Trim] / [NewPanel] to avoid crossing a junction.
 func (s *Series) Stats() (metrics.Stats, error) {
+	if err := s.checkReturnable("Stats"); err != nil {
+		return metrics.Stats{}, err
+	}
 	var cadence float64
 	if s != nil {
 		cadence = s.Cadence
@@ -105,6 +133,33 @@ func (s *Series) Stats() (metrics.Stats, error) {
 		return metrics.Stats{}, fmt.Errorf("marketdata: %s: %w", s.symbol(), err)
 	}
 	return st, nil
+}
+
+// Clone returns an independent deep copy of s whose slices (Points,
+// Dividends, Junctions, Warnings) can be modified without affecting s or any
+// client memoization cache. A nil receiver returns nil.
+func (s *Series) Clone() *Series {
+	if s == nil {
+		return nil
+	}
+	out := *s
+	out.Points = slices.Clone(s.Points)
+	out.Dividends = slices.Clone(s.Dividends)
+	out.Junctions = slices.Clone(s.Junctions)
+	out.Warnings = slices.Clone(s.Warnings)
+	return &out
+}
+
+// WithSymbol returns a detached copy of s with Symbol set to symbol, without
+// mutating the receiver. Useful when labelling columns for [NewPanel] from
+// client-loaded series. A nil receiver returns nil.
+func (s *Series) WithSymbol(symbol string) *Series {
+	if s == nil {
+		return nil
+	}
+	out := s.Clone()
+	out.Symbol = symbol
+	return out
 }
 
 // Trim returns s restricted to [from, to] (inclusive civil dates; a zero bound
@@ -415,19 +470,17 @@ type Aligned struct {
 	Levels [][]float64 // Levels[i][t]: closes of IDs[i] on Dates[t], forward-filled
 }
 
-// AlignSeries is Align with its trap closed: it aligns list on the union of
-// the series' dates inside [from, to] exactly as Align does, but refuses,
-// with an error naming the series, to forward-fill a level it does not have.
+// AlignSeries aligns list on the sorted union of the series' quoting days
+// inside [from, to] and forward-fills each series across days it did not
+// quote, refusing with an error naming the series whenever forward-filling
+// would have to invent a pre-history level.
 //
-// from must be at or after every series' first quote (Align would fill the
-// dates before it with ZEROS) and at or before every series' last quote (a
-// series whose whole history precedes the window would be one level held
-// flat, with a zero return on every step). A zero from means CommonWindow's
-// start; a zero to is open-ended, and a series ending before to is then held
-// flat at its last close after it, as Align does. Both bounds are read as
-// civil dates, like every Point.Date. A nil or empty series, an
-// empty list, to before from and a window no series quotes in are errors
-// too.
+// from must be at or after every series' first quote and at or before every
+// series' last quote. A zero from means CommonWindow's start; a zero to is
+// open-ended, and a series ending before to is then held flat at its last
+// close after it. Both bounds are read as civil dates, like every Point.Date.
+// A nil or empty series, an empty list, to before from and a window no series
+// quotes in are errors too.
 func AlignSeries(list []*Series, from, to time.Time) (*Aligned, error) {
 	if len(list) == 0 {
 		return nil, errors.New("marketdata: AlignSeries: no series")

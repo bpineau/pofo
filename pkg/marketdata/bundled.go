@@ -65,6 +65,9 @@ func Bundled(id string) (*Series, error) {
 					"Client.FetchExtended(%q) its real quotes: %w", asset, asset+"SIM", asset, fs.ErrNotExist)
 			}
 			s.Symbol, s.Source, s.Currency = bundledID(asset, index), "simdata", e.Currency
+			if s.Kind == KindPrice {
+				s.Kind = kindForSymbol(s.Symbol)
+			}
 			markSimdataProvenance(s)
 			return s, nil
 		}
@@ -76,6 +79,9 @@ func Bundled(id string) (*Series, error) {
 		}
 		if found {
 			s.Symbol, s.Source, s.Currency = CanonicalID(id), "refdata", refdataCurrency(id)
+			if s.Kind == KindPrice {
+				s.Kind = kindForSymbol(s.Symbol)
+			}
 			return s, nil
 		}
 	}
