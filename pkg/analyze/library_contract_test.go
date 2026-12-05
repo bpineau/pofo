@@ -164,7 +164,7 @@ func TestPortfolioStudyAdjustmentsAndJSON(t *testing.T) {
 	}
 	cpi, _ := marketdata.NewSeries("CPI", ds, levels)
 	sp, _ := portfolio.NewSpec("example", portfolio.Line{ID: "IWDA", Weight: .6}, portfolio.Line{ID: "AGGH", Weight: .4})
-	st, err := analyze.Portfolio(context.Background(), src, sp, analyze.Options{Inflation: cpi, RiskFree: .02})
+	st, err := analyze.Portfolio(context.Background(), src, sp, analyze.Options{Currency: "EUR", Inflation: cpi, RiskFree: .02})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +180,7 @@ func TestPortfolioExplicitSimulation(t *testing.T) {
 	src := newFake()
 	spec, _ := portfolio.NewSpec("example", portfolio.Line{ID: "IWDA", Weight: .6}, portfolio.Line{ID: "AGGH", Weight: .4})
 	settings := portfolio.SimOptions{RebalancePeriod: portfolio.Monthly, TransactionCost: .001}
-	charged, err := analyze.Portfolio(context.Background(), src, spec, analyze.Options{Simulation: &settings})
+	charged, err := analyze.Portfolio(context.Background(), src, spec, analyze.Options{Currency: "EUR", Simulation: &settings})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,18 +192,18 @@ func TestPortfolioExplicitSimulation(t *testing.T) {
 		t.Fatal("execution costs not passed to simulator")
 	}
 	settings.TransactionCost = 0
-	free, err := analyze.Portfolio(context.Background(), src, spec, analyze.Options{Simulation: &settings})
+	free, err := analyze.Portfolio(context.Background(), src, spec, analyze.Options{Currency: "EUR", Simulation: &settings})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if free.Stats.CAGR <= charged.Stats.CAGR {
 		t.Fatal("costs do not reduce time-weighted performance")
 	}
-	if _, err := analyze.Portfolio(context.Background(), src, spec, analyze.Options{Simulation: &settings, Rebalance: 30}); err == nil {
+	if _, err := analyze.Portfolio(context.Background(), src, spec, analyze.Options{Currency: "EUR", Simulation: &settings, Rebalance: 30}); err == nil {
 		t.Fatal("conflicting rebalance options accepted")
 	}
 	spec.RebalanceDays = 0
-	if _, err := analyze.Portfolio(context.Background(), src, spec, analyze.Options{Simulation: &settings}); err == nil {
+	if _, err := analyze.Portfolio(context.Background(), src, spec, analyze.Options{Currency: "EUR", Simulation: &settings}); err == nil {
 		t.Fatal("conflicting spec directive accepted")
 	}
 }
@@ -220,14 +220,14 @@ func TestPortfolioExplicitFinancing(t *testing.T) {
 		values[i] = 2
 	}
 	cash, _ := marketdata.NewSeries("RATE", ds, values)
-	study, err := analyze.Portfolio(context.Background(), src, spec, analyze.Options{Financing: cash})
+	study, err := analyze.Portfolio(context.Background(), src, spec, analyze.Options{Currency: "EUR", Financing: cash})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if study.Portfolio.Cash != cash || study.Portfolio.Assets[0].Weight != .9 {
 		t.Fatal("financing or exposure not passed through")
 	}
-	if _, err := analyze.Portfolio(context.Background(), src, spec, analyze.Options{FinancingID: "not supplied"}); err == nil {
+	if _, err := analyze.Portfolio(context.Background(), src, spec, analyze.Options{Currency: "EUR", FinancingID: "not supplied"}); err == nil {
 		t.Fatal("missing explicit financing was silently ignored")
 	}
 }

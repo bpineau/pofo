@@ -135,8 +135,9 @@ func Portfolio(ctx context.Context, src Source, spec *portfolio.Spec, opt Option
 			base, _ := marketdata.SplitSim(id)
 			return src.Fees(ctx, base)
 		},
-		BorrowSpread: borrowSpread,
-		BaseCurrency: opt.Currency,
+		BorrowSpread:       borrowSpread,
+		BaseCurrency:       opt.Currency,
+		AllowMixedCurrency: opt.AllowMixedCurrency,
 	}
 	if eff.Leverage {
 		// A rate is a percent LEVEL: fetched as is, never converted.

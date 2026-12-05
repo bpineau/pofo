@@ -202,7 +202,7 @@ func TestPortfolioCompositionMatchesSuggest(t *testing.T) {
 		portfolio.Line{ID: "IWDA", Weight: 0.5, Fees: -1},
 		portfolio.Line{ID: "IGLN", Weight: 0.2, Fees: -1},
 		portfolio.Line{ID: "AGGH", Weight: 0.3, Fees: -1}) // not in the catalog
-	study, err := analyze.Portfolio(ctx, newFake(), spec, analyze.Options{})
+	study, err := analyze.Portfolio(ctx, newFake(), spec, analyze.Options{Currency: "EUR"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -436,7 +436,7 @@ func TestRefusedRequests(t *testing.T) {
 func TestSpecDirectivesWarned(t *testing.T) {
 	src := newFake()
 	opt := parseSpec(t, "#meta optimize:max-sharpe\n60 IWDA\n40 AGGH\n")
-	study, err := analyze.Portfolio(ctx, src, opt, analyze.Options{})
+	study, err := analyze.Portfolio(ctx, src, opt, analyze.Options{Currency: "EUR"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -451,18 +451,25 @@ func TestSpecDirectivesWarned(t *testing.T) {
 		t.Errorf("warnings %q lack the currencies note", study.Warnings)
 	}
 	lev := parseSpec(t, "#meta leverage:on\n100 IWDA\n50 AGGH\n")
-	if study, err = analyze.Portfolio(ctx, src, lev, analyze.Options{}); err != nil {
+	if study, err = analyze.Portfolio(ctx, src, lev, analyze.Options{Currency: "EUR"}); err != nil {
 		t.Fatal(err)
 	}
 	if !hasWarning(study.Warnings, "financing rate ^IRX unavailable") || !study.Portfolio.Leverage {
 		t.Errorf("warnings %q lack the financing note", study.Warnings)
+	}
+	// Mixed native currencies without Currency must fail by default unless AllowMixedCurrency is set.
+	if _, err := analyze.Portfolio(ctx, src, opt, analyze.Options{}); err == nil {
+		t.Error("mixed currencies with empty Currency accepted by default")
+	}
+	if _, err := analyze.Portfolio(ctx, src, opt, analyze.Options{AllowMixedCurrency: true}); err != nil {
+		t.Errorf("AllowMixedCurrency failed: %v", err)
 	}
 }
 
 // A portfolio its withdrawals exhaust is studied up to the ruin, and says so.
 func TestPortfolioRuin(t *testing.T) {
 	spec := parseSpec(t, "#meta capital:1000\n#meta withdraw:100/month\n100 AGGH\n")
-	study, err := analyze.Portfolio(ctx, newFake(), spec, analyze.Options{})
+	study, err := analyze.Portfolio(ctx, newFake(), spec, analyze.Options{Currency: "EUR"})
 	if err != nil {
 		t.Fatal(err)
 	}

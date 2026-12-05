@@ -34,9 +34,17 @@ type BuildOptions struct {
 	BorrowSpread float64
 
 	// BaseCurrency is the currency the fetched series are expected to be
-	// quoted in. When set, holdings whose currency is unknown are flagged
-	// in Portfolio.Warnings (they cannot have been converted).
+	// quoted in. When set, holdings whose currency is unknown are rejected
+	// unless AllowMixedCurrency is true (in which case a warning is recorded).
 	BaseCurrency string
+
+	// AllowMixedCurrency opts out of Build's default strict currency check.
+	// By default (false), Build rejects mixed currencies across holdings and
+	// rejects an unknown holding currency when BaseCurrency is set, preventing
+	// unconverted multi-currency prices from being summed 1:1. Set true only
+	// when intentionally combining unconverted series (warnings are still
+	// recorded on Portfolio.Warnings).
+	AllowMixedCurrency bool
 }
 
 // Build resolves a parsed Spec into a Portfolio ready for Simulate: each
@@ -113,6 +121,9 @@ func Build(spec *Spec, opt BuildOptions) (*Portfolio, error) {
 		if s.Currency != "" {
 			currencies[s.Currency] = true
 		} else if opt.BaseCurrency != "" {
+			if !opt.AllowMixedCurrency {
+				return nil, fmt.Errorf("portfolio %s, asset %q: unknown currency, cannot verify %s", spec.Name, h.ID, opt.BaseCurrency)
+			}
 			p.Warnings = append(p.Warnings, fmt.Sprintf(
 				"%s: unknown currency, left unconverted", s.Symbol))
 		}
@@ -123,6 +134,9 @@ func Build(spec *Spec, opt BuildOptions) (*Portfolio, error) {
 			list = append(list, c)
 		}
 		sort.Strings(list)
+		if !opt.AllowMixedCurrency {
+			return nil, fmt.Errorf("portfolio %s: mixed currencies (%s); convert every holding to one currency first or set AllowMixedCurrency", spec.Name, strings.Join(list, ", "))
+		}
 		p.Warnings = append(p.Warnings, fmt.Sprintf(
 			"mixed currencies (%s), no FX conversion applied", strings.Join(list, ", ")))
 	}

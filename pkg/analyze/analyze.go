@@ -73,8 +73,9 @@ type Options struct {
 	// matrix. Zero uses common quote dates; Monthly suits different closing
 	// times. No forward-filled returns enter the matrix.
 	CorrelationFrequency marketdata.Frequency
-	Currency             string    // evaluation currency (ISO code); "" = native
-	Sim                  bool      // splice bundled backcasts (the SIM convention, see Asset and Portfolio)
+	Currency           string    // evaluation currency (ISO code); "" = native
+	AllowMixedCurrency bool      // opt out of rejecting mixed or unknown holding currencies in Portfolio
+	Sim                bool      // splice bundled backcasts (the SIM convention, see Asset and Portfolio)
 	Benchmark            string    // identifier for the relative statistics; "" = none
 	From, To             time.Time // study window; zero = open on that side
 	Rebalance            int       // rebalancing period in days for a portfolio; 0 = DefaultRebalance, negative = never

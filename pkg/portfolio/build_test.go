@@ -113,7 +113,11 @@ func TestBuildCurrencyWarnings(t *testing.T) {
 		"EQ": buildTestSeries("EQ", "USD"),
 		"BD": buildTestSeries("BD", ""),
 	}
-	p, err := Build(spec, BuildOptions{Fetch: fetchFrom(series), BaseCurrency: "EUR"})
+	// Default (strict) rejects unknown currency when BaseCurrency is set and mixed currencies.
+	if _, err := Build(spec, BuildOptions{Fetch: fetchFrom(series), BaseCurrency: "EUR"}); err == nil {
+		t.Fatal("default Build should reject unknown currency when BaseCurrency is set")
+	}
+	p, err := Build(spec, BuildOptions{Fetch: fetchFrom(series), BaseCurrency: "EUR", AllowMixedCurrency: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +127,10 @@ func TestBuildCurrencyWarnings(t *testing.T) {
 	}
 
 	series["BD"] = buildTestSeries("BD", "EUR")
-	p, err = Build(spec, BuildOptions{Fetch: fetchFrom(series), BaseCurrency: "EUR"})
+	if _, err := Build(spec, BuildOptions{Fetch: fetchFrom(series), BaseCurrency: "EUR"}); err == nil {
+		t.Fatal("default Build should reject mixed currencies")
+	}
+	p, err = Build(spec, BuildOptions{Fetch: fetchFrom(series), BaseCurrency: "EUR", AllowMixedCurrency: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +250,7 @@ func TestBuildDoesNotMutateSpecWarnings(t *testing.T) {
 		"EQ": buildTestSeries("EQ", "USD"),
 		"BD": buildTestSeries("BD", "EUR"),
 	}
-	p, err := Build(spec, BuildOptions{Fetch: fetchFrom(series)})
+	p, err := Build(spec, BuildOptions{Fetch: fetchFrom(series), AllowMixedCurrency: true})
 	if err != nil {
 		t.Fatal(err)
 	}
