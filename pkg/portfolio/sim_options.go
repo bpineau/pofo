@@ -3,7 +3,30 @@ package portfolio
 import (
 	"fmt"
 	"math"
+	"time"
 )
+
+// RebalanceState supplies the information available at a rebalance trigger
+// without exposing any future observation. Every history slice ends at Date
+// (inclusive) and is detached from the simulator's internal buffers.
+// Callbacks MUST NOT consult external data dated after Date, as doing so
+// introduces look-ahead bias.
+type RebalanceState struct {
+	// Date is the rebalance session date (00:00 UTC).
+	Date time.Time
+	// CurrentWeights holds each asset's pre-trade weight (position value
+	// divided by portfolio net value) in Portfolio.Assets order.
+	CurrentWeights []float64
+	// Dates holds the aligned simulation dates from the start of the common
+	// window through Date (inclusive).
+	Dates []time.Time
+	// Prices holds each asset's aligned, forward-filled prices through Date
+	// (inclusive), indexed [asset][date] parallel to Portfolio.Assets and Dates.
+	Prices [][]float64
+	// Index holds the portfolio's time-weighted index (base 100) through Date
+	// (inclusive, before today's external flows and trades), parallel to Dates.
+	Index []float64
+}
 
 // SimOptions configures execution of a portfolio simulation. The zero value
 // disables rebalancing and execution costs, matching Simulate(p,0).
@@ -14,6 +37,29 @@ type SimOptions struct {
 	// RebalancePeriod is Monthly, Quarterly or Yearly, triggering on the first
 	// observed trading date of each new calendar period. Empty disables it.
 	RebalancePeriod Period
+	// DriftBand triggers a rebalance whenever any asset's actual portfolio
+	// weight deviates from its active target weight by strictly more than
+	// DriftBand (an absolute fraction in (0,1), e.g. 0.05 for +-5 percentage
+	// points). Zero disables drift-band rebalancing. May be combined with a
+	// calendar schedule or used alone.
+	DriftBand float64
+	// CashflowRebalance directs external contributions toward the most
+	// underweight assets (and withdrawals from the most overweight assets) on
+	// non-rebalance flow dates so cashflows pull the portfolio back toward
+	// target weights without unnecessary selling. Requires a non-leveraged
+	// portfolio.
+	CashflowRebalance bool
+	// TargetWeights optionally supplies time-varying target weights (fractions
+	// in Portfolio.Assets order) on each rebalance trigger, enabling dynamic
+	// schedules such as glidepaths or walk-forward allocations on the same
+	// fee, leverage, cost and attribution engine. It receives a [RebalanceState]
+	// truncated to the rebalance date so strategies never need to close over
+	// full-history slices; callbacks must not use external data dated after
+	// state.Date (look-ahead bias). Requires a trigger (RebalanceDays,
+	// RebalancePeriod or DriftBand). Returned weights must be finite,
+	// nonnegative, sum to 1 (tolerance 1e-6) without Leverage, or have a
+	// positive sum <= 5 with Leverage.
+	TargetWeights func(state RebalanceState) ([]float64, error)
 	// TransactionCost is a finite fraction in [0,1) per side of traded asset
 	// notional. Flows and a coincident rebalance execute as one net trade.
 	// Initial allocation and final exit are excluded: the sampled run begins
@@ -38,6 +84,15 @@ func validateSimulation(p *Portfolio, opt SimOptions) error {
 	}
 	if opt.RebalanceDays > 0 && opt.RebalancePeriod != "" {
 		return fmt.Errorf("rebalance days and calendar period are mutually exclusive")
+	}
+	if math.IsNaN(opt.DriftBand) || math.IsInf(opt.DriftBand, 0) || opt.DriftBand < 0 || opt.DriftBand >= 1 {
+		return fmt.Errorf("drift band must be a finite fraction in [0,1)")
+	}
+	if opt.CashflowRebalance && p.Leverage {
+		return fmt.Errorf("cashflow rebalancing requires a non-leveraged portfolio")
+	}
+	if opt.TargetWeights != nil && opt.RebalanceDays == 0 && opt.RebalancePeriod == "" && opt.DriftBand == 0 {
+		return fmt.Errorf("target weights callback requires RebalanceDays, RebalancePeriod or DriftBand")
 	}
 	if math.IsNaN(opt.TransactionCost) || math.IsInf(opt.TransactionCost, 0) || opt.TransactionCost < 0 || opt.TransactionCost >= 1 {
 		return fmt.Errorf("transaction cost must be a finite fraction in [0,1)")
@@ -155,4 +210,102 @@ func tradeWithCost(current, target []float64, before, flow, rate float64) (net, 
 		return 0, 0, 0, 0, false, fmt.Errorf("execution value overflows")
 	}
 	return net, actualFlow, cost, notional, false, nil
+}
+
+// validateDynamicWeights checks the target allocation returned by
+// SimOptions.TargetWeights.
+func validateDynamicWeights(w []float64, n int, leverage bool) error {
+	if len(w) != n {
+		return fmt.Errorf("target weights returned %d entries for %d assets", len(w), n)
+	}
+	sum := 0.0
+	for i, x := range w {
+		if math.IsNaN(x) || math.IsInf(x, 0) || x < 0 {
+			return fmt.Errorf("target weight %d must be finite and nonnegative", i)
+		}
+		sum += x
+	}
+	if !leverage {
+		if math.Abs(sum-1) > 1e-6 {
+			return fmt.Errorf("target weights sum to %g, want 1", sum)
+		}
+		return nil
+	}
+	if !(sum > 0) || sum > maxWeightPct/100.0 {
+		return fmt.Errorf("leveraged target weights sum to %g, want (0,%g]", sum, maxWeightPct/100.0)
+	}
+	return nil
+}
+
+// cashflowTargetPositions distributes an external flow (contribution > 0 or
+// withdrawal < 0, with v+flow > 0) across assets to move positions toward
+// target weights without trading against the flow's direction (no sales on
+// contributions, no purchases on withdrawals).
+func cashflowTargetPositions(current, target []float64, v, flow float64) []float64 {
+	postTotal := v + flow
+	after := make([]float64, len(current))
+	copy(after, current)
+	if flow > 0 {
+		deficits := make([]float64, len(current))
+		sumDef := 0.0
+		for i, cur := range current {
+			if d := target[i]*postTotal - cur; d > 0 {
+				deficits[i] = d
+				sumDef += d
+			}
+		}
+		if sumDef > 0 {
+			for i, d := range deficits {
+				after[i] += flow * d / sumDef
+			}
+		} else {
+			for i, w := range target {
+				after[i] += flow * w
+			}
+		}
+		return after
+	}
+
+	// Withdrawal (flow < 0): draw from overweight assets first, never taking
+	// any position below zero.
+	rem := -flow
+	excess := make([]float64, len(current))
+	sumExc := 0.0
+	for i, cur := range current {
+		if e := cur - target[i]*postTotal; e > 0 {
+			excess[i] = e
+			sumExc += e
+		}
+	}
+	if sumExc > 0 {
+		take := math.Min(rem, sumExc)
+		for i, e := range excess {
+			if e == 0 {
+				continue
+			}
+			d := take * e / sumExc
+			if d > after[i] {
+				d = after[i]
+			}
+			after[i] -= d
+			rem -= d
+		}
+	}
+	// If any withdrawal remains (e.g. rounding or sumExc < -flow), draw pro
+	// rata from the remaining positive positions.
+	if rem > 1e-12 {
+		avail := 0.0
+		for _, a := range after {
+			avail += a
+		}
+		if avail > 0 {
+			for i := range after {
+				after[i] -= rem * after[i] / avail
+				if after[i] < 0 {
+					after[i] = 0
+				}
+			}
+		}
+	}
+	return after
 }

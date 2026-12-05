@@ -263,7 +263,7 @@ func validFees(pct float64) bool { return pct >= 0 && pct <= maxFeesPct }
 type Line struct {
 	ID     string  // ticker, ISIN or alias, SIM suffix allowed, as in a file
 	Weight float64 // fraction, in (0,1] normally or (0,5] with SpecOptions.Leverage
-	Fees   float64 // TER as a fraction per year, in (0, 0.20]; zero or negative when unknown
+	Fees   float64 // TER as a fraction per year, above 0 and at most 0.20; zero or negative when unknown
 }
 
 // NewSpec builds the Spec of a portfolio assembled in code rather than read
@@ -291,21 +291,67 @@ func NewSpec(name string, lines ...Line) (*Spec, error) {
 type SpecOptions struct {
 	// Leverage preserves exposures instead of normalizing their sum to 1.
 	Leverage bool
+	// Sim asks Build to fetch every holding through its SIM (backcast-extended)
+	// variant, matching "#meta sim:on".
+	Sim bool
+	// Capital is the starting amount in base currency; zero leaves it unset
+	// (relative base-100 simulation). Negative values are rejected.
+	Capital float64
+	// Contribute is an optional periodic external contribution (amount in base
+	// currency; requires Capital > 0, never percentage).
+	Contribute Flow
+	// Withdraw is an optional periodic external withdrawal (absolute amount
+	// requires Capital > 0; percentage withdrawals are scale-free).
+	Withdraw Flow
 	// RebalanceDays is a nonnegative calendar-day interval; zero means never.
 	RebalanceDays *int
-	// EnvelopeFees is the additional annual fee, as a fraction per year, in [0, 0.20].
+	// EnvelopeFees is the additional annual fee, as a fraction, in [0,0.20].
 	EnvelopeFees *float64
-	// BorrowSpread is the annual borrowing spread, as a fraction per year, in [0, 0.10].
+	// BorrowSpread is the annual borrowing spread, as a fraction, in [0,0.10].
 	BorrowSpread *float64
 }
 
 // NewSpecWith is NewSpec with directives applied BEFORE weight normalization.
 // Leverage preserves Line weights as exposures of capital (sum at most 5),
 // keeping a residual cash position. Without leverage weights are normalized.
-// Numeric options use Spec's percent-per-year units, not fractions.
+// Every weight, fee and spread is a fraction (0.005 for 0.5 %/yr).
 func NewSpecWith(name string, opt SpecOptions, lines ...Line) (*Spec, error) {
 	spec := newSpec(name)
 	spec.Leverage = opt.Leverage
+	spec.Sim = opt.Sim
+	if math.IsNaN(opt.Capital) || math.IsInf(opt.Capital, 0) || opt.Capital < 0 {
+		return nil, fmt.Errorf("capital must be finite and nonnegative")
+	}
+	if opt.Capital > 0 {
+		spec.Capital = opt.Capital
+	}
+	for _, fl := range []struct {
+		name         string
+		f            Flow
+		allowPercent bool
+		dest         *Flow
+	}{
+		{"contribute", opt.Contribute, false, &spec.Contribute},
+		{"withdraw", opt.Withdraw, true, &spec.Withdraw},
+	} {
+		if math.IsNaN(fl.f.Amount) || math.IsInf(fl.f.Amount, 0) || fl.f.Amount < 0 {
+			return nil, fmt.Errorf("%s amount must be finite and nonnegative", fl.name)
+		}
+		if fl.f.Percent && !fl.allowPercent {
+			return nil, fmt.Errorf("%s does not support percentage flows", fl.name)
+		}
+		if fl.f.Active() {
+			switch fl.f.Period {
+			case Weekly, Monthly, Quarterly, Yearly:
+			default:
+				return nil, fmt.Errorf("%s period must be week, month, quarter or year", fl.name)
+			}
+			if fl.f.Percent && fl.f.Amount >= 100 {
+				return nil, fmt.Errorf("%s percentage must be less than 100", fl.name)
+			}
+			*fl.dest = fl.f
+		}
+	}
 	if opt.RebalanceDays != nil {
 		if *opt.RebalanceDays < 0 {
 			return nil, fmt.Errorf("rebalance days must be nonnegative")
@@ -324,7 +370,7 @@ func NewSpecWith(name string, opt SpecOptions, lines ...Line) (*Spec, error) {
 		if setting.value != nil {
 			v := *setting.value
 			if math.IsNaN(v) || math.IsInf(v, 0) || v < 0 || v > setting.upper {
-				return nil, fmt.Errorf("%s must be finite percent per year in [0,%g]", setting.name, setting.upper)
+				return nil, fmt.Errorf("%s must be a finite fraction per year in [0,%g]", setting.name, setting.upper)
 			}
 			*setting.dest = v
 		}
@@ -347,7 +393,7 @@ func NewSpecWith(name string, opt SpecOptions, lines ...Line) (*Spec, error) {
 		}
 		if l.Fees > 0 {
 			if !validFees(l.Fees * 100) {
-				return nil, fmt.Errorf("line %d (%s): fees %g out of range (0-0.20 fraction/year)", i+1, id, l.Fees)
+				return nil, fmt.Errorf("line %d (%s): fees %g out of range (fraction in (0, 0.20])", i+1, id, l.Fees)
 			}
 			h.Fees = l.Fees
 		}

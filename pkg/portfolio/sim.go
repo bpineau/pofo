@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/bpineau/pofo/pkg/marketdata"
@@ -59,9 +60,8 @@ type Portfolio struct {
 	// is a cash position, negative when the portfolio is levered.
 	Leverage bool
 
-	// BorrowSpread is the yearly spread (fraction per year, e.g. 0.01 for 1 %)
-	// added to the cash rate on borrowed money (negative cash). Ignored without
-	// Leverage.
+	// BorrowSpread is the yearly spread as a fraction (0.01 = 1 %/yr) added
+	// to the cash rate on borrowed money (negative cash). Ignored without Leverage.
 	BorrowSpread float64
 
 	// Cash is the financing/deposit rate series, in annualized percent
@@ -277,12 +277,17 @@ func SimulateWith(p *Portfolio, opt SimOptions) (*SimResult, error) {
 		norm = 1
 	}
 
+	activeWeights := make([]float64, len(p.Assets))
+	for i, a := range p.Assets {
+		activeWeights[i] = a.Weight / norm
+	}
+
 	shares := make([]float64, len(p.Assets))
 	cash := 0.0
 	setShares := func(k int, total float64) {
 		invested := 0.0
-		for i, a := range p.Assets {
-			shares[i] = total * (a.Weight / norm) / prices[i][k]
+		for i := range p.Assets {
+			shares[i] = total * activeWeights[i] / prices[i][k]
 			invested += shares[i] * prices[i][k]
 		}
 		if p.Leverage {
@@ -384,6 +389,39 @@ func SimulateWith(p *Portfolio, opt SimOptions) (*SimResult, error) {
 		if opt.RebalancePeriod != "" {
 			rebalance = periodKey(dates[k], opt.RebalancePeriod) != periodKey(dates[k-1], opt.RebalancePeriod)
 		}
+		if opt.DriftBand > 0 && !rebalance {
+			for i, pos := range beforePositions {
+				if math.Abs(pos/v-activeWeights[i]) > opt.DriftBand {
+					rebalance = true
+					break
+				}
+			}
+		}
+		if rebalance && opt.TargetWeights != nil {
+			curWeights := make([]float64, len(shares))
+			for i, pos := range beforePositions {
+				curWeights[i] = pos / v
+			}
+			histPrices := make([][]float64, len(prices))
+			for i, ps := range prices {
+				histPrices[i] = slices.Clone(ps[:k+1])
+			}
+			state := RebalanceState{
+				Date:           dates[k],
+				CurrentWeights: curWeights,
+				Dates:          slices.Clone(dates[:k+1]),
+				Prices:         histPrices,
+				Index:          slices.Clone(index[:k+1]),
+			}
+			nw, err := opt.TargetWeights(state)
+			if err != nil {
+				return nil, fmt.Errorf("target weights on %s: %w", dates[k].Format(time.DateOnly), err)
+			}
+			if err := validateDynamicWeights(nw, len(shares), p.Leverage); err != nil {
+				return nil, fmt.Errorf("target weights on %s: %w", dates[k].Format(time.DateOnly), err)
+			}
+			copy(activeWeights, nw)
+		}
 
 		// External flows fire on the first trading day of a new period,
 		// at today's prices, and buy or sell every position pro rata.
@@ -408,10 +446,17 @@ func SimulateWith(p *Portfolio, opt SimOptions) (*SimResult, error) {
 		}
 		if opt.TransactionCost > 0 && (flow != 0 || rebalance) {
 			target := make([]float64, len(shares))
-			for i, a := range p.Assets {
-				target[i] = beforePositions[i] / v
-				if rebalance {
-					target[i] = a.Weight / norm
+			switch {
+			case rebalance:
+				copy(target, activeWeights)
+			case opt.CashflowRebalance && v+flow > 0:
+				after := cashflowTargetPositions(beforePositions, activeWeights, v, flow)
+				for i, a := range after {
+					target[i] = a / (v + flow)
+				}
+			default:
+				for i := range shares {
+					target[i] = beforePositions[i] / v
 				}
 			}
 			net, actualFlow, cost, traded, ruined, err := tradeWithCost(beforePositions, target, v, flow, opt.TransactionCost)
@@ -465,11 +510,18 @@ func SimulateWith(p *Portfolio, opt SimOptions) (*SimResult, error) {
 				values[k] = 0
 				break
 			}
-			scale := (v + flow) / v
-			for i := range shares {
-				shares[i] *= scale
+			if opt.CashflowRebalance && !rebalance {
+				after := cashflowTargetPositions(beforePositions, activeWeights, v, flow)
+				for i := range shares {
+					shares[i] = after[i] / prices[i][k]
+				}
+			} else {
+				scale := (v + flow) / v
+				for i := range shares {
+					shares[i] *= scale
+				}
+				cash *= scale
 			}
-			cash *= scale
 			v += flow
 		}
 		values[k] = v
