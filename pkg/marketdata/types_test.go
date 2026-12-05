@@ -74,7 +74,7 @@ func TestAlignWindowAndForwardFill(t *testing.T) {
 	b := &Series{Symbol: "B", Points: []Point{
 		{Date: day(1), Close: 100}, {Date: day(3), Close: 101}, {Date: day(9), Close: 102},
 	}}
-	dates, levels := Align([]*Series{a, b}, day(2), day(5))
+	dates, levels := align([]*Series{a, b}, day(2), day(5))
 	want := []time.Time{day(2), day(3), day(5)}
 	if len(dates) != len(want) {
 		t.Fatalf("dates = %v, want %v", dates, want)
@@ -91,7 +91,7 @@ func TestAlignWindowAndForwardFill(t *testing.T) {
 		t.Errorf("B forward-filled = %v, want [100 101 101]", got)
 	}
 	// A zero end bound is open on that side.
-	if dates, _ := Align([]*Series{a, b}, day(1), time.Time{}); len(dates) != 5 {
+	if dates, _ := align([]*Series{a, b}, day(1), time.Time{}); len(dates) != 5 {
 		t.Errorf("open-ended window kept %d dates, want 5", len(dates))
 	}
 }
@@ -122,7 +122,7 @@ func TestSampleAtHoldsTheFirstLevelFlat(t *testing.T) {
 	for _, d := range dates {
 		asset.Points = append(asset.Points, Point{Date: d, Close: 100})
 	}
-	_, levels := Align([]*Series{asset, rate}, dates[0], dates[len(dates)-1])
+	_, levels := align([]*Series{asset, rate}, dates[0], dates[len(dates)-1])
 	if levels[1][0] != 0 {
 		t.Errorf("Align's zero fill is gone (%v): SampleAt's reason to exist with it", levels[1])
 	}

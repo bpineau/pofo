@@ -116,7 +116,11 @@ func BuildFrame(f Fetcher, ids []string, from time.Time) (*Frame, error) {
 			ordered = append(ordered, series[id])
 		}
 	}
-	dates, levels := marketdata.Align(ordered, start, time.Time{})
+	aligned, err := marketdata.AlignSeries(ordered, start, time.Time{})
+	if err != nil {
+		return nil, err
+	}
+	dates, levels := aligned.Dates, aligned.Levels
 	if len(dates) < 2 {
 		return nil, fmt.Errorf("not enough common dates")
 	}

@@ -127,7 +127,17 @@ func hedgeToEUR(name string, local *marketdata.Series, f Fetcher, from time.Time
 	// would forward-fill the index flat across the gap, shipping the carry
 	// differential as the index's return (seven weeks of it on BTOP50E and
 	// ILSFUNDE at the 2026-10 regeneration).
-	dates, lv := marketdata.Align([]*marketdata.Series{local, usd, eur}, local.First().Date, local.Last().Date)
+	start := local.First().Date
+	for _, s := range []*marketdata.Series{usd, eur} {
+		if s.First().Date.After(start) {
+			start = s.First().Date
+		}
+	}
+	aligned, err := marketdata.AlignSeries([]*marketdata.Series{local, usd, eur}, start, local.Last().Date)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+	dates, lv := aligned.Dates, aligned.Levels
 	if len(dates) < 2 {
 		return nil, fmt.Errorf("%s: %d aligned dates", name, len(dates))
 	}

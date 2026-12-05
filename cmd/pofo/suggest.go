@@ -81,7 +81,11 @@ func suggestForPortfolio(ctx context.Context, c *marketdata.Client, spec *portfo
 	if !start.Before(end) {
 		return errors.New("the held assets have no period in common")
 	}
-	_, prices := marketdata.Align(held, start, end)
+	aligned, err := marketdata.AlignSeries(held, start, end)
+	if err != nil {
+		return err
+	}
+	prices := aligned.Levels
 	heldRet := make([][]float64, len(prices))
 	for i, px := range prices {
 		heldRet[i] = metrics.Returns(px)
@@ -182,7 +186,11 @@ func buildCandidates(ctx context.Context, c *marketdata.Client, opt *options, me
 			log.Printf("suggest: candidate %s skipped (only %.1f years overlap)", r.id, years)
 			continue
 		}
-		dates, p := marketdata.Align(list, cstart, cend)
+		aligned, err := marketdata.AlignSeries(list, cstart, cend)
+		if err != nil {
+			continue
+		}
+		dates, p := aligned.Dates, aligned.Levels
 		heldRet := make([][]float64, len(held))
 		for i := range held {
 			heldRet[i] = metrics.Returns(p[i])

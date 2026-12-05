@@ -56,7 +56,11 @@ func optimizedPortfolio(base *portfolio.Portfolio, spec *portfolio.Spec, bench *
 			return nil, "", fmt.Errorf("optimize: the assets and the benchmark %s have no period in common", bench.Symbol)
 		}
 	}
-	dates, prices := marketdata.Align(list, start, end)
+	aligned, err := marketdata.AlignSeries(list, start, end)
+	if err != nil {
+		return nil, "", fmt.Errorf("optimize: %w", err)
+	}
+	dates, prices := aligned.Dates, aligned.Levels
 	var benchReturns []float64
 	if cwarpObj {
 		lv, _ := marketdata.SampleAt(bench, dates)
@@ -109,7 +113,6 @@ func optimizedPortfolio(base *portfolio.Portfolio, spec *portfolio.Spec, bench *
 	fitReturns := fit.of(returns)
 
 	var res optimize.Result
-	var err error
 	solveSpec := sp
 	solveSpec.Train = optimize.Window{} // already applied to fitReturns above
 	if cwarpObj {

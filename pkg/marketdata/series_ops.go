@@ -437,7 +437,7 @@ func AlignSeries(list []*Series, from, to time.Time) (*Aligned, error) {
 				s.symbol(), s.Last().Date.Format(time.DateOnly), from.Format(time.DateOnly))
 		}
 	}
-	dates, levels := Align(list, from, to)
+	dates, levels := align(list, from, to)
 	if len(dates) == 0 {
 		return nil, fmt.Errorf("marketdata: AlignSeries: no quote between %s and %s",
 			from.Format(time.DateOnly), to.Format(time.DateOnly))

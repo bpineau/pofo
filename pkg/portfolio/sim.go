@@ -244,7 +244,11 @@ func SimulateWith(p *Portfolio, opt SimOptions) (*SimResult, error) {
 	for i, a := range p.Assets {
 		seriesList[i] = a.Series
 	}
-	dates, prices := marketdata.Align(seriesList, start, end)
+	aligned, err := marketdata.AlignSeries(seriesList, start, end)
+	if err != nil {
+		return nil, err
+	}
+	dates, prices := aligned.Dates, aligned.Levels
 	res := &SimResult{}
 	var rates []float64
 	if p.Leverage && p.Cash != nil {
