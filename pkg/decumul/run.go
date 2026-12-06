@@ -210,12 +210,22 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 	lastRaise := -p.Ratchet.Cooldown // so a first raise is never cooldown-blocked
 	ratchetActive := p.Ratchet.active()
 	hasExpense := p.hasDatedExpense()
+	hasLumps := len(p.Lumps) > 0
+	hasPrimaryRule := p.Amortize || p.Bounded.active() || p.Percent > 0 || p.RiskGuard.active() || p.Guard.active()
+	marketDD := p.MarketDrawdown
+	bufferGrowth := 1 + p.Buffer.RealReturn
 	// The annuity is bought in one year and one year only: testing the year
 	// here keeps a no-op call, on a Plan-sized receiver, out of every other.
 	annuityYear := -1
 	if p.Annuity != nil && p.Lifetime != nil {
 		annuityYear = p.Annuity.Year
 	}
+	hasAnnuity := annuityYear >= 0
+	var incTable []float64
+	if p.tables != nil {
+		incTable = p.tables.income
+	}
+	noCashflows := len(p.Cashflows) == 0 && !hasAnnuity
 	// newYear() only matters when a pocket carries per-year tax state (AVTax);
 	// the common CTOFlatTax carries none, so decide once per path whether the
 	// per-year call is needed rather than type-asserting every pocket every year.
@@ -283,15 +293,22 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 		if k == annuityYear {
 			p.buyAnnuity(k, pks, &res, &lf)
 		}
-		if len(p.Lumps) > 0 {
+		if hasLumps {
 			buffer = p.applyLumps(k, pks, buffer, &res)
 		}
-		res.Annuity += lf.annuityAt(k)
+		if hasAnnuity {
+			res.Annuity += lf.annuityAt(k)
+		}
 		// The year's income from outside the portfolio, read ONCE: every
 		// spending rule below nets the same figure off its budget (netAfter,
 		// needAtWith), rather than rescanning the cashflows two or three times
 		// per year for the same answer.
-		inc := p.income(k, lf)
+		var inc float64
+		if k < len(incTable) {
+			inc = incTable[k]
+		} else if !noCashflows {
+			inc = p.income(k, lf)
+		}
 		res.Received += inc
 		growth := pks.total()
 		total := growth + buffer
@@ -323,11 +340,13 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 			}
 			break
 		}
+		var dd float64
 		if total > peak {
 			peak = total
+		} else if !marketDD && total < peak {
+			dd = 1 - total/peak
 		}
-		dd := 1 - total/peak
-		if p.MarketDrawdown {
+		if marketDD {
 			dd = 1 - idx/idxPeak
 		}
 
@@ -340,7 +359,21 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 		// the remainder, exactly like the fixed rule. Without the netting,
 		// the wealth-based rules would silently withdraw the pension's share
 		// on top of it, making them incomparable in the model strip.
-		if p.Amortize {
+		if !hasPrimaryRule {
+			if ratchetActive {
+				level, lastRaise = p.Ratchet.raise(level, total, p.Capital, k, lastRaise)
+			}
+			baseSpend := level * p.schedAt(k) * lf.spendFactor(k)
+			need = netAfter(baseSpend, inc)
+			uncut = need
+			if p.Flex.Cut > 0 && p.Flex.triggered(dd, need, total) {
+				var fixedExp float64
+				if hasExpense {
+					fixedExp = p.datedExpense(k, lf)
+				}
+				need = flexCutNeed(baseSpend, inc, fixedExp, need, p.Flex.Cut)
+			}
+		} else if p.Amortize {
 			// Amortization-based (ABW/TPAW): the actuarial payment exhausting
 			// the AFTER-TAX liquidation value plus the present value of the
 			// future cashflows over the remaining horizon (the gross wealth
@@ -372,7 +405,7 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 			spending = p.RiskGuard.adjust(spending, wealth, k)
 			need = netAfter(spending*p.schedAt(k)*lf.spendFactor(k), inc)
 			uncut = p.needAtWith(k, lf, inc)
-		} else if p.Guard.active() {
+		} else {
 			if guard.NetOfIncome {
 				budget := spending * p.schedAt(k) * lf.spendFactor(k)
 				if k > 0 && p.incomeStep(k) {
@@ -384,20 +417,6 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 			}
 			need = netAfter(spending*p.schedAt(k)*lf.spendFactor(k), inc)
 			uncut = p.needAtWith(k, lf, inc)
-		} else {
-			if ratchetActive {
-				level, lastRaise = p.Ratchet.raise(level, total, p.Capital, k, lastRaise)
-			}
-			baseSpend := level * p.schedAt(k) * lf.spendFactor(k)
-			need = netAfter(baseSpend, inc)
-			uncut = need
-			if p.Flex.Cut > 0 && p.Flex.triggered(dd, need, total) {
-				var fixedExp float64
-				if hasExpense {
-					fixedExp = p.datedExpense(k, lf)
-				}
-				need = flexCutNeed(baseSpend, inc, fixedExp, need, p.Flex.Cut)
-			}
 		}
 
 		// Deliver the net need, each source falling back to the other: the
@@ -453,14 +472,17 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 			row.Cut, row.Broke = delivered < uncut-1e-6, res.Ruined
 		}
 
-		pks.grow(ret(returns, k))
+		r := ret(returns, k)
+		pks.grow(r)
 		if erode != 1 {
 			pks.erode(erode)
 		}
-		if idx *= 1 + ret(returns, k); idx > idxPeak {
-			idxPeak = idx
+		if marketDD {
+			if idx *= 1 + r; idx > idxPeak {
+				idxPeak = idx
+			}
 		}
-		buffer *= 1 + p.Buffer.RealReturn
+		buffer *= bufferGrowth
 		res.Wealth[k+1] = pks.total() + buffer
 		if led != nil {
 			row.Buffer, row.Close = buffer, res.Wealth[k+1]
