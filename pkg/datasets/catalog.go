@@ -1,6 +1,10 @@
 package datasets
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"slices"
+	"sync"
+)
 
 // StrategySingleStock is the Strategy of a record holding ONE issuer: a
 // single-stock fund, an employee-savings vehicle invested in its employer's
@@ -99,16 +103,22 @@ func (a Asset) MarshalJSON() ([]byte, error) {
 	return json.Marshal(raw)
 }
 
-// Catalog parses the embedded asset metadata into the full list of catalog
-// assets, the structured, typed view of assets.json for library consumers.
-// For the raw bytes (to decode into your own type), use AssetMeta instead.
-//
-// It panics only if the bundled JSON is corrupt, which is impossible at
-// runtime: the file is validated at build time.
-func Catalog() []Asset {
+var bundledCatalog = sync.OnceValue(func() []Asset {
 	var assets []Asset
 	if err := json.Unmarshal(AssetMeta(), &assets); err != nil {
 		panic("datasets: cannot parse the embedded asset catalog: " + err.Error())
 	}
 	return assets
+})
+
+// Catalog returns the embedded asset metadata as the full list of catalog
+// assets, the structured, typed view of assets.json for library consumers.
+// For the raw bytes (to decode into your own type), use AssetMeta instead.
+//
+// The underlying JSON is parsed once per process; the returned slice is a
+// shallow copy so callers may sort or reslice it, while nested maps and slices
+// on each Asset are shared read-only. It panics only if the bundled JSON is
+// corrupt, which is impossible at runtime: the file is validated at build time.
+func Catalog() []Asset {
+	return slices.Clone(bundledCatalog())
 }

@@ -1,6 +1,7 @@
 package portfolios
 
 import (
+	"bytes"
 	"embed"
 	"sort"
 	"strings"
@@ -54,8 +55,10 @@ func titleOf(file string) (title, blurb string) {
 	if err != nil {
 		return "", ""
 	}
-	line, _, _ := strings.Cut(string(raw), "\n")
-	return titleFromLine(line)
+	if i := bytes.IndexByte(raw, '\n'); i >= 0 {
+		raw = raw[:i]
+	}
+	return titleFromLine(string(raw))
 }
 
 // titleFromLine parses a file's first raw line into a title and blurb: the

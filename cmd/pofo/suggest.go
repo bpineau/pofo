@@ -3,7 +3,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -12,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bpineau/pofo/pkg/datasets"
 	"github.com/bpineau/pofo/pkg/marketdata"
 	"github.com/bpineau/pofo/pkg/metrics"
 	"github.com/bpineau/pofo/pkg/portfolio"
@@ -23,10 +21,7 @@ import (
 // redundant holdings, and recommends catalog assets to add that fill the
 // gaps, validated out-of-sample. The design is pkg/suggest's godoc.
 func runSuggest(ctx context.Context, c *marketdata.Client, specs []*portfolio.Spec, opt *options) error {
-	meta, err := suggest.LoadMeta(bytes.NewReader(datasets.AssetMeta()))
-	if err != nil {
-		return fmt.Errorf("asset metadata: %w", err)
-	}
+	meta := suggest.BundledMeta()
 	if len(specs) == 0 {
 		return errors.New("-suggest needs a portfolio (a file or -assets)")
 	}
@@ -294,10 +289,7 @@ func renderSuggest(name string, start, end time.Time, res suggest.Result, fw sug
 // categories a portfolio under-covers and lists the catalog assets that
 // would fill each gap. It needs no price data, only the embedded metadata.
 func runCoverage(specs []*portfolio.Spec, opt *options) error {
-	meta, err := suggest.LoadMeta(bytes.NewReader(datasets.AssetMeta()))
-	if err != nil {
-		return fmt.Errorf("asset metadata: %w", err)
-	}
+	meta := suggest.BundledMeta()
 	if len(specs) == 0 {
 		return errors.New("-coverage needs a portfolio (a file or -assets)")
 	}

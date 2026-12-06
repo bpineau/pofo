@@ -1,7 +1,6 @@
 package compare
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -10,7 +9,6 @@ import (
 
 	"github.com/bpineau/pofo/pkg/analyze"
 	"github.com/bpineau/pofo/pkg/chart"
-	"github.com/bpineau/pofo/pkg/datasets"
 	"github.com/bpineau/pofo/pkg/marketdata"
 	"github.com/bpineau/pofo/pkg/metrics"
 	"github.com/bpineau/pofo/pkg/portfolio"
@@ -195,10 +193,7 @@ func Compute(ctx context.Context, client *marketdata.Client, specs []*portfolio.
 		}
 	}
 
-	assetMeta, err := suggest.LoadMeta(bytes.NewReader(datasets.AssetMeta()))
-	if err != nil {
-		log.Printf("warning: asset metadata unavailable (%v), regime coverage omitted", err)
-	}
+	assetMeta := suggest.BundledMeta()
 
 	return &Comparison{columns: results, bench: bench, commonStart: commonStart, commonEnd: commonEnd, meta: assetMeta, opt: opt}, nil
 }

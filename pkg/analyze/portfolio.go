@@ -1,16 +1,13 @@
 package analyze
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"math"
 	"slices"
-	"sync"
 	"time"
 
-	"github.com/bpineau/pofo/pkg/datasets"
 	"github.com/bpineau/pofo/pkg/marketdata"
 	"github.com/bpineau/pofo/pkg/metrics"
 	"github.com/bpineau/pofo/pkg/portfolio"
@@ -315,11 +312,6 @@ func currencyLabel(c string) string {
 	return c
 }
 
-// catalog is the bundled asset catalog keyed by id and ISIN, decoded once.
-var catalog = sync.OnceValues(func() (map[string]suggest.Meta, error) {
-	return suggest.LoadMeta(bytes.NewReader(datasets.AssetMeta()))
-})
-
 // holdings adapts a portfolio's assets to suggest holdings exactly as the
 // comparison report does: the identifier's SIM suffix dropped, its catalog
 // record looked up under its canonical id, then under the bare identifier.
@@ -338,11 +330,7 @@ func holdings(assets []portfolio.Asset, meta map[string]suggest.Meta) []suggest.
 
 // composition is the look-through of a portfolio's weights.
 func composition(assets []portfolio.Asset) (Composition, error) {
-	meta, err := catalog()
-	if err != nil {
-		return Composition{}, err
-	}
-	h := holdings(assets, meta)
+	h := holdings(assets, suggest.BundledMeta())
 	c := Composition{
 		AssetClass: suggest.AssetClassSplit(h),
 		Geography:  suggest.GeographySplit(h),
