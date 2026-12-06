@@ -70,14 +70,16 @@ func (c Compounded) drawContext(ctx context.Context, rng *rand.Rand) Sequence {
 	if c.Group < 1 {
 		return seq
 	}
+	checkCtx := ctx.Done() != nil
 	out := make(Sequence, len(seq)/c.Group)
 	for k := range out {
+		if checkCtx && ctx.Err() != nil {
+			return nil
+		}
 		prod := 1.0
+		base := k * c.Group
 		for j := range c.Group {
-			if ctx.Err() != nil {
-				return nil
-			}
-			prod *= 1 + seq[k*c.Group+j]
+			prod *= 1 + seq[base+j]
 		}
 		out[k] = prod - 1
 	}

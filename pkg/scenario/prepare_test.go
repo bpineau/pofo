@@ -28,6 +28,7 @@ func TestPrepareDrawsIdenticalPaths(t *testing.T) {
 		"stationary": StationaryBootstrap{Panel: panel, MeanBlock: 8, Periods: 40},
 		"cohorts":    HistoricalCohorts{Panel: panel, Periods: 24},
 		"weighted":   BlockBootstrap{Panel: panel, Weights: []float64{0.2, 0.8}, BlockLen: 6, Periods: 40},
+		"pooled":     PooledBootstrap{Series: panel.Returns, MeanBlock: 8, Periods: 40},
 		"compounded": Compounded{Inner: StationaryBootstrap{Panel: panel, MeanBlock: 8, Periods: 36}, Group: 12},
 		"parametric": ParametricSource{Mu: 0.05, Sigma: 0.15, Df: 5, Periods: 40},
 	}

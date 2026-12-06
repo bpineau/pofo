@@ -5,8 +5,13 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/bpineau/pofo/pkg/chart"
+	"github.com/bpineau/pofo/pkg/decumul"
+	"github.com/bpineau/pofo/pkg/scenario"
 )
 
 func testParams() Params {
@@ -120,6 +125,122 @@ func TestCurves(t *testing.T) {
 	}
 	if !strings.HasPrefix(r.CapitalSVG, "<svg") {
 		t.Fatalf("CapitalSVG missing: %.30q", r.CapitalSVG)
+	}
+}
+
+// TestCurvesSharedDrawsMatchFreshDraws pins the prefix-sharing invariant in
+// Curves: deduplicating draws across horizons and spending levels must produce
+// byte-identical SVGs and notes to drawing fresh paths for every single point,
+// regardless of GOMAXPROCS, panel length, or glidepath mode.
+func TestCurvesSharedDrawsMatchFreshDraws(t *testing.T) {
+	shortPanel := &scenario.Panel{
+		Returns: [][]float64{make([]float64, 180)},
+		Weights: []float64{1},
+	}
+	for i := range shortPanel.Returns[0] {
+		shortPanel.Returns[0][i] = 0.004 + 0.02*math.Sin(float64(i)/5)
+	}
+	cases := []struct {
+		name  string
+		pr    Params
+		panel *scenario.Panel
+	}{
+		{name: "parametric", pr: testParams(), panel: nil},
+		{name: "panel-40y", pr: testParams(), panel: benchPanel()},
+		{name: "panel-15y", pr: testParams(), panel: shortPanel},
+		{name: "glidepath", pr: func() Params { p := testParams(); p.Glidepath = true; return p }(), panel: nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			pr := tc.pr
+			pr.NPaths = 120
+			got := Curves(pr, tc.panel)
+
+			// Independent per-point reference (no shared draws).
+			const seed = uint64(7)
+			target := pr.TargetRuin
+			if target <= 0 {
+				target = 0.05
+			}
+			paths := min(pr.NPaths, shapePaths)
+			spends := curveSpends(pr.NeedAnnual)
+			nh := len(curveHorizons)
+			var notes []string
+			series := []chart.XYSeries{
+				{Name: "Central (Student-t)", Xs: make([]float64, nh), Ys: make([]float64, nh), Color: chart.PaletteColor(0)},
+				{Name: "Broad-sample", Xs: make([]float64, nh), Ys: make([]float64, nh), Color: chart.PaletteColor(2)},
+			}
+			for i := range series {
+				for j, years := range curveHorizons {
+					q := pr
+					q.Years = years
+					p := fixedRule(q.plan())
+					p.Monthly = false
+					if i == 0 {
+						hMu, hSigma, hDf := centralParams(q, tc.panel)
+						p.Source = centralSource(q, hMu, hSigma, hDf, years)
+					} else {
+						p.Source = broadSampleSource(years)
+					}
+					draws, err := p.DrawContext(pr.computationContext(), paths, 1, seed)
+					if err != nil {
+						t.Fatalf("draw: %v", err)
+					}
+					safe, note := solveOnWorkers(pr.computationContext(), p, target, decumul.WithdrawalAxis(0, pr.Capital*0.15), draws, 1)
+					if note != "" {
+						notes = append(notes, fmt.Sprintf("%s, %dy: %s", series[i].Name, years, note))
+					}
+					series[i].Xs[j], series[i].Ys[j] = float64(years), safe.Solution/pr.Capital*100
+				}
+				series[i].Xs, series[i].Ys = definedPairs(series[i].Xs, series[i].Ys)
+			}
+			wantHorizon := darkMultiLine(
+				chart.Options{Title: "Safe withdrawal rate vs horizon (at your target ruin)", Width: 720, Height: 360},
+				"Horizon (years)", "Safe WR %", series,
+				chart.Marker{Axis: 'x', Value: float64(pr.Years), Label: "your horizon"},
+			)
+			cMu, cSigma, cDf := centralParams(pr, tc.panel)
+			xs, ys := make([]float64, len(spends)), make([]float64, len(spends))
+			for j, sp := range spends {
+				q := pr
+				q.NeedAnnual = sp
+				p := fixedRule(q.plan())
+				p.Monthly = false
+				p.Source = centralSource(q, cMu, cSigma, cDf, pr.Years)
+				draws, err := p.DrawContext(pr.computationContext(), paths, 1, seed)
+				if err != nil {
+					t.Fatalf("draw cap: %v", err)
+				}
+				capRes, note := solveOnWorkers(pr.computationContext(), p, target, decumul.CapitalAxis(solveLo, solveHi), draws, 1)
+				if note != "" {
+					notes = append(notes, fmt.Sprintf("Spending %.0f: %s", sp, note))
+				}
+				xs[j], ys[j] = sp/1000, capRes.Solution/1e6
+			}
+			xs, ys = definedPairs(xs, ys)
+			wantCapital := darkMultiLine(
+				chart.Options{Title: "Capital required vs spending (central model, target ruin)", Width: 720, Height: 360},
+				"Net spending k€/yr", "Required capital M€",
+				[]chart.XYSeries{{Name: "", Xs: xs, Ys: ys, Color: chart.PaletteColor(0)}},
+				chart.Marker{Axis: 'x', Value: pr.NeedAnnual / 1000, Label: "your plan"},
+			)
+			wantNote := strings.Join(notes, " ")
+			if got.HorizonSVG != wantHorizon {
+				t.Fatalf("HorizonSVG diverged from fresh-draw reference")
+			}
+			if got.CapitalSVG != wantCapital {
+				t.Fatalf("CapitalSVG diverged from fresh-draw reference")
+			}
+			if got.Note != wantNote {
+				t.Fatalf("Note = %q, want %q", got.Note, wantNote)
+			}
+			prev := runtime.GOMAXPROCS(1)
+			single := Curves(pr, tc.panel)
+			runtime.GOMAXPROCS(prev)
+			if single != got {
+				t.Fatalf("Curves differed between GOMAXPROCS=1 and GOMAXPROCS=%d", prev)
+			}
+		})
 	}
 }
 

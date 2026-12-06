@@ -103,9 +103,10 @@ func blocks(ctx context.Context, rng *rand.Rand, hist Sequence, blockLen, n int,
 	if h == 0 {
 		return make(Sequence, n)
 	}
+	checkCtx := ctx.Done() != nil
 	pos, left := rng.IntN(h), blockLen
 	for len(out) < n {
-		if ctx.Err() != nil {
+		if checkCtx && ctx.Err() != nil {
 			return nil
 		}
 		if left == 0 || restart() {

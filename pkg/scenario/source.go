@@ -43,9 +43,10 @@ func (p ParametricSource) drawContext(ctx context.Context, rng *rand.Rand) Seque
 	if p.Df > 2 && !math.IsInf(p.Df, 1) {
 		scale = p.Sigma / math.Sqrt(p.Df/(p.Df-2))
 	}
+	checkCtx := ctx.Done() != nil
 	seq := make(Sequence, p.Periods)
 	for i := range seq {
-		if ctx.Err() != nil {
+		if checkCtx && ctx.Err() != nil {
 			return nil
 		}
 		r := p.Mu + scale*studentT(rng, p.Df)

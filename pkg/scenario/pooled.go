@@ -36,6 +36,30 @@ type PooledBootstrap struct {
 	Series    [][]float64 // separate histories; a block stays within one series
 	MeanBlock float64     // mean block length in periods (>=1)
 	Periods   int         // path length to produce
+
+	ends  []int // cumulative lengths of Series, filled by prepare
+	total int   // sum of lengths of Series, filled by prepare
+}
+
+// index returns the cumulative series endpoints and total pool length: the ones
+// Prepare computed, or freshly built from Series.
+func (p PooledBootstrap) index() ([]int, int) {
+	if p.ends != nil && len(p.ends) == len(p.Series) {
+		return p.ends, p.total
+	}
+	ends := make([]int, len(p.Series))
+	total := 0
+	for i, s := range p.Series {
+		total += len(s)
+		ends[i] = total
+	}
+	return ends, total
+}
+
+// prepare implements preparer: it computes the cumulative series endpoints once.
+func (p PooledBootstrap) prepare() Source {
+	p.ends, p.total = p.index()
+	return p
 }
 
 // Len reports the path length.
@@ -60,28 +84,21 @@ func (p PooledBootstrap) drawContext(ctx context.Context, rng *rand.Rand) Sequen
 	// pool, so every year of every series is equally likely to open one: a
 	// series weighs in proportion to its length, and empty series never come
 	// up. ends[i] is the pool index one past series i.
-	ends := make([]int, len(p.Series))
-	total := 0
-	for i, s := range p.Series {
-		total += len(s)
-		ends[i] = total
-	}
+	ends, total := p.index()
 	if total == 0 {
 		return out
 	}
+	checkCtx := ctx.Done() != nil
 	var cur []float64
 	var idx int
-	pick := func() {
-		k := rng.IntN(total)
-		i := sort.SearchInts(ends, k+1)
-		cur, idx = p.Series[i], k-(ends[i]-len(p.Series[i]))
-	}
 	for t := 0; t < p.Periods; t++ {
-		if ctx.Err() != nil {
+		if checkCtx && ctx.Err() != nil {
 			return nil
 		}
 		if cur == nil || idx >= len(cur) || (t > 0 && rng.Float64() >= cont) {
-			pick()
+			k := rng.IntN(total)
+			i := sort.SearchInts(ends, k+1)
+			cur, idx = p.Series[i], k-(ends[i]-len(p.Series[i]))
 		}
 		out[t] = cur[idx]
 		idx++

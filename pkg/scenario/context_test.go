@@ -14,6 +14,7 @@ func TestDrawContextParityAndCancellation(t *testing.T) {
 		NewMarkovRegime(.04, .15, 5, 100),
 		Glidepath{EquityMu: .04, EquitySigma: .15, BondSigma: .05, Df: 5, Periods: 100},
 		PooledBootstrap{Series: [][]float64{{.1, -.1, .03}}, MeanBlock: 3, Periods: 100},
+		Prepare(PooledBootstrap{Series: [][]float64{{.1, -.1, .03}, {.02, -.05}}, MeanBlock: 3, Periods: 100}),
 		Compounded{Inner: ParametricSource{Mu: .04, Sigma: .15, Df: 5, Periods: 1200}, Group: 12},
 		StationaryBootstrap{hist: Sequence{.1, -.1, .03}, MeanBlock: 3, Periods: 100},
 		BlockBootstrap{hist: Sequence{.1, -.1, .03}, BlockLen: 2, Periods: 100},

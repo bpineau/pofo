@@ -103,10 +103,21 @@ func BenchmarkHistoricalCohortsPrepared(b *testing.B) {
 }
 
 // BenchmarkPooledBootstrap draws from the broad-sample pool of per-country
-// histories (no panel combining, so nothing to prepare).
+// histories.
 func BenchmarkPooledBootstrap(b *testing.B) {
 	p := benchPanel()
 	src := PooledBootstrap{Series: p.Returns, MeanBlock: 24, Periods: 30}
+	rng := rand.New(rand.NewPCG(1, 2))
+	for i := 0; i < b.N; i++ {
+		_ = src.Draw(rng)
+	}
+}
+
+// BenchmarkPooledBootstrapPrepared draws from a Prepare'd PooledBootstrap so
+// the cumulative series endpoints are built once instead of once per path.
+func BenchmarkPooledBootstrapPrepared(b *testing.B) {
+	p := benchPanel()
+	src := Prepare(PooledBootstrap{Series: p.Returns, MeanBlock: 24, Periods: 30})
 	rng := rand.New(rand.NewPCG(1, 2))
 	for i := 0; i < b.N; i++ {
 		_ = src.Draw(rng)

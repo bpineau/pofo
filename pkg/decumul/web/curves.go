@@ -3,7 +3,11 @@ package web
 import (
 	"fmt"
 	"math"
+	"runtime"
+	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"github.com/bpineau/pofo/pkg/chart"
 	"github.com/bpineau/pofo/pkg/decumul"
@@ -36,55 +40,198 @@ func Curves(pr Params, panel *scenario.Panel) CurvesResult {
 	}
 	const seed = uint64(7)
 	paths := min(pr.NPaths, shapePaths)
+	ctx := pr.computationContext()
 
 	// Safe WR vs horizon, central Student-t and broad-sample regime curves.
 	// slot pins each model to its hero-strip palette slot (Student-t 0,
 	// Broad-sample 2) so a model keeps its color across every chart.
 	type curveModel struct {
-		name   string
-		slot   int
-		source func(q Params, years int) scenario.Source
+		name string
+		slot int
 	}
 	models := []curveModel{
-		{"Central (Student-t)", 0, func(q Params, years int) scenario.Source {
-			hMu, hSigma, hDf := centralParams(q, panel)
-			return centralSource(q, hMu, hSigma, hDf, years)
-		}},
-		{"Broad-sample", 2, func(_ Params, years int) scenario.Source {
-			return broadSampleSource(years)
-		}},
+		{"Central (Student-t)", 0},
+		{"Broad-sample", 2},
 	}
 	spends := curveSpends(pr.NeedAnnual)
-	// Every point of both curves is its own solve, independent of the others,
-	// so they all run at once (concurrently).
 	nh := len(curveHorizons)
 	notes := make([]string, len(models)*nh+len(spends))
 	series := make([]chart.XYSeries, len(models))
 	for i, m := range models {
 		series[i] = chart.XYSeries{Name: m.name, Xs: make([]float64, nh), Ys: make([]float64, nh), Color: chart.PaletteColor(m.slot)}
 	}
-	concurrently(len(models)*nh, func(k int) {
-		i, j := k/nh, k%nh
-		years := curveHorizons[j]
-		if pr.Capital <= 0 {
-			series[i].Xs[j], series[i].Ys[j] = float64(years), math.NaN()
-			return
+	xs := make([]float64, len(spends))
+	ys := make([]float64, len(spends))
+
+	// Deduplicate return draws across solves that share the same prefix-stable
+	// source (ParametricSource with matching (mu, sigma, df) and PooledBootstrap):
+	// drawing once at the longest horizon produces the bit-identical prefix for
+	// every shorter horizon and for all nine spending-level solves.
+	type drawJob struct {
+		years  int
+		source scenario.Source
+		draws  decumul.Draws
+		err    error
+	}
+	type paramKey struct {
+		mu, sigma, df float64
+	}
+	var drawJobs []drawJob
+	centralIdx := make(map[paramKey]int, nh+1)
+	addCentralDraw := func(q Params, mu, sigma, df float64, years int) int {
+		if !q.Glidepath {
+			key := paramKey{mu, sigma, df}
+			if idx, ok := centralIdx[key]; ok {
+				if years > drawJobs[idx].years {
+					drawJobs[idx].years = years
+					drawJobs[idx].source = centralSource(q, mu, sigma, df, years)
+				}
+				return idx
+			}
+			idx := len(drawJobs)
+			drawJobs = append(drawJobs, drawJob{years: years, source: centralSource(q, mu, sigma, df, years)})
+			centralIdx[key] = idx
+			return idx
 		}
-		q := pr
-		q.Years = years
-		p := fixedRule(q.plan())
-		p.Monthly = false
-		p.Source = models[i].source(q, years)
-		draws, err := p.DrawContext(pr.computationContext(), paths, simWorkers, seed)
-		if err != nil {
-			return
+		idx := len(drawJobs)
+		drawJobs = append(drawJobs, drawJob{years: years, source: centralSource(q, mu, sigma, df, years)})
+		return idx
+	}
+
+	type solveTask struct {
+		isCapital bool
+		modelIdx  int
+		idx       int
+		years     int
+		drawIdx   int
+		source    scenario.Source
+	}
+	tasks := make([]solveTask, 0, len(models)*nh+len(spends))
+
+	if pr.Capital <= 0 {
+		for i := range models {
+			for j, years := range curveHorizons {
+				series[i].Xs[j], series[i].Ys[j] = float64(years), math.NaN()
+			}
 		}
-		safe, note := solveOn(pr.computationContext(), p, target, decumul.WithdrawalAxis(0, pr.Capital*0.15), draws)
-		if note != "" {
-			notes[k] = fmt.Sprintf("%s, %dy: %s", models[i].name, years, note)
+	} else {
+		broadDrawIdx := len(drawJobs)
+		maxHorizon := curveHorizons[nh-1]
+		drawJobs = append(drawJobs, drawJob{years: maxHorizon, source: broadSampleSource(maxHorizon)})
+		for j, years := range curveHorizons {
+			q := pr
+			q.Years = years
+			hMu, hSigma, hDf := centralParams(q, panel)
+			cDrawIdx := addCentralDraw(q, hMu, hSigma, hDf, years)
+			tasks = append(tasks,
+				solveTask{modelIdx: 0, idx: j, years: years, drawIdx: cDrawIdx, source: centralSource(q, hMu, hSigma, hDf, years)},
+				solveTask{modelIdx: 1, idx: j, years: years, drawIdx: broadDrawIdx, source: broadSampleSource(years)},
+			)
 		}
-		series[i].Xs[j], series[i].Ys[j] = float64(years), safe.Solution/pr.Capital*100
+	}
+
+	cMu, cSigma, cDf := centralParams(pr, panel)
+	capSrc := centralSource(pr, cMu, cSigma, cDf, pr.Years)
+	capDrawIdx := addCentralDraw(pr, cMu, cSigma, cDf, pr.Years)
+	for j := range spends {
+		tasks = append(tasks, solveTask{
+			isCapital: true, idx: j, years: pr.Years, drawIdx: capDrawIdx, source: capSrc,
+		})
+	}
+
+	// Longest horizons first so the shortest solves fill the tail of the worker pool.
+	slices.SortStableFunc(tasks, func(a, b solveTask) int {
+		return b.years - a.years
 	})
+
+	procs := max(1, runtime.GOMAXPROCS(0))
+
+	// Phase 1: draw the deduplicated return ensembles across bounded workers.
+	if len(drawJobs) > 0 {
+		drawPool := min(len(drawJobs), procs)
+		drawWorkers := max(1, procs/drawPool)
+		var next atomic.Int64
+		var wg sync.WaitGroup
+		for range drawPool {
+			wg.Go(func() {
+				for {
+					k := int(next.Add(1) - 1)
+					if k >= len(drawJobs) {
+						return
+					}
+					job := &drawJobs[k]
+					dq := pr
+					dq.Years = job.years
+					dp := fixedRule(dq.plan())
+					dp.Monthly = false
+					dp.Source = job.source
+					job.draws, job.err = dp.DrawContext(ctx, paths, drawWorkers, seed)
+				}
+			})
+		}
+		wg.Wait()
+	}
+
+	// Phase 2: run all 25 solves in one bounded worker pool with no barrier
+	// between the horizon curve and the capital curve.
+	if len(tasks) > 0 {
+		solvePool := min(len(tasks), procs)
+		innerWorkers := max(1, procs/solvePool)
+		var next atomic.Int64
+		var wg sync.WaitGroup
+		for range solvePool {
+			wg.Go(func() {
+				for {
+					k := int(next.Add(1) - 1)
+					if k >= len(tasks) {
+						return
+					}
+					t := tasks[k]
+					job := &drawJobs[t.drawIdx]
+					if job.err != nil {
+						continue
+					}
+					if !t.isCapital {
+						q := pr
+						q.Years = t.years
+						p := fixedRule(q.plan())
+						p.Monthly = false
+						p.Source = t.source
+						safe, note := solveOnWorkers(ctx, p, target, decumul.WithdrawalAxis(0, pr.Capital*0.15), job.draws, innerWorkers)
+						if note != "" {
+							notes[t.modelIdx*nh+t.idx] = fmt.Sprintf("%s, %dy: %s", models[t.modelIdx].name, t.years, note)
+						}
+						series[t.modelIdx].Xs[t.idx], series[t.modelIdx].Ys[t.idx] = float64(t.years), safe.Solution/pr.Capital*100
+						continue
+					}
+					q := pr
+					q.NeedAnnual = spends[t.idx]
+					p := fixedRule(q.plan())
+					p.Monthly = false
+					p.Source = t.source
+					// Ruin falls as capital rises: the smallest capital meeting the target.
+					axis := decumul.CapitalAxis(solveLo, solveHi)
+					if q.PEACapital > 0 || q.AVCapital > 0 {
+						// Keep fixed PEA/AV euro amounts instead of scaling them pro-rata.
+						axis.Apply = func(base decumul.Plan, v float64) decumul.Plan {
+							cq := q
+							cq.Capital = v
+							base.Capital = v
+							base.Envelopes = cq.envelopes()
+							return base
+						}
+					}
+					cap, note := solveOnWorkers(ctx, p, target, axis, job.draws, innerWorkers)
+					if note != "" {
+						notes[len(models)*nh+t.idx] = fmt.Sprintf("Spending %.0f: %s", spends[t.idx], note)
+					}
+					xs[t.idx], ys[t.idx] = spends[t.idx]/1000, cap.Solution/1e6
+				}
+			})
+		}
+		wg.Wait()
+	}
+
 	for i := range series {
 		series[i].Xs, series[i].Ys = definedPairs(series[i].Xs, series[i].Ys)
 	}
@@ -94,38 +241,6 @@ func Curves(pr Params, panel *scenario.Panel) CurvesResult {
 		chart.Marker{Axis: 'x', Value: float64(pr.Years), Label: "your horizon"},
 	)
 
-	// Required capital vs annual spending, central model, at the target ruin.
-	cMu, cSigma, cDf := centralParams(pr, panel)
-	xs := make([]float64, len(spends))
-	ys := make([]float64, len(spends))
-	concurrently(len(spends), func(j int) {
-		q := pr
-		q.NeedAnnual = spends[j]
-		p := fixedRule(q.plan())
-		p.Monthly = false
-		p.Source = centralSource(q, cMu, cSigma, cDf, pr.Years)
-		// Ruin falls as capital rises: the smallest capital meeting the target.
-		draws, err := p.DrawContext(pr.computationContext(), paths, simWorkers, seed)
-		if err != nil {
-			return
-		}
-		axis := decumul.CapitalAxis(solveLo, solveHi)
-		if q.PEACapital > 0 || q.AVCapital > 0 {
-			// Keep fixed PEA/AV euro amounts instead of scaling them pro-rata.
-			axis.Apply = func(base decumul.Plan, v float64) decumul.Plan {
-				cq := q
-				cq.Capital = v
-				base.Capital = v
-				base.Envelopes = cq.envelopes()
-				return base
-			}
-		}
-		cap, note := solveOn(pr.computationContext(), p, target, axis, draws)
-		if note != "" {
-			notes[len(models)*nh+j] = fmt.Sprintf("Spending %.0f: %s", spends[j], note)
-		}
-		xs[j], ys[j] = spends[j]/1000, cap.Solution/1e6
-	})
 	xs, ys = definedPairs(xs, ys)
 	capitalSVG := darkMultiLine(
 		chart.Options{Title: "Capital required vs spending (central model, target ruin)", Width: 720, Height: 360},
