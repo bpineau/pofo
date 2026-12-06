@@ -3,6 +3,7 @@ package chart
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 )
 
 // Hover metadata: every chart embeds a machine-readable copy of its data as
@@ -72,9 +73,44 @@ type hoverSeries struct {
 // low opacity); the hover payload reuses it as the bands' tooltip key.
 const bandFillColor = themeAccent
 
+// roundPx rounds a viewBox pixel coordinate to 0.001 px so serialized hover
+// metadata does not depend on 1-ULP FMA differences across CPU architectures.
+func roundPx(v float64) float64 {
+	r := math.Round(v*1000) / 1000
+	if r == 0 {
+		return 0
+	}
+	return r
+}
+
 // hoverBlock renders the payload as an SVG metadata element. json.Marshal
 // HTML-escapes <, > and & by default, so the JSON is XML-safe as-is.
+// Pixel coordinates are rounded to 0.001 px so output is architecture-stable.
 func hoverBlock(m hoverMeta) string {
+	m.X0, m.X1 = roundPx(m.X0), roundPx(m.X1)
+	m.Y0, m.Y1 = roundPx(m.Y0), roundPx(m.Y1)
+	if len(m.Marks) > 0 {
+		marks := make([]hoverMark, len(m.Marks))
+		for i, mk := range m.Marks {
+			mk.X, mk.Y = roundPx(mk.X), roundPx(mk.Y)
+			marks[i] = mk
+		}
+		m.Marks = marks
+	}
+	if len(m.Picks) > 0 {
+		picks := make([][]float64, len(m.Picks))
+		for i, row := range m.Picks {
+			if row == nil {
+				continue
+			}
+			out := make([]float64, len(row))
+			for j, v := range row {
+				out[j] = roundPx(v)
+			}
+			picks[i] = out
+		}
+		m.Picks = picks
+	}
 	j, err := json.Marshal(m)
 	if err != nil {
 		return "" // a chart without hover data is still a valid chart

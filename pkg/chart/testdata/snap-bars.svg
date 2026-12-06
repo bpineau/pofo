@@ -10,5 +10,5 @@
 <text x="470.0" y="77.6" text-anchor="middle" font-size="12" fill="#4A5160">7</text>
 <text x="470.0" y="341.0" text-anchor="middle" font-size="12" fill="#7A8294">y</text>
 <line x1="20" y1="324.0" x2="620" y2="324.0" stroke="#CDD2DA"/>
-<metadata class="hover">{"kind":"bars","x0":20,"x1":620,"y0":52,"y1":324,"xmin":0,"ylabel":"Snap","rows":["x","y"],"series":[{"name":"value","ys":[3,7]}],"axis":"x","marks":[{"x":170,"y":221.41714285714286,"t":"3"},{"x":470,"y":84.64,"t":"7"}]}</metadata>
+<metadata class="hover">{"kind":"bars","x0":20,"x1":620,"y0":52,"y1":324,"xmin":0,"ylabel":"Snap","rows":["x","y"],"series":[{"name":"value","ys":[3,7]}],"axis":"x","marks":[{"x":170,"y":221.417,"t":"3"},{"x":470,"y":84.64,"t":"7"}]}</metadata>
 </svg>

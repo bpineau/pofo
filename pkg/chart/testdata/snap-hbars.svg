@@ -8,5 +8,5 @@
 <rect x="194.0" y="261.0" width="217.2" height="14.0" rx="2" fill="#0C8A47" fill-opacity="0.82"/>
 <text x="120.0" y="268.0" dy="0.35em" font-size="12" fill="#7A8294" text-anchor="end">dn</text>
 <text x="200.0" y="268.0" dy="0.35em" font-size="12" fill="#FFFFFF" text-anchor="start">-3</text>
-<metadata class="hover">{"kind":"bars","x1":640,"y0":52,"y1":340,"xmin":0,"ylabel":"Snap","rows":["up","dn"],"series":[{"name":"change","ys":[2,-3]}],"axis":"y","marks":[{"x":556,"y":124,"t":"+2"},{"x":194.00000000000003,"y":268,"t":"-3"}]}</metadata>
+<metadata class="hover">{"kind":"bars","x1":640,"y0":52,"y1":340,"xmin":0,"ylabel":"Snap","rows":["up","dn"],"series":[{"name":"change","ys":[2,-3]}],"axis":"y","marks":[{"x":556,"y":124,"t":"+2"},{"x":194,"y":268,"t":"-3"}]}</metadata>
 </svg>
