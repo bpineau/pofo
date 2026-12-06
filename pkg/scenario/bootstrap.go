@@ -43,7 +43,16 @@ func (b BlockBootstrap) Draw(rng *rand.Rand) Sequence {
 }
 
 func (b BlockBootstrap) drawContext(ctx context.Context, rng *rand.Rand) Sequence {
-	return blocks(ctx, rng, b.history(), max(b.BlockLen, 1), b.Periods, func() bool { return false })
+	var out Sequence
+	seq, err := blocksInto(ctx, rng, b.history(), max(b.BlockLen, 1), b.Periods, &out, func() bool { return false })
+	if err != nil {
+		return nil
+	}
+	return seq
+}
+
+func (b BlockBootstrap) drawInto(ctx context.Context, rng *rand.Rand, scratch *Sequence) (Sequence, error) {
+	return blocksInto(ctx, rng, b.history(), max(b.BlockLen, 1), b.Periods, scratch, func() bool { return false })
 }
 
 // StationaryBootstrap is a block bootstrap with random block lengths drawn
@@ -84,30 +93,50 @@ func (s StationaryBootstrap) Draw(rng *rand.Rand) Sequence {
 }
 
 func (s StationaryBootstrap) drawContext(ctx context.Context, rng *rand.Rand) Sequence {
+	var out Sequence
+	seq, err := s.drawInto(ctx, rng, &out)
+	if err != nil {
+		return nil
+	}
+	return seq
+}
+
+func (s StationaryBootstrap) drawInto(ctx context.Context, rng *rand.Rand, scratch *Sequence) (Sequence, error) {
 	pNew := 1.0
 	if s.MeanBlock > 1 {
 		pNew = 1 / s.MeanBlock
 	}
-	return blocks(ctx, rng, s.history(), math.MaxInt, s.Periods, func() bool { return rng.Float64() < pNew })
+	return blocksInto(ctx, rng, s.history(), math.MaxInt, s.Periods, scratch, func() bool { return rng.Float64() < pNew })
 }
 
-// blocks builds a path of n periods by copying from hist starting at random
-// indices. A new block starts when the running block reaches blockLen or
-// restart() returns true. hist is treated circularly.
-func blocks(ctx context.Context, rng *rand.Rand, hist Sequence, blockLen, n int, restart func() bool) Sequence {
-	if n <= 0 {
-		return nil
+// blocksInto builds a path of n periods into *dst by copying from hist starting
+// at random indices. A new block starts when the running block reaches blockLen
+// or restart() returns true. hist is treated circularly.
+func blocksInto(ctx context.Context, rng *rand.Rand, hist Sequence, blockLen, n int, dst *Sequence, restart func() bool) (Sequence, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
-	out := make(Sequence, 0, n)
+	if n <= 0 {
+		return nil, nil
+	}
+	out := *dst
+	if cap(out) < n {
+		out = make(Sequence, 0, n)
+	} else {
+		out = out[:0]
+	}
 	h := len(hist)
 	if h == 0 {
-		return make(Sequence, n)
+		out = out[:n]
+		clear(out)
+		*dst = out
+		return out, nil
 	}
 	checkCtx := ctx.Done() != nil
 	pos, left := rng.IntN(h), blockLen
 	for len(out) < n {
 		if checkCtx && ctx.Err() != nil {
-			return nil
+			return nil, ctx.Err()
 		}
 		if left == 0 || restart() {
 			pos, left = rng.IntN(h), blockLen
@@ -118,5 +147,6 @@ func blocks(ctx context.Context, rng *rand.Rand, hist Sequence, blockLen, n int,
 			left--
 		}
 	}
-	return out
+	*dst = out
+	return out, nil
 }

@@ -3,7 +3,24 @@ package scenario
 import (
 	"context"
 	"math/rand/v2"
+	"sync"
 )
+
+// intoDrawer is an unexported fast path for sources that can populate a
+// caller-owned scratch slice (or return a read-only view of precomputed
+// history) instead of allocating a fresh Sequence per draw. Compounded uses
+// it to avoid allocating and immediately discarding monthly return slices.
+type intoDrawer interface {
+	drawInto(ctx context.Context, rng *rand.Rand, scratch *Sequence) (Sequence, error)
+}
+
+// maxCompoundScratchCap caps the slice capacity returned to compoundScratchPool
+// so an unusually long draw cannot pin a large buffer in the pool.
+const maxCompoundScratchCap = 4096
+
+var compoundScratchPool = sync.Pool{
+	New: func() any { return new(Sequence) },
+}
 
 // Annualize compounds consecutive groups of `group` periodic returns into one
 // coarser return each: out[k] = Π(1+s[k*group+j]) − 1 for j in [0,group). A
@@ -59,26 +76,49 @@ func (c Compounded) prepare() Source {
 
 // Draw compounds one inner path into the coarser frequency.
 func (c Compounded) Draw(rng *rand.Rand) Sequence {
-	return Annualize(c.Inner.Draw(rng), c.Group)
+	return c.drawContext(context.Background(), rng)
 }
 
 func (c Compounded) drawContext(ctx context.Context, rng *rand.Rand) Sequence {
+	if c.Group < 1 {
+		seq, err := DrawContext(ctx, c.Inner, rng)
+		if err != nil {
+			return nil
+		}
+		return seq
+	}
+	if inner, ok := c.Inner.(intoDrawer); ok {
+		buf := compoundScratchPool.Get().(*Sequence)
+		seq, err := inner.drawInto(ctx, rng, buf)
+		if err != nil {
+			if cap(*buf) <= maxCompoundScratchCap {
+				compoundScratchPool.Put(buf)
+			}
+			return nil
+		}
+		out := compoundSequence(ctx, seq, c.Group)
+		if cap(*buf) <= maxCompoundScratchCap {
+			compoundScratchPool.Put(buf)
+		}
+		return out
+	}
 	seq, err := DrawContext(ctx, c.Inner, rng)
 	if err != nil {
 		return nil
 	}
-	if c.Group < 1 {
-		return seq
-	}
+	return compoundSequence(ctx, seq, c.Group)
+}
+
+func compoundSequence(ctx context.Context, seq Sequence, group int) Sequence {
 	checkCtx := ctx.Done() != nil
-	out := make(Sequence, len(seq)/c.Group)
+	out := make(Sequence, len(seq)/group)
 	for k := range out {
 		if checkCtx && ctx.Err() != nil {
 			return nil
 		}
 		prod := 1.0
-		base := k * c.Group
-		for j := range c.Group {
+		base := k * group
+		for j := range group {
 			prod *= 1 + seq[base+j]
 		}
 		out[k] = prod - 1

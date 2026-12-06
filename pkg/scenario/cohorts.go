@@ -1,6 +1,9 @@
 package scenario
 
-import "math/rand/v2"
+import (
+	"context"
+	"math/rand/v2"
+)
 
 // HistoricalCohorts yields every actual historical window of Periods
 // consecutive returns from the Panel, with no resampling: the deterministic
@@ -66,4 +69,34 @@ func (h HistoricalCohorts) Draw(rng *rand.Rand) Sequence {
 		return make(Sequence, h.Periods)
 	}
 	return h.Cohort(rng.IntN(h.Count()))
+}
+
+// drawInto returns a read-only view of a uniformly random cohort (avoiding a
+// copy when Compounded immediately reduces it), using *scratch only for the
+// degenerate zero-window fallback.
+func (h HistoricalCohorts) drawInto(ctx context.Context, rng *rand.Rand, scratch *Sequence) (Sequence, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if h.Periods <= 0 {
+		return nil, nil
+	}
+	cnt := h.Count()
+	if cnt == 0 {
+		out := *scratch
+		if cap(out) < h.Periods {
+			out = make(Sequence, h.Periods)
+		} else {
+			out = out[:h.Periods]
+			clear(out)
+		}
+		*scratch = out
+		return out, nil
+	}
+	i := rng.IntN(cnt)
+	hist := h.history()
+	if i+h.Periods > len(hist) {
+		return nil, nil
+	}
+	return hist[i : i+h.Periods], nil
 }
