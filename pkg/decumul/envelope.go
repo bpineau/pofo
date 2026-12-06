@@ -220,6 +220,37 @@ func (ps pocketOps) sell(want float64, taxPaid *float64) float64 {
 	return delivered
 }
 
+// sellSingleCTO is pocketOps.sell specialized for a single CTOFlatTax pocket,
+// avoiding slice looping and Tax interface dispatch in the common single-sleeve
+// path while preserving the exact IEEE-754 evaluation order of CTOFlatTax.GrossUp.
+func sellSingleCTO(want, rate float64, pk *pocket, taxPaid *float64) float64 {
+	if want <= 1e-9 || pk.value <= 0 {
+		return 0
+	}
+	growth, cost := pk.value, pk.cost
+	gainFrac := 1 - cost/growth
+	if gainFrac < 0 {
+		gainFrac = 0
+	}
+	eff := rate * gainFrac
+	gross := want
+	if eff < 1 {
+		gross = want / (1 - eff)
+	}
+	if gross > growth {
+		gross = growth
+	}
+	newCost := cost * (1 - gross/growth)
+	// Explicit float64(...) prevents Go's FMA contraction from fusing
+	// gross - gross*eff or *taxPaid + gross*eff across the old Tax.GrossUp
+	// interface boundary, keeping bit-for-bit parity on arm64/amd64.
+	paid := float64(gross * eff)
+	pk.value = growth - gross
+	pk.cost = newCost
+	*taxPaid += paid
+	return gross - paid
+}
+
 // grow applies one periodic return to every pocket.
 func (ps pocketOps) grow(r float64) {
 	for i := range ps {

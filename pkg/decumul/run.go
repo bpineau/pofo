@@ -191,6 +191,14 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 	// stack array so a path's pockets cost no allocation at all.
 	var pocketBuf [1]pocket
 	pks := pocketOps(p.newPockets(pocketBuf[:0], p.Capital-buffer))
+	singleCTO := false
+	ctoRate := 0.0
+	if len(pks) == 1 {
+		if t, ok := pks[0].tax.(CTOFlatTax); ok {
+			singleCTO = true
+			ctoRate = t.Rate
+		}
+	}
 
 	drawTh := p.Buffer.drawThreshold()
 	refillCap := p.Buffer.refillCap()
@@ -230,10 +238,12 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 	// the common CTOFlatTax carries none, so decide once per path whether the
 	// per-year call is needed rather than type-asserting every pocket every year.
 	yearlyTax := false
-	for i := range pks {
-		if _, ok := pks[i].tax.(YearlyTax); ok {
-			yearlyTax = true
-			break
+	if !singleCTO {
+		for i := range pks {
+			if _, ok := pks[i].tax.(YearlyTax); ok {
+				yearlyTax = true
+				break
+			}
 		}
 	}
 	// Built-in annual paths take ~1-2 us, so checking cancellation between
@@ -243,7 +253,7 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 	checkCancel := false
 	if p.runContext != nil {
 		checkCancel = end > 200
-		if !checkCancel {
+		if !checkCancel && !singleCTO {
 			for i := range pks {
 				switch pks[i].tax.(type) {
 				case CTOFlatTax, *avTaxState, AVTax:
@@ -310,7 +320,12 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 			inc = p.income(k, lf)
 		}
 		res.Received += inc
-		growth := pks.total()
+		var growth float64
+		if singleCTO {
+			growth = pks[0].value
+		} else {
+			growth = pks.total()
+		}
 		total := growth + buffer
 		if total <= 0 {
 			// The portfolio is gone; the household is not. Its pensions and
@@ -425,20 +440,38 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 		var delivered, fromBuffer float64
 		if dd > drawTh && buffer > 0 {
 			fromBuffer = drawBuffer(need)
-			delivered = fromBuffer + pks.sell(need-fromBuffer, &res.TaxPaid)
+			if singleCTO {
+				delivered = fromBuffer + sellSingleCTO(need-fromBuffer, ctoRate, &pks[0], &res.TaxPaid)
+			} else {
+				delivered = fromBuffer + pks.sell(need-fromBuffer, &res.TaxPaid)
+			}
 		} else {
-			delivered = pks.sell(need, &res.TaxPaid)
+			if singleCTO {
+				delivered = sellSingleCTO(need, ctoRate, &pks[0], &res.TaxPaid)
+			} else {
+				delivered = pks.sell(need, &res.TaxPaid)
+			}
 			fromBuffer = drawBuffer(need - delivered)
 			delivered += fromBuffer
 			if refill := target - buffer; refill > 0 && p.Buffer.refillsAt(k) && p.Buffer.refillsBelow(dd) {
-				if avail := pks.total(); avail > 0 { // one total() for both the test and the cap
+				var avail float64
+				if singleCTO {
+					avail = pks[0].value
+				} else {
+					avail = pks.total() // one total() for both the test and the cap
+				}
+				if avail > 0 {
 					if cap := avail * refillCap; refill > cap {
 						refill = cap
 					}
 					if refill > p.NeedAnnual {
 						refill = p.NeedAnnual
 					}
-					buffer += pks.sell(refill, &res.TaxPaid)
+					if singleCTO {
+						buffer += sellSingleCTO(refill, ctoRate, &pks[0], &res.TaxPaid)
+					} else {
+						buffer += pks.sell(refill, &res.TaxPaid)
+					}
 				}
 			}
 		}
@@ -450,16 +483,20 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 		if delivered < need-1e-6 {
 			res.ruinAt(k)
 		}
-		buffer = pks.settle(buffer) // a stub without a cap may oversell
-		// A year that delivered its whole need and left NOTHING is not a
-		// failed year: it is a funded year followed by an empty one, and the
-		// next year's opening test is what records the failure (at the right
-		// year). Only a NEGATIVE balance, which a stub tax overselling can
-		// produce, is a shortfall this year. Latching on zero here made the
-		// last funded year read as the ruin year, and made a plan whose final
-		// withdrawal empties the pot exactly read as ruined although it paid
-		// every year in full.
-		if pks.total()+buffer < 0 {
+		if !singleCTO {
+			buffer = pks.settle(buffer) // a stub without a cap may oversell
+			// A year that delivered its whole need and left NOTHING is not a
+			// failed year: it is a funded year followed by an empty one, and the
+			// next year's opening test is what records the failure (at the right
+			// year). Only a NEGATIVE balance, which a stub tax overselling can
+			// produce, is a shortfall this year. Latching on zero here made the
+			// last funded year read as the ruin year, and made a plan whose final
+			// withdrawal empties the pot exactly read as ruined although it paid
+			// every year in full.
+			if pks.total()+buffer < 0 {
+				res.ruinAt(k)
+			}
+		} else if pks[0].value+buffer < 0 {
 			res.ruinAt(k)
 		}
 
@@ -473,17 +510,31 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 		}
 
 		r := ret(returns, k)
-		pks.grow(r)
-		if erode != 1 {
-			pks.erode(erode)
-		}
-		if marketDD {
-			if idx *= 1 + r; idx > idxPeak {
-				idxPeak = idx
+		if singleCTO {
+			pks[0].value *= 1 + r
+			if erode != 1 {
+				pks[0].cost *= erode
 			}
+			if marketDD {
+				if idx *= 1 + r; idx > idxPeak {
+					idxPeak = idx
+				}
+			}
+			buffer *= bufferGrowth
+			res.Wealth[k+1] = pks[0].value + buffer
+		} else {
+			pks.grow(r)
+			if erode != 1 {
+				pks.erode(erode)
+			}
+			if marketDD {
+				if idx *= 1 + r; idx > idxPeak {
+					idxPeak = idx
+				}
+			}
+			buffer *= bufferGrowth
+			res.Wealth[k+1] = pks.total() + buffer
 		}
-		buffer *= bufferGrowth
-		res.Wealth[k+1] = pks.total() + buffer
 		if led != nil {
 			row.Buffer, row.Close = buffer, res.Wealth[k+1]
 			*led = append(*led, row)
