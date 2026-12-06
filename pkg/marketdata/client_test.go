@@ -858,3 +858,61 @@ func TestMemoTTLExpires(t *testing.T) {
 		t.Fatal("past the TTL the memo must expire, but nothing was downloaded again")
 	}
 }
+
+func TestMemoMaxBytesAndTTLPurge(t *testing.T) {
+	c := NewOfflineClient("")
+	// Each 1000-point series is ~32 KiB; budget of 80 KiB holds 2, not 3.
+	s1 := syntheticDailySeries("S1", 1000)
+	s2 := syntheticDailySeries("S2", 1000)
+	s3 := syntheticDailySeries("S3", 1000)
+	c.MemoMaxBytes = 80 << 10
+
+	c.memoize("S1", s1)
+	c.memoize("S2", s2)
+	// Touch S1 so S2 becomes LRU.
+	if _, ok := c.memoizedContext(t.Context(), "S1"); !ok {
+		t.Fatal("S1 missing before eviction")
+	}
+	c.memoize("S3", s3)
+
+	if c.memoBytes > c.MemoMaxBytes {
+		t.Fatalf("memoBytes %d exceeds budget %d", c.memoBytes, c.MemoMaxBytes)
+	}
+	if _, ok := c.memoizedContext(t.Context(), "S2"); ok {
+		t.Error("expected LRU entry S2 to be evicted")
+	}
+	if _, ok := c.memoizedContext(t.Context(), "S1"); !ok {
+		t.Error("expected recently-used S1 to remain")
+	}
+	if _, ok := c.memoizedContext(t.Context(), "S3"); !ok {
+		t.Error("expected freshly-stored S3 to remain")
+	}
+
+	// An oversized entry (> MemoMaxBytes) must be skipped without evicting existing entries.
+	huge := syntheticDailySeries("HUGE", 5000)
+	c.memoize("HUGE", huge)
+	if _, ok := c.memoizedContext(t.Context(), "HUGE"); ok {
+		t.Error("oversized series should not be retained")
+	}
+	if _, ok := c.memoizedContext(t.Context(), "S1"); !ok {
+		t.Error("oversized write should not evict existing entries")
+	}
+
+	// Writing a new entry purges expired entries under MemoTTL > 0.
+	c.MemoTTL = time.Nanosecond
+	time.Sleep(time.Millisecond)
+	c.memoize("FRESH", syntheticDailySeries("FRESH", 10))
+	if len(c.memo) != 1 {
+		t.Fatalf("expected expired entries purged on write, got %d entries", len(c.memo))
+	}
+
+	// MemoTTL == 0 with default MemoMaxBytes == 0 stays unbounded (stable snapshot contract).
+	snap := NewOfflineClient("")
+	snap.MemoTTL = 0
+	for i := range 20 {
+		snap.memoize(fmt.Sprintf("D%d", i), syntheticDailySeries("D", 10000))
+	}
+	if len(snap.memo) != 20 {
+		t.Fatalf("MemoTTL=0 evicted entries: got %d, want 20", len(snap.memo))
+	}
+}

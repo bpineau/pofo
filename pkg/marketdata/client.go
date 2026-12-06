@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 	"unicode"
+	"unsafe"
 
 	"github.com/bpineau/pofo/pkg/datasets"
 )
@@ -82,9 +83,19 @@ type Client struct {
 	// means no expiry, for callers that want a stable snapshot.
 	MemoTTL time.Duration
 
+	// MemoMaxBytes caps the approximate in-memory footprint (in bytes) of
+	// memoized series. Positive values enforce that exact byte budget via LRU
+	// eviction (a single series larger than the budget is not retained). Zero
+	// uses a 4 MiB default when MemoTTL > 0, and stays unbounded when
+	// MemoTTL == 0 so stable-snapshot callers keep their exact contract.
+	// Negative values disable the byte cap explicitly.
+	MemoMaxBytes int
+
 	retryDelay time.Duration
 	mu         sync.Mutex
 	memo       map[string]memoEntry
+	memoBytes  int
+	memoSeq    uint64
 	ecbRows    [][]string           // the ECB eurofxref-hist file, see ecbTable
 	ecbRowsAt  time.Time            // when ecbRows was downloaded
 	fees       map[string]feesEntry // TER cache, lazily loaded from fees.json
@@ -1077,19 +1088,43 @@ func (c *Client) embeddedHistory(ctx context.Context, source, id string, from ti
 	return c.cachedHistory(ctx, source, id, from, false, live)
 }
 
-// memoEntry is a memoized series and when it was stored, so MemoTTL can
-// expire it.
+// memoEntry is a memoized series with its storage time (for MemoTTL),
+// monotonic last-use counter (for LRU eviction) and approximate byte size.
 type memoEntry struct {
 	series *Series
 	at     time.Time
+	used   uint64
+	bytes  int
+}
+
+// seriesBytes returns the approximate heap footprint of a capacity-clipped
+// Series in bytes, used to bound Client.memo by memory rather than entry count.
+func seriesBytes(s *Series) int {
+	if s == nil {
+		return 0
+	}
+	n := int(unsafe.Sizeof(*s)) +
+		cap(s.Points)*int(unsafe.Sizeof(Point{})) +
+		cap(s.Dividends)*int(unsafe.Sizeof(Dividend{})) +
+		cap(s.Junctions)*int(unsafe.Sizeof(time.Time{})) +
+		len(s.Symbol) + len(s.Name) + len(s.Currency) + len(s.Source)
+	for _, w := range s.Warnings {
+		n += len(w) + int(unsafe.Sizeof(w))
+	}
+	return n
 }
 
 func (c *Client) memoizedContext(ctx context.Context, key string) (*Series, bool) {
 	c.mu.Lock()
 	e, ok := c.memo[key]
 	if ok && c.MemoTTL > 0 && time.Since(e.at) > c.MemoTTL {
+		c.memoBytes -= e.bytes
 		delete(c.memo, key)
 		ok = false
+	} else if ok {
+		c.memoSeq++
+		e.used = c.memoSeq
+		c.memo[key] = e
 	}
 	c.mu.Unlock()
 	if !ok {
@@ -1106,6 +1141,21 @@ func (c *Client) memoizedContext(ctx context.Context, key string) (*Series, bool
 	return &cp, true
 }
 
+const defaultMemoMaxBytes = 4 << 20
+
+func (c *Client) effectiveMemoMaxBytes() int {
+	if c.MemoMaxBytes < 0 {
+		return 0
+	}
+	if c.MemoMaxBytes > 0 {
+		return c.MemoMaxBytes
+	}
+	if c.MemoTTL == 0 {
+		return 0
+	}
+	return defaultMemoMaxBytes
+}
+
 func (c *Client) memoize(key string, s *Series) {
 	cl := s.Clone()
 	if cl != nil {
@@ -1114,9 +1164,46 @@ func (c *Client) memoize(key string, s *Series) {
 		cl.Junctions = slices.Clip(cl.Junctions)
 		cl.Warnings = slices.Clip(cl.Warnings)
 	}
+	sz := seriesBytes(cl)
+	now := time.Now()
+	maxBytes := c.effectiveMemoMaxBytes()
 	c.mu.Lock()
-	c.memo[key] = memoEntry{series: cl, at: time.Now()}
-	c.mu.Unlock()
+	defer c.mu.Unlock()
+	if c.memo == nil {
+		c.memo = make(map[string]memoEntry)
+	}
+	if c.MemoTTL > 0 {
+		for k, e := range c.memo {
+			if now.Sub(e.at) > c.MemoTTL {
+				c.memoBytes -= e.bytes
+				delete(c.memo, k)
+			}
+		}
+	}
+	if prev, ok := c.memo[key]; ok {
+		c.memoBytes -= prev.bytes
+		delete(c.memo, key)
+	}
+	if maxBytes > 0 {
+		if sz > maxBytes {
+			return
+		}
+		for c.memoBytes+sz > maxBytes && len(c.memo) > 0 {
+			var oldestKey string
+			var oldestUsed uint64
+			first := true
+			for k, e := range c.memo {
+				if first || e.used < oldestUsed {
+					oldestKey, oldestUsed, first = k, e.used, false
+				}
+			}
+			c.memoBytes -= c.memo[oldestKey].bytes
+			delete(c.memo, oldestKey)
+		}
+	}
+	c.memoSeq++
+	c.memo[key] = memoEntry{series: cl, at: now, used: c.memoSeq, bytes: sz}
+	c.memoBytes += sz
 }
 
 func (c *Client) get(ctx context.Context, rawURL string) ([]byte, error) {

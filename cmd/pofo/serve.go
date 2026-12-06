@@ -175,8 +175,16 @@ type server struct {
 }
 
 func newServer(opt *options, client *marketdata.Client) *server {
-	if client != nil && client.Controls == nil {
-		client.Controls = marketdata.NewControls(60, time.Minute, 10)
+	if client != nil {
+		if client.Controls == nil {
+			client.Controls = marketdata.NewControls(60, time.Minute, 10)
+		}
+		// Keep the in-memory series memo compact on long-lived servers: a disk
+		// or embedded reload costs a few milliseconds, whereas retaining every
+		// viewed daily series pins megabytes permanently on the heap.
+		if client.MemoMaxBytes == 0 || client.MemoMaxBytes > 2<<20 {
+			client.MemoMaxBytes = 2 << 20
+		}
 	}
 	s := &server{
 		opt:        opt,
