@@ -1,7 +1,8 @@
 name: check-amd64
 
-# Manual cross-architecture check on linux/amd64 (the container release arch).
-# Triggered only via workflow_dispatch to keep GitHub free-tier usage minimal.
+# Manual cross-architecture test run on linux/amd64 with the latest stable Go
+# (matching deploy/docker/Dockerfile). Triggered only via workflow_dispatch to
+# keep GitHub free-tier usage minimal.
 
 on:
   workflow_dispatch:
@@ -19,7 +20,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version: stable
 
       - name: Environment
         run: |
@@ -27,85 +28,5 @@ jobs:
           go version
           go env GOARCH GOAMD64
 
-      - name: Determinism tests (GOAMD64=v1, default)
-        continue-on-error: true
-        run: |
-          GOAMD64=v1 go test -v -run 'TestDeterminismPlans|TestDeterminismSources|TestResultsIndependentOfWorkers|TestShortcutsMatchEnsemble' ./pkg/decumul
-
-      - name: Determinism tests (GOAMD64=v3, FMA3)
-        continue-on-error: true
-        run: |
-          GOAMD64=v3 go test -v -run 'TestDeterminismPlans|TestDeterminismSources' ./pkg/decumul
-
-      - name: Representative FIRE web view hashes (GOAMD64=v1)
-        run: |
-          mkdir -p scratch
-          cat <<'EOF' > scratch/check_amd64_web.go
-          package main
-
-          import (
-          	"bytes"
-          	"crypto/sha256"
-          	"encoding/hex"
-          	"encoding/json"
-          	"fmt"
-          	"math"
-          	"net/http"
-          	"net/http/httptest"
-
-          	"github.com/bpineau/pofo/pkg/decumul/web"
-          	"github.com/bpineau/pofo/pkg/scenario"
-          )
-
-          func main() {
-          	rows := make([][]float64, 4)
-          	for a := range rows {
-          		rows[a] = make([]float64, 480)
-          		for t := range rows[a] {
-          			rows[a][t] = 0.003 + 0.03*math.Sin(float64(t*(a+2))/7.0)
-          		}
-          	}
-          	panel := &scenario.Panel{Returns: rows, Weights: []float64{0.4, 0.3, 0.2, 0.1}}
-          	h := web.Handler(panel, []string{"Eq", "Bd", "Gd", "Cs"}, web.Embedded())
-          	base := web.Params{
-          		Capital: 1_000_000, NeedAnnual: 40_000, BufferYears: 2,
-          		Mu: 0.045, Sigma: 0.13, Df: 5, BufferReturn: -0.01,
-          		Years: 30, PensionYear: 12, PensionAnnual: 14_000,
-          		FlexCut: 0.10, TaxRate: 0.30, NPaths: 1000,
-          		Weights: []float64{0.4, 0.3, 0.2, 0.1}, TargetRuin: 0.05, Age: 52,
-          	}
-          	cfgs := []struct {
-          		name string
-          		p    web.Params
-          	}{
-          		{"default", base},
-          		{"broad", func() web.Params { p := base; p.Central = "broad"; return p }()},
-          		{"boot", func() web.Params { p := base; p.Model = "bootstrap"; p.Central = "boot"; return p }()},
-          		{"envelopes", func() web.Params { p := base; p.PEACapital, p.AVCapital, p.GainFrac, p.Inflation = 250_000, 250_000, 0.4, 0.02; return p }()},
-          		{"guardrails", func() web.Params { p := base; p.FlexCut = 0; p.Guardrails = true; p.GKFloor = 0.8; return p }()},
-          		{"abw-smile", func() web.Params { p := base; p.FlexCut = 0; p.ABW = true; p.Smile = true; return p }()},
-          	}
-          	eps := []string{"/api/sim", "/api/models", "/api/paths", "/api/frontier", "/api/lifecycle", "/api/curves"}
-          	for _, c := range cfgs {
-          		body, _ := json.Marshal(c.p)
-          		for _, ep := range eps {
-          			req := httptest.NewRequest(http.MethodPost, ep, bytes.NewReader(body))
-          			req.Header.Set("Content-Type", "application/json")
-          			rec := httptest.NewRecorder()
-          			h.ServeHTTP(rec, req)
-          			if rec.Code != http.StatusOK {
-          				panic(fmt.Sprintf("%s %s: status %d", c.name, ep, rec.Code))
-          			}
-          			sum := sha256.Sum256(rec.Body.Bytes())
-          			fmt.Printf("%s %s %s\n", c.name, ep, hex.EncodeToString(sum[:]))
-          		}
-          	}
-          }
-          EOF
-          GOAMD64=v1 go run scratch/check_amd64_web.go
-          rm -f scratch/check_amd64_web.go
-
-      - name: Full test suite (excluding pinned arm64 digests) and golden tests
-        run: |
-          go test -skip 'TestDeterminismPlans|TestDeterminismSources' ./...
-          go test -v ./pkg/datasets/golden/
+      - name: Test suite
+        run: go test ./...
