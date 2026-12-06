@@ -28,7 +28,7 @@
 </div>
 
 <!-- Sticky plan bar: the live verdict follows you down the page. -->
-<div id="planbar" hidden>
+<div id="planbar" data-section="models" hidden>
   <span class="brand">pofo<b>/</b>fire</span>
   <span id="planbar-verdict"></span>
   <span class="spacer"></span>
@@ -42,7 +42,7 @@
 <!-- Hero: the live verdict readout on the left, the epistemic range across
      return models on the right. -->
 <section class="hero" id="hero">
-  <div class="hero-verdict">
+  <div class="hero-verdict" data-section="models">
     <div class="eyebrow">Ruin probability · central case</div>
     <div class="big"><span class="n" id="ruinBig">·</span><span class="u">of futures fail</span></div>
     <span class="chip" id="ruinChip" hidden></span>
@@ -54,7 +54,7 @@
       <span id="confidence"></span>
     </div>
   </div>
-  <div class="hero-models">
+  <div class="hero-models" data-section="models">
     <div class="eyebrow">The same plan under every return model · optimistic → catastrophic</div>
     <div id="modelstrip"></div>
   </div>
@@ -72,12 +72,12 @@
 <section class="section">
   <div class="shead"><span class="code">§01</span><h2>Simulated futures</h2><span class="aside">the market each model imagines · then your plan inside it</span></div>
   <p class="lede">First, the market alone: the growth of 1 real € under each lens, before any withdrawal: a few individual draws (thin lines: worst, median and best of 400) inside the percentile cone, the way a long S&amp;P 500 chart shows what investing in the US felt like. The caption under each is the model's bear texture: how deep and how long its typical and its 1-in-20 worst bears run. Note an <i>average</i> of scenarios would show none of this: crashes land on different dates per draw and average away.</p>
-  <div id="marketGrid"></div>
+  <div id="marketGrid" data-section="market"></div>
   <p class="lede">Then the same markets with your plan inside: capital, withdrawals, buffer, taxes. Bands are the 5-95 and 25-75 percentile ranges; the dark line is the median. The thin lines are eight example futures spread evenly from worst to best: the red ones are the failures, so their count tracks the failure rate (two red ≈ one future in seven fails). The axis is capped at 10× the start so the zero line stays readable; "upside clipped" marks the cone continuing beyond. Point at a thin line and click it: that future opens year by year (the market, the income, what the portfolio paid, the sales and their tax, the buffer, the wealth), replayed from its own draw, so a percentile becomes a life you can audit.</p>
-  <div id="fansGrid"></div>
+  <div id="fansGrid" data-section="paths"></div>
 </section>
 
-<section class="section">
+<section class="section" data-section="vintages">
   <div class="shead"><span class="code">§02</span><h2>The retirements that actually happened</h2><span class="aside">replayed, not resampled · your plan, their dates</span></div>
   <p class="lede">Monte-Carlo cones say "some futures fail"; history names them. This is your exact plan (rules, buffer, taxes, pension) walked through the four most infamous retirement start dates on record, year by year as they happened. Local real equity returns of each market: a stress proxy for the growth sleeve, not a EUR track.</p>
   <div class="duo">
@@ -86,7 +86,7 @@
   </div>
 </section>
 
-<section class="section">
+<section class="section" data-section="decade">
   <div class="shead"><span class="code">§03</span><h2>The decisive decade</h2><span class="aside">sequence-of-returns risk, made visible</span></div>
   <p class="lede">Group the simulated futures by the market return of their first ten years and ruin stops looking random: it concentrates in the bad openings. Same average return, different ordering, different fate, which is why the protections that pay are the ones covering the early years: the cash buffer, the flexibility rules, side income, a pension that starts sooner.</p>
   <div class="duo">
@@ -98,18 +98,18 @@
 <section class="section">
   <div class="shead"><span class="code">§04</span><h2>The spending you actually live</h2><span class="aside">lifestyle delivered · and who funds it</span></div>
   <p class="lede">Adaptive rules buy survival by cutting the discretionary slice in bad markets. This is the delivered real spending across paths: how often the cut happens, how soon, how deep and for how long. With the pure fixed rule the fan is flat by construction; a band sagging to zero late in the horizon is ruined paths delivering nothing, not thrift.</p>
-  <div class="duo">
+  <div class="duo" data-section="spending">
     <div id="spendingSvg" class="chart-frame"></div>
     <div id="spendingCards" class="cardcol"></div>
   </div>
   <p class="lede">And where each year's money comes from, on the median path: the guaranteed floors (pension, side income) against the portfolio sales that carry everything else. The years the portfolio carries alone are the ones sequence risk can hurt.</p>
-  <div class="duo">
+  <div class="duo" data-section="income">
     <div id="incomeSvg" class="chart-frame"></div>
     <div id="incomeCards" class="cardcol"></div>
   </div>
 </section>
 
-<section class="section">
+<section class="section" data-section="lifecycle">
   <div class="shead"><span class="code">§05</span><h2>Alive, broke or gone</h2><span class="aside">ruin odds against a French couple's mortality</span></div>
   <p class="lede">A failure at 92 is not the same life event as a failure at 61. Here each future draws its own death (INSEE-fitted Gompertz, both members of the couple), so the risk counted is the one that matters: being alive and out of money. The band sets it against the risk nobody plans for, not being there, and splits the living by how comfortably they are doing.</p>
   <p class="lede" id="annuityNote" hidden>Your annuity is bought here, and only here. Longevity insurance needs a longevity to insure, which exists only where the death is drawn: the fixed-horizon sections above assume everyone reaches the end, so a lifelong income there would just be paid for longer than it was priced for, and they are left untouched. The last three cards run the same futures and the same deaths twice, without the purchase and with it: what it removes from the risk of outliving the money, what it costs the estate, and the ratio that decides which way that goes.</p>
@@ -131,17 +131,17 @@
   <div class="shead"><span class="code">§06</span><h2>What moves the risk</h2><span class="aside">frontier · trade-off · levers · the price of time &amp; lifestyle</span></div>
   <p class="lede">The frontier shows how fast ruin rises as you spend more, under every model at once. The trade-off plots each withdrawal rule as ruin versus lifestyle volatility. The levers rank what improves the plan most; the two curves price a longer retirement and a bigger lifestyle.</p>
   <div id="riskgrid">
-    <div id="frontierSvg" class="chart-frame"></div>
-    <div id="policyFrontierSvg" class="chart-frame" data-help="Each spending rule as one point: ruin (up) against how much the standard of living swings (right), same plan, same return model. Fixed is safe-but-rigid, top left; the percent of portfolio and ABW never run out but their income follows the market, bottom right. The two greens are the guardrails family: the 2006 rule watches your rate against a band around the one you started at, the risk-based one against the rate still safe for the horizon you have left. Volatility is measured among the surviving futures only, so ruin is not counted twice."></div>
-    <div id="sensitivitySvg" class="chart-frame"></div>
-    <div id="horizonSvg" class="chart-frame"></div>
-    <div id="capitalSvg" class="chart-frame"></div>
+    <div id="frontierSvg" class="chart-frame" data-section="frontier"></div>
+    <div id="policyFrontierSvg" class="chart-frame" data-section="policyfrontier" data-help="Each spending rule as one point: ruin (up) against how much the standard of living swings (right), same plan, same return model. Fixed is safe-but-rigid, top left; the percent of portfolio and ABW never run out but their income follows the market, bottom right. The two greens are the guardrails family: the 2006 rule watches your rate against a band around the one you started at, the risk-based one against the rate still safe for the horizon you have left. Volatility is measured among the surviving futures only, so ruin is not counted twice."></div>
+    <div id="sensitivitySvg" class="chart-frame" data-section="sensitivity"></div>
+    <div id="horizonSvg" class="chart-frame" data-section="curves"></div>
+    <div id="capitalSvg" class="chart-frame" data-section="curves"></div>
   </div>
   <p id="curvesNote" class="cardnote"></p>
   <p id="policyFrontierNote" class="cardnote"></p>
 </section>
 
-<section class="section">
+<section class="section" data-section="sim">
   <div class="shead"><span class="code">§07</span><h2>Buffer &amp; recovery</h2><span class="aside">cash arbitrage · time underwater</span></div>
   <p class="lede">More cash cuts sequence risk up to a point, then drags on growth: each curve gets its own scale so the interior optimum and the growth cost both show. The recovery histogram shows how long the portfolio typically stays below a prior high.</p>
   <div class="duo">
@@ -153,13 +153,13 @@
   </div>
 </section>
 
-<section class="section">
+<section class="section" data-section="sim">
   <div class="shead"><span class="code">§08</span><h2>Plan detail</h2><span class="aside">central model, at your planned spend</span></div>
   <p id="note"></p>
   <div id="cards"></div>
 </section>
 
-<section class="section">
+<section class="section" data-section="solvemenu">
   <div class="shead"><span class="code">§09</span><h2>Reaching your target</h2><span class="aside">equivalent single moves, at your acceptable ruin</span></div>
   <div id="solvermenu" class="panel"></div>
 </section>

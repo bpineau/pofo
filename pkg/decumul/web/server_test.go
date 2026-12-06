@@ -256,3 +256,72 @@ func TestIndexLinksAbsolute(t *testing.T) {
 		}
 	}
 }
+
+// Every FIRE section whose figures come from an async /api/* call must declare
+// its data-section key in index.html, be listed in ALL_SECTIONS, and clear its
+// own stale state independently when its fresh response lands (or mark error on
+// failure). The verdict panel, model strip and sticky plan bar are all wired.
+func TestStaleSectionIndicators(t *testing.T) {
+	h := Handler(nil, nil, Embedded())
+	get := func(path string) string {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s: status %d", path, rec.Code)
+		}
+		return rec.Body.String()
+	}
+	html := get("/")
+	js := get("/app.js")
+	css := get("/app.css")
+
+	htmlKeys := map[string]int{}
+	for _, m := range regexp.MustCompile(`data-section="([^"]+)"`).FindAllStringSubmatch(html, -1) {
+		htmlKeys[m[1]]++
+	}
+	if len(htmlKeys) == 0 {
+		t.Fatal("index.html declares no data-section attributes")
+	}
+	// Hero verdict, hero model strip and sticky plan bar must all track models.
+	for _, want := range []string{
+		`<div id="planbar" data-section="models"`,
+		`<div class="hero-verdict" data-section="models">`,
+		`<div class="hero-models" data-section="models">`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("index.html missing stale wiring %q", want)
+		}
+	}
+	// Every section in index.html must be in ALL_SECTIONS and cleared by markFresh & markError.
+	m := regexp.MustCompile(`(?s)const ALL_SECTIONS = \[(.*?)\];`).FindStringSubmatch(js)
+	if m == nil {
+		t.Fatal("app.js missing ALL_SECTIONS")
+	}
+	jsKeys := map[string]bool{}
+	for _, km := range regexp.MustCompile(`"([^"]+)"`).FindAllStringSubmatch(m[1], -1) {
+		jsKeys[km[1]] = true
+	}
+	for k := range htmlKeys {
+		if !jsKeys[k] {
+			t.Errorf("data-section=%q in index.html missing from ALL_SECTIONS in app.js", k)
+		}
+	}
+	for k := range jsKeys {
+		if htmlKeys[k] == 0 {
+			t.Errorf("ALL_SECTIONS key %q has no matching data-section in index.html", k)
+		}
+		if !strings.Contains(js, `markFresh("`+k+`", id)`) {
+			t.Errorf("app.js never calls markFresh(%q, id)", k)
+		}
+		if !strings.Contains(js, `markError("`+k+`", id)`) {
+			t.Errorf("app.js never calls markError(%q, id)", k)
+		}
+	}
+	if !strings.Contains(js, "const STALE_GRACE_MS = 120;") {
+		t.Error("app.js missing 120ms stale grace period")
+	}
+	if !strings.Contains(css, `[data-section][data-stale="true"]`) || !strings.Contains(css, "prefers-reduced-motion") {
+		t.Error("app.css missing stale section styles or reduced-motion guard")
+	}
+}

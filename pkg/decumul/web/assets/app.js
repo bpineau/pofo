@@ -601,7 +601,89 @@ state.central = shared.get("central") || "";
 // solver-heavy planning curves. A run id drops stale responses.
 // ---------------------------------------------------------------------------
 let timer = null, slowTimer = null, runId = 0;
+// Per-section freshness tracking: when parameters change, every section whose
+// response has not yet landed for the current runId is marked pending; after a
+// 120ms grace period (avoiding flicker on instant replies) still-pending
+// sections dim and show an updating tag until their own fresh response arrives.
+const STALE_GRACE_MS = 120;
+const ALL_SECTIONS = [
+  "models", "paths", "market", "vintages", "decade", "spending", "income",
+  "lifecycle", "frontier", "policyfrontier", "sensitivity", "sim", "solvemenu", "curves",
+];
+const pendingSections = new Set();
+let staleTimer = null, staleShown = false;
+const statusPillEl = document.getElementById("statusPill");
+const statusPillDefault = statusPillEl ? statusPillEl.textContent : "";
+
+function syncStaleParents() {
+  for (const sec of document.querySelectorAll(".section")) {
+    if (sec.hasAttribute("data-section")) continue;
+    const any = sec.querySelector('[data-section][data-stale="true"]') !== null;
+    if (any) sec.setAttribute("data-stale-parent", "true");
+    else sec.removeAttribute("data-stale-parent");
+  }
+}
+
+function paintStale() {
+  for (const key of pendingSections) {
+    for (const el of document.querySelectorAll(`[data-section="${key}"]`)) {
+      el.setAttribute("data-stale", "true");
+    }
+  }
+  syncStaleParents();
+  if (statusPillEl && pendingSections.size > 0) {
+    statusPillEl.textContent = "updating\u2026";
+    statusPillEl.classList.add("busy");
+  }
+}
+
+function markStale(keys) {
+  for (const key of keys) {
+    pendingSections.add(key);
+    for (const el of document.querySelectorAll(`[data-section="${key}"]`)) {
+      el.setAttribute("aria-busy", "true");
+      if (staleShown) el.setAttribute("data-stale", "true");
+      else if (!el.hasAttribute("data-stale")) el.setAttribute("data-stale", "pending");
+    }
+  }
+  if (staleShown) {
+    paintStale();
+  } else if (!staleTimer && pendingSections.size > 0) {
+    staleTimer = setTimeout(() => {
+      staleTimer = null;
+      if (pendingSections.size > 0) {
+        staleShown = true;
+        paintStale();
+      }
+    }, STALE_GRACE_MS);
+  }
+}
+
+function finishSection(key, id, stateAttr) {
+  if (id !== undefined && !fresh(id)) return;
+  pendingSections.delete(key);
+  for (const el of document.querySelectorAll(`[data-section="${key}"]`)) {
+    if (stateAttr) el.setAttribute("data-stale", stateAttr);
+    else el.removeAttribute("data-stale");
+    el.removeAttribute("aria-busy");
+  }
+  syncStaleParents();
+  if (pendingSections.size === 0) {
+    clearTimeout(staleTimer);
+    staleTimer = null;
+    staleShown = false;
+    if (statusPillEl) {
+      statusPillEl.textContent = statusPillDefault;
+      statusPillEl.classList.remove("busy");
+    }
+  }
+}
+
+const markFresh = (key, id) => finishSection(key, id, null);
+const markError = (key, id) => finishSection(key, id, "error");
+
 function schedule() {
+  markStale(ALL_SECTIONS);
   clearTimeout(timer); timer = setTimeout(run, 200);
   clearTimeout(slowTimer); slowTimer = setTimeout(runSlow, 600);
 }
@@ -648,6 +730,7 @@ let run = async function() {
   runId++;
   const id = runId;
   clearError();
+  markStale(ALL_SECTIONS);
   // In portfolio mode the parametric models read mu/sigma, not the weights,
   // so a weight change re-fits mu/sigma from the panel before computing.
   if (weights && hasPanel && weightsChanged() && !state.conservative) {
@@ -848,7 +931,8 @@ async function runSlow() {
     setSVG("horizonSvg", r.horizonSvg);
     setSVG("capitalSvg", r.capitalSvg);
     document.getElementById("curvesNote").textContent = r.note || "";
-  } catch (e) { showError(e, id); }
+    markFresh("curves", id);
+  } catch (e) { showError(e, id); markError("curves", id); }
 }
 
 function weightsChanged() {
@@ -1440,7 +1524,7 @@ function beadColor(r) {
 // ---------------------------------------------------------------------------
 async function renderModels(b, id) {
   let r;
-  try { r = await post("/api/models", b); } catch (e) { showError(e, id); return; }
+  try { r = await post("/api/models", b); } catch (e) { showError(e, id); markError("models", id); return; }
   if (!fresh(id)) return;
   document.getElementById("verdict").textContent = r.verdict || "";
   const conf = document.getElementById("confidence");
@@ -1519,6 +1603,7 @@ async function renderModels(b, id) {
   document.getElementById("planbar-verdict").textContent = r.verdict || "";
   document.getElementById("planbar-beads").innerHTML = ms.map(m =>
     `<i title="${esc(m.name)} ${(m.ruin * 100).toFixed(1)}%" style="background:${beadColor(m.ruin)}"></i>`).join("");
+  markFresh("models", id);
 }
 document.getElementById("targetRuin").addEventListener("input", schedule);
 
@@ -1566,7 +1651,8 @@ async function renderPaths(b, id) {
       el.__fan = {name: r.fans[i].name, samples: r.fans[i].samples || []};
       enhanceChart(el);
     });
-  } catch (e) { showError(e, id); }
+    markFresh("paths", id);
+  } catch (e) { showError(e, id); markError("paths", id); }
 }
 
 // §01 first row: the market each model imagines, before any withdrawal.
@@ -1577,31 +1663,36 @@ async function renderMarket(b, id) {
     document.getElementById("marketGrid").innerHTML =
       (r.fans || []).map(f => `<div class="fan">${f.svg || ""}</div>`).join("");
     for (const el of document.querySelectorAll("#marketGrid .fan")) enhanceChart(el);
-  } catch (e) { showError(e, id); }
+    markFresh("market", id);
+  } catch (e) { showError(e, id); markError("market", id); }
 }
 
 async function renderFrontier(b, id) {
   try {
     const r = await post("/api/frontier", b);
-    if (fresh(id)) setSVG("frontierSvg", r.frontierSvg);
-  } catch (e) { showError(e, id); }
+    if (!fresh(id)) return;
+    setSVG("frontierSvg", r.frontierSvg);
+    markFresh("frontier", id);
+  } catch (e) { showError(e, id); markError("frontier", id); }
 }
 
 async function renderPolicyFrontier(b, id) {
   try {
     const r = await post("/api/policyfrontier", b);
-    if (fresh(id)) {
-      setSVG("policyFrontierSvg", r.policyFrontierSvg);
-      document.getElementById("policyFrontierNote").textContent = r.note || "";
-    }
-  } catch (e) { showError(e, id); }
+    if (!fresh(id)) return;
+    setSVG("policyFrontierSvg", r.policyFrontierSvg);
+    document.getElementById("policyFrontierNote").textContent = r.note || "";
+    markFresh("policyfrontier", id);
+  } catch (e) { showError(e, id); markError("policyfrontier", id); }
 }
 
 async function renderSensitivity(b, id) {
   try {
     const r = await post("/api/sensitivity", b);
-    if (fresh(id)) setSVG("sensitivitySvg", r.sensitivitySvg);
-  } catch (e) { showError(e, id); }
+    if (!fresh(id)) return;
+    setSVG("sensitivitySvg", r.sensitivitySvg);
+    markFresh("sensitivity", id);
+  } catch (e) { showError(e, id); markError("sensitivity", id); }
 }
 
 async function renderSpending(b, id) {
@@ -1610,7 +1701,8 @@ async function renderSpending(b, id) {
     if (!fresh(id)) return;
     setSVG("spendingSvg", r.spendingSvg);
     document.getElementById("spendingCards").innerHTML = cardsHTML(r.cards);
-  } catch (e) { showError(e, id); }
+    markFresh("spending", id);
+  } catch (e) { showError(e, id); markError("spending", id); }
 }
 
 // §02: the plan replayed through the infamous historical start dates.
@@ -1621,7 +1713,8 @@ async function renderVintages(b, id) {
     setSVG("vintagesSvg", r.vintagesSvg);
     document.getElementById("vintagesCards").innerHTML =
       cardsHTML(r.cards) + (r.note ? `<p class="cardnote">${esc(r.note)}</p>` : "");
-  } catch (e) { showError(e, id); }
+    markFresh("vintages", id);
+  } catch (e) { showError(e, id); markError("vintages", id); }
 }
 
 // §03: ruin decomposed by the first decade's market return.
@@ -1631,7 +1724,8 @@ async function renderDecade(b, id) {
     if (!fresh(id)) return;
     setSVG("decadeSvg", r.decadeSvg);
     document.getElementById("decadeCards").innerHTML = cardsHTML(r.cards);
-  } catch (e) { showError(e, id); }
+    markFresh("decade", id);
+  } catch (e) { showError(e, id); markError("decade", id); }
 }
 
 // §04 second row: the median path's funding mix.
@@ -1641,7 +1735,8 @@ async function renderIncome(b, id) {
     if (!fresh(id)) return;
     setSVG("incomeSvg", r.incomeSvg);
     document.getElementById("incomeCards").innerHTML = cardsHTML(r.cards);
-  } catch (e) { showError(e, id); }
+    markFresh("income", id);
+  } catch (e) { showError(e, id); markError("income", id); }
 }
 
 async function renderLifecycle(b, id) {
@@ -1658,7 +1753,8 @@ async function renderLifecycle(b, id) {
     // one is held, rather than leaving a reader wondering why the sections
     // above did not move.
     document.getElementById("annuityNote").hidden = !r.annuitised;
-  } catch (e) { showError(e, id); }
+    markFresh("lifecycle", id);
+  } catch (e) { showError(e, id); markError("lifecycle", id); }
 }
 
 async function renderSim(b, id) {
@@ -1670,13 +1766,14 @@ async function renderSim(b, id) {
     setSVG("arbitrage2Svg", r.arbitrage2Svg);
     setSVG("recoverySvg", r.recoverySvg);
     document.getElementById("cards").innerHTML = cardsHTML(r.cards);
-  } catch (e) { showError(e, id); }
+    markFresh("sim", id);
+  } catch (e) { showError(e, id); markError("sim", id); }
 }
 
 // Solver menu: the equivalent ways to reach the acceptable ruin.
 async function renderSolver(b, id) {
   let m;
-  try { m = await post("/api/solvemenu", b); } catch (e) { showError(e, id); return; }
+  try { m = await post("/api/solvemenu", b); } catch (e) { showError(e, id); markError("solvemenu", id); return; }
   if (!fresh(id)) return;
   const head = m.met
     ? `<b>Your plan meets the target</b> (ruin ${(m.currentRuin * 100).toFixed(1)}% ≤ ${(m.targetRuin * 100).toFixed(1)}%):`
@@ -1688,6 +1785,7 @@ async function renderSolver(b, id) {
   const wide = m.met || (m.options || []).length <= 2 ? " wide" : "";
   document.getElementById("solvermenu").innerHTML =
     `<div class="solvehead">${head}</div><ul class="solveopts${wide}">${items}</ul>`;
+  markFresh("solvemenu", id);
 }
 
 // ---------------------------------------------------------------------------

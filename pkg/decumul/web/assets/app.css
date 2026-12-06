@@ -49,6 +49,33 @@ h2{margin:0;font-weight:600;text-wrap:balance}
 .cmd .flag{color:var(--muted)} .cmd .val{color:var(--ink)}
 .pill{font-family:var(--mono);font-size:.64rem;color:var(--good-ink);border:1px solid #2f5b43;
   border-radius:4px;padding:.16rem .5rem;background:var(--good-wash);white-space:nowrap}
+.pill.busy{color:var(--warn-ink);border-color:#5a4620;background:var(--warn-wash)}
+/* stale/updating state: dimmed figures with a quiet amber updating tag until
+   each section's own fresh response lands (120ms grace period in app.js). */
+[data-section]{transition:opacity .16s ease}
+[data-section][data-stale="true"],[data-section][data-stale="error"]{opacity:.45}
+@keyframes stalepulse{0%,100%{opacity:1}50%{opacity:.45}}
+.section[data-stale="true"] .shead::after,
+.section[data-stale-parent="true"] .shead::after,
+.hero-verdict[data-stale="true"] .eyebrow::after,
+.hero-models[data-stale="true"] .eyebrow::after,
+#planbar[data-stale="true"]::after{content:"updating\2026";font-family:var(--mono);font-size:.6rem;
+  font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--warn-ink);
+  background:var(--warn-wash);border:1px solid #5a4620;border-radius:4px;padding:.08rem .42rem;
+  margin-left:.6rem;vertical-align:1px;animation:stalepulse 1.2s ease-in-out infinite}
+#riskgrid>.chart-frame[data-stale="true"]::after{content:"updating\2026";position:absolute;top:.45rem;right:.55rem;
+  z-index:6;font-family:var(--mono);font-size:.6rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--warn-ink);background:var(--warn-wash);border:1px solid #5a4620;border-radius:4px;
+  padding:.08rem .42rem;pointer-events:none;animation:stalepulse 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){
+  [data-section]{transition:none}
+  .section[data-stale="true"] .shead::after,
+  .section[data-stale-parent="true"] .shead::after,
+  .hero-verdict[data-stale="true"] .eyebrow::after,
+  .hero-models[data-stale="true"] .eyebrow::after,
+  #planbar[data-stale="true"]::after,
+  #riskgrid>.chart-frame[data-stale="true"]::after{animation:none}
+}
 /* provenance pill: which market the figures come from. A button (it opens the
    loader), so every browser default it would inherit is reset here. */
 button.pill{margin:0;line-height:inherit;cursor:pointer;font-family:var(--mono)}
