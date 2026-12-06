@@ -220,6 +220,9 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 	hasExpense := p.hasDatedExpense()
 	hasLumps := len(p.Lumps) > 0
 	hasPrimaryRule := p.Amortize || p.Bounded.active() || p.Percent > 0 || p.RiskGuard.active() || p.Guard.active()
+	hasSchedule := len(p.SpendSchedule) > 0
+	hasLifetime := p.Lifetime != nil
+	alwaysNeedDD := p.Flex.Cut > 0 || p.Buffer.RefillThreshold != nil
 	marketDD := p.MarketDrawdown
 	bufferGrowth := 1 + p.Buffer.RealReturn
 	// The annuity is bought in one year and one year only: testing the year
@@ -358,7 +361,7 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 		var dd float64
 		if total > peak {
 			peak = total
-		} else if !marketDD && total < peak {
+		} else if !marketDD && total < peak && (alwaysNeedDD || buffer > 0) {
 			dd = 1 - total/peak
 		}
 		if marketDD {
@@ -378,8 +381,14 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 			if ratchetActive {
 				level, lastRaise = p.Ratchet.raise(level, total, p.Capital, k, lastRaise)
 			}
-			baseSpend := level * p.schedAt(k) * lf.spendFactor(k)
-			need = netAfter(baseSpend, inc)
+			var baseSpend float64
+			if hasSchedule || hasLifetime {
+				baseSpend = level * p.schedAt(k) * lf.spendFactor(k)
+				need = netAfter(baseSpend, inc)
+			} else {
+				baseSpend = level
+				need = netAfter(level, inc)
+			}
 			uncut = need
 			if p.Flex.Cut > 0 && p.Flex.triggered(dd, need, total) {
 				var fixedExp float64

@@ -224,3 +224,81 @@ func TestFlexDoesNotCutDatedExpense(t *testing.T) {
 		t.Errorf("monthly year 1 spend = %.2f, want 42500 (fixed expense uncut)", mon.Spend[1])
 	}
 }
+
+// TestRunPathAnnualDrawdownGuardParity checks that skipping 1 - total/peak
+// when drawdown is unused matches always computing it bit for bit, including
+// a RefillThreshold plan whose buffer empties and later refills and a plan
+// with a negative DrawThreshold.
+func TestRunPathAnnualDrawdownGuardParity(t *testing.T) {
+	refillTh := 0.05
+	negDrawTh := -0.10
+	zeroDrawTh := 0.0
+	seq := scenario.Sequence{-0.25, -0.05, 0.30, 0.35, 0.15, -0.25, 0.10, 0.30, 0.05, 0.05}
+	cases := []struct {
+		name string
+		plan Plan
+	}{
+		{
+			name: "refill-threshold-after-empty-buffer",
+			plan: Plan{
+				Capital: 1_000_000, NeedAnnual: 40_000, Years: len(seq),
+				Tax: CTOFlatTax{Rate: 0.30},
+				// Year-0 outflow drains the buffer completely before returns run.
+				Lumps: []Lump{{Year: 0, Amount: -80_000}},
+				Buffer: BufferSleeve{
+					Years: 2, RealReturn: -0.01,
+					DrawThreshold:   &zeroDrawTh,
+					RefillThreshold: &refillTh,
+				},
+			},
+		},
+		{
+			name: "negative-draw-threshold",
+			plan: Plan{
+				Capital: 1_000_000, NeedAnnual: 40_000, Years: len(seq),
+				Tax: CTOFlatTax{Rate: 0.30},
+				Buffer: BufferSleeve{
+					Years: 1, RealReturn: -0.01,
+					DrawThreshold: &negDrawTh,
+				},
+			},
+		},
+		{
+			name: "no-buffer-no-flex",
+			plan: Plan{
+				Capital: 1_000_000, NeedAnnual: 40_000, Years: len(seq),
+				Tax: CTOFlatTax{Rate: 0.30},
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			// A Flex threshold > 1 can never trigger (dd <= 1) while forcing
+			// alwaysNeedDD=true so dd = 1 - total/peak runs every underwater year.
+			ref := tc.plan
+			ref.Flex = FlexRule{Threshold: 2.0, Cut: 0.01}
+
+			got := tc.plan.RunPath(seq, Lives{})
+			want := ref.RunPath(seq, Lives{})
+			if gotD, wantD := newDigest().path(got).sum(), newDigest().path(want).sum(); gotD != wantD {
+				t.Fatalf("path digest %s != %s", gotD, wantD)
+			}
+			// Verify the empty-buffer refill test actually exercised buffer==0 -> refill.
+			if tc.name == "refill-threshold-after-empty-buffer" {
+				_, led := tc.plan.RunLedger(seq, Lives{})
+				sawZero, sawRefill := false, false
+				for _, row := range led {
+					if row.Buffer == 0 {
+						sawZero = true
+					}
+					if sawZero && row.Buffer > 0 {
+						sawRefill = true
+					}
+				}
+				if !sawZero || !sawRefill {
+					t.Fatalf("fixture did not exercise empty->refill transition (sawZero=%v sawRefill=%v)", sawZero, sawRefill)
+				}
+			}
+		})
+	}
+}
