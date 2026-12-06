@@ -376,6 +376,7 @@ func TestMacroPanelValues(t *testing.T) {
 }
 
 func TestRevisionUpToDate(t *testing.T) {
+	// Keep this digest algorithm identical to gen_revision.go.
 	h := sha256.New()
 	h.Write(AssetMeta())
 	h.Write(CAPE())

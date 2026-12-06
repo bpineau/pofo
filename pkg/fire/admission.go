@@ -45,7 +45,9 @@ func (p *slotPool) release() {
 }
 
 // Acquire waits for the process-wide FIRE computation capacity, shared by web,
-// API and MCP handlers. It permits max(2, GOMAXPROCS/2) concurrent computations.
+// API and MCP handlers. It permits max(2, GOMAXPROCS/2) concurrent computations,
+// reading GOMAXPROCS dynamically so cgroup CPU quota adjustments (Go 1.25+)
+// and runtime changes take effect without restarting.
 // A page submits many sections at once: waiting is cancellable, never rejected
 // because a fixed waiting room is full. On success call the returned release
 // function exactly once. On cancellation it returns the context's error.

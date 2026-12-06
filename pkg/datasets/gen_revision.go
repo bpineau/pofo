@@ -17,6 +17,7 @@ import (
 )
 
 func main() {
+	// Keep this digest algorithm identical to TestRevisionUpToDate in datasets_test.go.
 	h := sha256.New()
 	h.Write(datasets.AssetMeta())
 	h.Write(datasets.CAPE())

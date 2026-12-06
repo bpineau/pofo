@@ -127,3 +127,132 @@ structure-of-arrays kernel running many paths in lockstep, which Go cannot
 vectorise portably; the next large gain would be not recomputing, i.e. caching
 responses per parameter set, which touches the web layer's no-stored-state
 rule and is a product decision rather than an optimisation.
+
+## Second pass: server memory footprint and FIRE tail latency (2026-12, M1 Max, Go 1.27)
+
+Profiling `pofo -serve -offline -serve-api -serve-mcp` under a realistic
+low-concurrency sequential workload (`/view`, `/firebook/{fr,en}/`, FIRE slider
+bursts on five portfolios at `nPaths=2000`, and `/mcp`) at `GOMAXPROCS=2`
+revealed two distinct bottlenecks: process RSS (~110 MiB on 2 cores, ~122 MiB on
+10 cores) and end-to-end FIRE latency to the last updated section (~863 ms on 2
+cores, ~520 ms on 10 cores).
+
+### Memory changes (RSS and heap)
+
+- **Precomputed dataset revision.** `datasets.Revision()` is now generated into
+  `pkg/datasets/revision_gen.go` (`go generate ./pkg/datasets`,
+  `TestRevisionUpToDate`), removing the runtime SHA-256 walk over the entire
+  embedded dataset that faulted ~11.3 MiB into RSS on the first MCP
+  `search_assets` call.
+- **Shared parsed asset catalog and unpinned example titles.**
+  `datasets.Catalog()` and `suggest.BundledMeta()` parse `assets.json` once per
+  process (`sync.OnceValue`); `examples/portfolios` extracts the title line from
+  `[]byte` before converting to `string` so example bodies are not pinned.
+- **Byte-bounded LRU series memo.** `marketdata.Client.MemoMaxBytes` bounds
+  `Client.memo` by approximate slice bytes with LRU eviction and TTL purge on
+  write (4 MiB default when `MemoTTL > 0`; unbounded when `MemoTTL == 0` so
+  stable-snapshot callers keep their exact contract). On repeated multi-portfolio
+  `/view` combinations over 23 observed 10-year fund caches (plus FX and CPI),
+  the cap sweep at `GOMAXPROCS=2` showed a clear elbow at 4 MiB:
+
+  | `MemoMaxBytes` | Warm 3-view avg | Post-GC `HeapAlloc` | Peak RSS | GC count |
+  |---|---|---|---|---|
+  | 2 MiB | 242 ms | 3.36 MiB | 61.11 MiB | 204 |
+  | **4 MiB** | **217 ms** | **4.88 MiB** | **66.28 MiB** | **170** |
+  | 8 MiB | 222 ms | 5.99 MiB | 66.53 MiB | 155 |
+  | 16 MiB | 222 ms | 6.00 MiB | 66.94 MiB | 153 |
+
+  At 2 MiB a multi-portfolio `/view` evicts its own series mid-request; 4 MiB
+  hits the warm latency minimum while keeping long-term retained heap bounded,
+  so `-serve` sets `MemoMaxBytes = 4 << 20`.
+- **Lightweight EPUB metadata cache.** `pkg/firebook` caches only the verified
+  deterministic `(size, etag)` pair instead of retaining the full FR and EN EPUB
+  archives in RAM (`TestEPUBDeterministic`), serving `304 Not Modified` without
+  rebuilding and rebuilding bytes on download.
+- **Zero-copy sorted fast path in `marketdata.ReadCSV`.** Sorted inputs (all
+  bundled `simdata` and provider caches) stream directly from
+  `bufio.Scanner.Bytes()` into a pre-sized `[]Point` slice via byte-level
+  `YYYY-MM-DD` parsing, falling back to `[]csvRow` + stable sort only when rows
+  arrive out of order (`BenchmarkReadBundledSimdata` on 14k-row `IWDASIM`:
+  1.54 ms/op, 564 KB/op, 22 allocs/op).
+
+### FIRE engine and scheduling changes (all bit-for-bit identical)
+
+- **Dynamic admission limit.** `fire.Acquire` reads `runtime.GOMAXPROCS(0)`
+  dynamically instead of sizing a static channel at init time, honoring Go 1.25+
+  cgroup CPU quota updates and `-cpu` tests.
+- **Early-stop bisection in `SolveOnContext`.** `Plan.ruinAboveContext` stops
+  each bisection step as soon as `ruin > target` is settled and reuses already
+  evaluated endpoint/midpoint ruin values, matching `SolveOnContext` bit for bit.
+- **Shared draws and bounded worker pool in `/api/curves`.** `PooledBootstrap`
+  now implements `scenario.Prepare` (precomputing cumulative series endpoints
+  once per draw loop); `Curves` draws once at 60 years for Broad-sample and
+  deduplicates prefix-identical Central draws across horizons and all nine
+  capital-vs-spending solves, running all 25 solves in one `GOMAXPROCS`-bounded
+  worker pool (longest horizons first) with no barrier between the two curves.
+- **Arena-free summaries and in-place quantiles.** `metrics.QuantilesInPlace`
+  reorders caller-owned scratch slices without cloning (`BenchmarkFan-2` allocs
+  563 to 53 KB/op, -90.6 %). `Plan.SummaryOnContext` computes `RuinProb` and
+  `TerminalP50` without allocating the per-path series arena (used in
+  `decumul/web.Models` and `Sweep1DContext`); `Lifecycle` switched its
+  mortality-free twin to `RuinProbOnContext`; `Models` and `PolicyFrontier`
+  bound concurrency to `GOMAXPROCS`.
+- **Annual kernel hot loop (`runPathAnnual`).** Three isolated changes, each
+  held to exact SHA-256 digests (`TestDeterminismPlans`, `TestDeterminismSources`):
+  1. Skip per-year `ctx.Err()` for built-in taxes on horizons <= 200 years
+     (cancellation stays checked between paths every ~1-2 us in
+     `forEachPathContext`, and every month in `runPathMonthly`); run
+     `workers <= 1` inline in `forEachPathContext`.
+  2. Hoist loop invariants (`incTable`, `hasAnnuity`, `hasLumps`,
+     `hasPrimaryRule`, `marketDD`, `bufferGrowth`), skip `total/peak` division
+     at new highs and unused market index tracking, and read `ret(returns, k)`
+     once per year.
+  3. Inlineable single-pocket `CTOFlatTax` fast path (`sellSingleCTO`), guarding
+     `paid := float64(gross * eff)` so arm64 FMA contraction cannot fuse across
+     the former `Tax.GrossUp` interface boundary.
+- **UI stale indicators and Tier 3 chaining.** Every `/api/*`-backed section
+  dims with an updating badge after a 120 ms grace period until its own fresh
+  response lands; `/api/curves` now starts immediately after Tier 2 settles
+  instead of waiting on a fixed 600 ms timer.
+
+### Measured results (before `v0.4.0` vs after, M1 Max, Go 1.27)
+
+Go micro-benchmarks (`-cpu=2`, medians of 5 runs):
+
+| Benchmark | `v0.4.0` | After | Change |
+|---|---|---|---|
+| `BenchmarkRunPath-2` | 1045 ns/op | 934 ns/op | -10.6 % |
+| `BenchmarkSimulate-2` | 2.14 ms/op | 1.95 ms/op | -9.0 % |
+| `BenchmarkSolve-2` | 20.01 ms/op | 16.52 ms/op | -17.4 % |
+| `BenchmarkSolveContext-2` (deadline ctx) | 24.42 ms/op (pre-F5) | 18.84 ms/op | -22.8 % |
+| `BenchmarkOutcome-2` | 357 us, 232 KB/op | 351 us, 150 KB/op | -1.7 %, -35.2 % B |
+| `BenchmarkFan-2` | 989 us, 563 KB/op | 908 us, 53 KB/op | -8.2 %, -90.6 % B |
+| `BenchmarkModelsStrip-2` | 161.35 ms, 26.30 MB/op | 113.15 ms, 15.81 MB/op | -29.9 %, -39.9 % B |
+| `BenchmarkCurves-2` | 380.39 ms, 15.63 MB/op | 282.92 ms, 3.88 MB/op | -25.6 %, -75.2 % B |
+
+End-to-end `-serve` workload (`nPaths=2000`, `all-weather-dalio` cold burst):
+
+| Metric | `v0.4.0` | After (default) | After (`GOMEMLIMIT=48MiB`) | After (`GOMEMLIMIT=32MiB`) |
+|---|---|---|---|---|
+| Peak RSS (2 CPUs) | 109.50 MiB | 76.39 MiB (-30.2 %) | 72.08 MiB (-34.2 %) | 64.77 MiB (-40.8 %) |
+| Peak RSS (10 CPUs) | 121.97 MiB | 83.98 MiB (-31.1 %) | - | - |
+| Post-GC `HeapAlloc` (2 CPUs) | 11.9 MiB | 8.2 MiB | 8.2 MiB | 8.2 MiB |
+| FIRE Tier 1 (2 CPUs / 10 CPUs) | 206 ms / 55 ms | 170 ms / 42 ms | 170 ms | 167 ms |
+| FIRE Tier 2 (2 CPUs / 10 CPUs) | 698 ms / 125 ms | 344 ms / 96 ms | 343 ms | 341 ms |
+| FIRE `/api/curves` (2 CPUs / 10 CPUs) | 462 ms / 119 ms | 306 ms / 79 ms | 309 ms | 307 ms |
+| FIRE last section (2 CPUs / 10 CPUs) | 863 ms / 520 ms | **650 ms (-24.7 %) / 175 ms (-66.3 %)** | 653 ms | 648 ms |
+
+### Container `GOMEMLIMIT` recommendation
+
+On a 2-CPU container, post-GC live heap sits around 8-10 MiB (including the
+4 MiB series memo cap) and non-heap RSS (binary text, runtime, goroutine stacks)
+adds ~25-30 MiB. In the sweep above, `GOGC=50` cut Peak RSS to 64.47 MiB only by
+doubling GC cycles (121 to 250) and adding +112 ms (+17 %) to FIRE burst latency,
+whereas `GOMEMLIMIT=48MiB` and `GOMEMLIMIT=32MiB` achieved 72.08 MiB and
+64.77 MiB Peak RSS with zero latency regression.
+
+For a small 2-CPU container deployment, leave `GOGC` at its default (`100`) and
+set `GOMEMLIMIT` to 65-75 % of the container memory limit (for instance
+`GOMEMLIMIT=180MiB` in a 256 MiB container, or `GOMEMLIMIT=96MiB` in a 128 MiB
+container): the soft limit stays inactive during normal traffic (zero steady-state
+GC tax) while preventing transient heap spikes from triggering an OOM kill.
