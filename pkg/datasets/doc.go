@@ -18,5 +18,7 @@
 //     source reference month, AsOf), and
 //     [AssetMeta] the same data as raw JSON;
 //   - [BroadSample], [CAPE] and [MacroPanel] return the research panels as
-//     raw CSV bytes.
+//     raw CSV bytes;
+//   - [Revision] returns the precomputed SHA-256 fingerprint of the bundled
+//     datasets without reading them into memory at runtime.
 package datasets

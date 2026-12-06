@@ -1,6 +1,8 @@
 package datasets
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"io/fs"
 	"math"
@@ -370,5 +372,35 @@ func TestMacroPanelValues(t *testing.T) {
 	}
 	if len(zeroed) != 3 { // BRA cpi, BRA shareprice, TUR cpi
 		t.Errorf("rounded-to-zero index levels changed: %v", zeroed)
+	}
+}
+
+func TestRevisionUpToDate(t *testing.T) {
+	h := sha256.New()
+	h.Write(AssetMeta())
+	h.Write(CAPE())
+	h.Write(BroadSample())
+	for _, f := range []fs.FS{Simdata(), Refdata()} {
+		err := fs.WalkDir(f, ".", func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if !d.IsDir() {
+				h.Write([]byte(path))
+				b, err := fs.ReadFile(f, path)
+				if err != nil {
+					return err
+				}
+				h.Write(b)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := hex.EncodeToString(h.Sum(nil))[:16]
+	if got := Revision(); got != want {
+		t.Fatalf("datasets.Revision() = %q, want %q; run \"go generate ./pkg/datasets\" (or \"make dataset-revision\") after changing bundled datasets", got, want)
 	}
 }

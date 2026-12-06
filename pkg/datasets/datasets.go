@@ -1,5 +1,7 @@
 package datasets
 
+//go:generate go run gen_revision.go
+
 import (
 	"embed"
 	"io/fs"

@@ -96,9 +96,14 @@ refresh: cape broadsample macropanel euro-refdata gbond-refdata tyield-refdata s
 # older than a day, whatever the interactive -cache-age default is: what they
 # write ships inside the binary, so a warm month-old cache would freeze the
 # series they rebuild (see generatorCacheAge in cmd/pofo/main.go).
+.PHONY: dataset-revision
+dataset-revision: ## Recompute pkg/datasets/revision_gen.go from embedded datasets
+	$(GO) generate ./pkg/datasets
+
 .PHONY: simdata
 simdata: build ## (Re)generate pkg/datasets/simdata/ then re-embed it into the binary
 	./pofo -gen-simdata
+	$(GO) generate ./pkg/datasets
 	$(GO) build -o pofo ./cmd/pofo
 
 .PHONY: simdata-qa
@@ -118,11 +123,13 @@ verify-catalog: build ## Data doctor over the whole bundled catalog (network), w
 .PHONY: broadsample
 broadsample: ## (Re)generate the bundled JST broad-sample panel (network) then rebuild
 	$(GO) run ./cmd/gen-broadsample
+	$(GO) generate ./pkg/datasets
 	$(GO) build -o pofo ./cmd/pofo
 
 .PHONY: cape
 cape: ## (Re)generate the bundled Shiller CAPE series (network) then rebuild
 	$(GO) run ./cmd/gen-cape
+	$(GO) generate ./pkg/datasets
 	$(GO) build -o pofo ./cmd/pofo
 
 .PHONY: macropanel

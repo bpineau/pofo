@@ -3,13 +3,10 @@ package remote
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"reflect"
 	"slices"
 	"strings"
@@ -43,29 +40,7 @@ type Service struct {
 // New constructs a service. A nil source permits catalog-only operations.
 func New(src analyze.Source, version string) *Service { return &Service{Source: src, Version: version} }
 
-var revision = sync.OnceValue(func() string {
-	h := sha256.New()
-	h.Write(datasets.AssetMeta())
-	h.Write(datasets.CAPE())
-	h.Write(datasets.BroadSample())
-	for _, f := range []fs.FS{datasets.Simdata(), datasets.Refdata()} {
-		_ = fs.WalkDir(f, ".", func(path string, d fs.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-			if !d.IsDir() {
-				h.Write([]byte(path))
-				b, e := fs.ReadFile(f, path)
-				if e != nil {
-					return e
-				}
-				h.Write(b)
-			}
-			return nil
-		})
-	}
-	return hex.EncodeToString(h.Sum(nil))[:16]
-})
+func revision() string { return datasets.Revision() }
 
 // Execute validates an entire request before any data access. Input must be one
 // JSON object without duplicate or unknown keys. Errors are always public *Error.
