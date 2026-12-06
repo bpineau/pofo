@@ -600,7 +600,7 @@ state.central = shared.get("central") || "";
 // Scheduling: a fast lane for the live views, a slow lane for the two
 // solver-heavy planning curves. A run id drops stale responses.
 // ---------------------------------------------------------------------------
-let timer = null, slowTimer = null, runId = 0;
+let timer = null, runId = 0;
 // Per-section freshness tracking: when parameters change, every section whose
 // response has not yet landed for the current runId is marked pending; after a
 // 120ms grace period (avoiding flicker on instant replies) still-pending
@@ -685,7 +685,6 @@ const markError = (key, id) => finishSection(key, id, "error");
 function schedule() {
   markStale(ALL_SECTIONS);
   clearTimeout(timer); timer = setTimeout(run, 200);
-  clearTimeout(slowTimer); slowTimer = setTimeout(runSlow, 600);
 }
 // apiURL maps an absolute "/api/…" route onto the document's base URL so
 // the app reaches its own backend whether it is served at the site root
@@ -757,16 +756,22 @@ let run = async function() {
   // thus pays for the heavy sections only once, at the value it lands on.
   if (!fresh(id)) return;
   // Tier 2, dispatched top-to-bottom in page order: the sections you scroll to.
-  renderVintages(b, id);
-  renderDecade(b, id);
-  renderSpending(b, id);
-  renderIncome(b, id);
-  renderLifecycle(b, id);
-  renderFrontier(b, id);
-  renderPolicyFrontier(b, id);
-  renderSensitivity(b, id);
-  renderSim(b, id);
-  renderSolver(b, id);
+  await Promise.all([
+    renderVintages(b, id),
+    renderDecade(b, id),
+    renderSpending(b, id),
+    renderIncome(b, id),
+    renderLifecycle(b, id),
+    renderFrontier(b, id),
+    renderPolicyFrontier(b, id),
+    renderSensitivity(b, id),
+    renderSim(b, id),
+    renderSolver(b, id),
+  ]);
+  if (!fresh(id)) return;
+  // Tier 3 (slow lane): launch the planning curves as soon as Tier 2 settles
+  // so they finish sooner without competing with Tier 1 or Tier 2 for slots.
+  runSlow(b, id);
 };
 
 // The top-bar command echo mirrors the live plan, terminal-style.
@@ -923,10 +928,9 @@ function flashGroup(id) {
   el._flash = setTimeout(() => el.classList.remove("flash"), 1600);
 }
 
-async function runSlow() {
-  const id = runId;
+async function runSlow(b, id) {
   try {
-    const r = await post("/api/curves", body());
+    const r = await post("/api/curves", b);
     if (!fresh(id)) return;
     setSVG("horizonSvg", r.horizonSvg);
     setSVG("capitalSvg", r.capitalSvg);
@@ -2383,7 +2387,6 @@ fetch(apiURL("/api/meta")).then(r => r.json()).then(m => {
     // the drawer's Allocation slot gets the loader instead.
     renderPortfolioGroup(m);
     run();
-    runSlow();
     return;
   }
   hasPanel = true;
@@ -2423,7 +2426,6 @@ fetch(apiURL("/api/meta")).then(r => r.json()).then(m => {
   sim.parentElement.insertBefore(box, sim);
   alloc.render();
   run();
-  runSlow();
 });
 
 

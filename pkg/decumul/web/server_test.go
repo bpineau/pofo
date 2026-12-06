@@ -321,6 +321,9 @@ func TestStaleSectionIndicators(t *testing.T) {
 	if !strings.Contains(js, "const STALE_GRACE_MS = 120;") {
 		t.Error("app.js missing 120ms stale grace period")
 	}
+	if strings.Contains(js, "slowTimer") || !strings.Contains(js, "runSlow(b, id);") {
+		t.Error("app.js must chain runSlow(b, id) after Tier 2 without a fixed slowTimer")
+	}
 	if !strings.Contains(css, `[data-section][data-stale="true"]`) || !strings.Contains(css, "prefers-reduced-motion") {
 		t.Error("app.css missing stale section styles or reduced-motion guard")
 	}
