@@ -86,7 +86,7 @@ func PolicyFrontier(pr Params, panel *scenario.Panel) PolicyFrontierResult {
 					// quantity the y axis already carries. The x axis then measures pure
 					// standard-of-living swing among the futures that work.
 					pts[i] = chart.LabeledPoint{
-						X:     survivors(e).SpendCV() * 100,
+						X:     survivingSpendCV(e) * 100,
 						Y:     e.RuinProb() * 100,
 						Label: pol.Name,
 						Color: pol.Color,

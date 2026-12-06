@@ -636,13 +636,56 @@ func computeFrom(pr Params, p decumul.Plan) Result {
 // survivors filters an ensemble down to its non-ruined paths, for the detail
 // statistics that saturate meaninglessly once any path hits zero.
 func survivors(e decumul.Ensemble) decumul.Ensemble {
-	out := decumul.Ensemble{Years: e.Years}
+	out := decumul.Ensemble{Years: e.Years, Paths: make([]decumul.PathResult, 0, len(e.Paths))}
 	for _, p := range e.Paths {
 		if !p.Ruined {
 			out.Paths = append(out.Paths, p)
 		}
 	}
 	return out
+}
+
+// survivingSpendCV computes SpendCV across the non-ruined paths of e without
+// copying PathResult structs, matching survivors(e).SpendCV() bit for bit.
+func survivingSpendCV(e decumul.Ensemble) float64 {
+	var sum float64
+	var n int
+	for i := range e.Paths {
+		p := &e.Paths[i]
+		if p.Ruined {
+			continue
+		}
+		yrs := len(p.Spend)
+		if p.LifeYears > 0 && p.LifeYears < yrs {
+			yrs = p.LifeYears
+		}
+		for _, s := range p.Spend[:yrs] {
+			sum += s
+			n++
+		}
+	}
+	if n == 0 {
+		return math.NaN()
+	}
+	mean := sum / float64(n)
+	if mean == 0 {
+		return math.NaN()
+	}
+	var v float64
+	for i := range e.Paths {
+		p := &e.Paths[i]
+		if p.Ruined {
+			continue
+		}
+		yrs := len(p.Spend)
+		if p.LifeYears > 0 && p.LifeYears < yrs {
+			yrs = p.LifeYears
+		}
+		for _, s := range p.Spend[:yrs] {
+			v += (s - mean) * (s - mean)
+		}
+	}
+	return math.Sqrt(v/float64(n)) / mean
 }
 
 // fmtWealth renders a real-euro amount with a readable unit: M€ with two

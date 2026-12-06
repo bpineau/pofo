@@ -1,8 +1,10 @@
 package web
 
 import (
+	"math"
 	"testing"
 
+	"github.com/bpineau/pofo/pkg/decumul"
 	"github.com/bpineau/pofo/pkg/scenario"
 )
 
@@ -59,5 +61,37 @@ func TestMonthlyCohortsManyWindows(t *testing.T) {
 		NPaths: 1000, Model: "cohorts", Weights: []float64{1}}
 	if res := ComputeWithPanel(pr, &panel); res.Note != "" {
 		t.Errorf("did not expect a note at a 15y horizon, got %q", res.Note)
+	}
+}
+
+func TestSurvivingSpendCVMatchesSurvivors(t *testing.T) {
+	cases := []struct {
+		name string
+		e    decumul.Ensemble
+	}{
+		{"empty", decumul.Ensemble{}},
+		{"all-ruined", decumul.Ensemble{Years: 3, Paths: []decumul.PathResult{
+			{Spend: []float64{40, 30, 0}, Ruined: true},
+		}}},
+		{"zero-mean", decumul.Ensemble{Years: 2, Paths: []decumul.PathResult{
+			{Spend: []float64{0, 0}},
+		}}},
+		{"mixed-and-lifetime", decumul.Ensemble{Years: 4, Paths: []decumul.PathResult{
+			{Spend: []float64{40_000, 36_000, 42_000, 44_000}},
+			{Spend: []float64{40_000, 0, 0, 0}, Ruined: true},
+			{Spend: []float64{40_000, 38_000, 0, 0}, LifeYears: 2},
+			{Spend: []float64{41_250, 39_500, 40_750, 42_100}},
+		}}},
+	}
+	for _, tc := range cases {
+		want := survivors(tc.e).SpendCV()
+		got := survivingSpendCV(tc.e)
+		if math.IsNaN(want) && math.IsNaN(got) {
+			continue
+		}
+		if math.Float64bits(got) != math.Float64bits(want) {
+			t.Errorf("%s: survivingSpendCV = %.17g (%x), want %.17g (%x)",
+				tc.name, got, math.Float64bits(got), want, math.Float64bits(want))
+		}
 	}
 }
