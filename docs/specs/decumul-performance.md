@@ -137,6 +137,14 @@ MB/op), `BenchmarkComputeParametric` (`/api/sim`) 16.1 to 6.4 ms/op,
   drawn sequences behind a `DrawInto` on `Source` (1 to 2 %, not worth the
   public API), hoisting the regime source's per-period sigma (the compiler
   already had).
+- **Arena-free policy-frontier driver (`pkg/decumul`, 2026-12).** After
+  filtering `PolicyFrontier` paths in place and pooling `Compounded` monthly
+  scratches, `/api/policyfrontier` leaves only ~5.8 MiB/burst and sits off the
+  critical path of the last updated section: adding a single-consumer public
+  driver to `decumul` would not clear 3 MiB Peak RSS or 5 % end-to-end latency.
+- **Contiguous backing array in `Plan.DrawContext` (2026-12).** Keeps the same
+  byte volume (2000 paths x 30 floats) and would require an exported `DrawInto`
+  entry point on `scenario.Source` across the `scenario`/`decumul` boundary.
 
 ## What is left
 
@@ -294,3 +302,55 @@ set `GOMEMLIMIT` to 65-75 % of the container memory limit (for instance
 `GOMEMLIMIT=180MiB` in a 256 MiB container, or `GOMEMLIMIT=96MiB` in a 128 MiB
 container): the soft limit stays inactive during normal traffic (zero steady-state
 GC tax) while preventing transient heap spikes from triggering an OOM kill.
+
+## Third pass: `/view` allocations and `Compounded` scratch reuse (2026-12, `v0.5.1`)
+
+Re-profiling `-serve` (`GOMAXPROCS=2`) after `v0.5.0` pointed to allocation
+churn in `/view` (~115 MiB per request) and in monthly-to-annual `Compounded`
+resampling (~235 MiB of discarded monthly slices across the burst), plus two
+remaining guards in `runPathAnnual`. All changes preserve exact bit-for-bit
+parity (`TestDeterminism*`, 150/150 FIRE web views, 36/36 bundled portfolio
+reports):
+
+- **Compact cached monthly macro-regime table (`pkg/compare/regime.go`).**
+  `monthQuadrants` previously re-parsed the 25k-row embedded `macropanel.csv`
+  on every portfolio of every `/view` request. `loadMacroRegimes` now caches a
+  dense 1-byte-per-month slice (~860 B, zero maps/pointers) via
+  `sync.OnceValues` and discards the parsed panel immediately:
+  `BenchmarkMonthQuadrants` 25.6 ms, 9.32 MB/op to 9.1 us, 10.9 KB/op, with
+  zero increase in post-GC `HeapAlloc` (8.3 to 8.3 MiB).
+- **Streaming `DivergingStack` SVG coordinates (`pkg/chart/divergingstack.go`).**
+  Replaced per-point `fmt.Sprintf` + `[]string` + `strings.Join` with
+  `strconv.AppendFloat` directly into `strings.Builder`:
+  `BenchmarkDivergingStack` 2.52 to 1.13 ms/op (-55.3 %), 3.57 to 1.38 MB/op
+  (-61.2 %), 38 800 to 714 allocs/op (-98.2 %).
+- **Preallocated `survivors` and in-place `PolicyFrontier` filtering
+  (`pkg/decumul/web`).** Preallocating `survivors` cut
+  `BenchmarkComputeParametric-2` allocs from 4.44 to 3.87 MB/op (-12.8 %);
+  filtering `e.Paths` in place via `slices.DeleteFunc` in `PolicyFrontier`
+  dropped ~70 MiB of `PathResult` copies while keeping `decumul.Ensemble.SpendCV`.
+- **Annual kernel drawdown and schedule/lifetime guards (`pkg/decumul/run.go`).**
+  Hoisted `hasSchedule`/`hasLifetime` (preserving `netAfter` FMA pairing when
+  active) and skipped `1 - total/peak` when drawdown is unread
+  (`!marketDD && total < peak && (alwaysNeedDD || buffer > 0)`):
+  `BenchmarkRunPath-2` 977 to 944 ns/op (-3.4 %), `BenchmarkSolve-2` 16.87 to
+  16.45 ms/op (-2.5 %).
+- **Dynamic `simWorkers()` (`pkg/decumul/web`).** Reads `runtime.GOMAXPROCS(0)`
+  per call instead of freezing at `init()`.
+- **Pooled monthly scratch inside `scenario.Compounded` (`pkg/scenario`).**
+  Unexported `intoDrawer` fast path for `BlockBootstrap`, `StationaryBootstrap`
+  and `HistoricalCohorts` (read-only view into prepared history) backed by a
+  bounded `sync.Pool` in `Compounded`, with no public API change:
+  `BenchmarkStationaryBootstrapPrepared` 3 312 to 240 B/op (-92.8 %),
+  `BenchmarkSimulateBootstrap-2` 5.15 to 3.43 ms/op (-33.4 %, 7.99 to 1.85
+  MB/op), `BenchmarkComputeBootstrap-2` 18.54 to 15.58 ms/op (-16.0 %, 17.18 to
+  3.82 MB/op), `BenchmarkModelsStrip-2` 113.1 to 108.3 ms/op (-4.2 %, 15.81 to
+  3.53 MB/op, -77.7 % B).
+
+End-to-end `-serve` (`GOMAXPROCS=2`, no `GOMEMLIMIT`, `v0.5.0` vs `v0.5.1`):
+Peak RSS 77.31 to **75.81 MiB (-1.5 MiB)**, post-GC `HeapAlloc` unchanged at
+**8.3 MiB**, total `alloc_space` 1 891 to **1 553 MiB (-17.9 %)**, GC cycles
+221 to **190 (-14.0 %)**, warm `/view` 136 to **89 ms (-34.6 %)** and 63 to
+**46 ms (-27.0 %)**, FIRE `all-weather-dalio` last section 655 to **638 ms**
+cold (627 to **614 ms** warm median) and `modern-all-weather-ucits` 675 to
+**643 ms (-4.7 %)**.
