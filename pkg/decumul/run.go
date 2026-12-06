@@ -226,6 +226,23 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 			break
 		}
 	}
+	// Built-in annual paths take ~1-2 us, so checking cancellation between
+	// paths in forEachPathContext already responds in microseconds without
+	// paying ctx.Err() every year. Keep per-year checks for custom Tax
+	// implementations or unusually long horizons (>200 years).
+	checkCancel := false
+	if p.runContext != nil {
+		checkCancel = end > 200
+		if !checkCancel {
+			for i := range pks {
+				switch pks[i].tax.(type) {
+				case CTOFlatTax, *avTaxState, AVTax:
+				default:
+					checkCancel = true
+				}
+			}
+		}
+	}
 
 	// drawBuffer takes up to want euros from the buffer (no tax), returning the
 	// amount actually taken. A negative want, the rounding excess a sale can
@@ -244,7 +261,7 @@ func (p *Plan) runPathAnnual(returns scenario.Sequence, lives Lives, buf []float
 	// the ledger-free kernel never zeroes it.
 	var row LedgerYear
 	for k := 0; k < end; k++ {
-		if p.canceled() {
+		if checkCancel && p.canceled() {
 			return PathResult{}
 		}
 		if yearlyTax {

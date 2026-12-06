@@ -512,11 +512,21 @@ func forEachPath(n, workers int, body func(w int, loop func(func(int)))) {
 }
 
 func forEachPathContext(ctx context.Context, n, workers int, body func(w int, loop func(func(int)))) {
-	workers = max(workers, 1)
+	checkCtx := ctx.Done() != nil
+	if workers <= 1 {
+		body(0, func(f func(int)) {
+			for i := range n {
+				if checkCtx && ctx.Err() != nil {
+					return
+				}
+				f(i)
+			}
+		})
+		return
+	}
 	// A chunk small enough to balance the tail, large enough that the
 	// counter is touched a few hundred times a run rather than once a path.
 	chunk := int64(max(1, min(64, n/(workers*16))))
-	checkCtx := ctx.Done() != nil
 	var next atomic.Int64
 	var wg sync.WaitGroup
 	for w := range workers {

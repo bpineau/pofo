@@ -88,6 +88,18 @@ func TestCancellationDuringPath(t *testing.T) {
 	}
 }
 
+func TestCancellationDuringLongMonthlyPath(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	tax := &cancelTax{cancel: cancel}
+	p := Plan{Capital: 1e9, NeedAnnual: 24_000, Years: 60, Monthly: true, Tax: tax}
+	d := Draws{Returns: []scenario.Sequence{make(scenario.Sequence, 60*12)}}
+	got, err := p.SimulateOnContext(ctx, d, 1)
+	if !errors.Is(err, context.Canceled) || len(got.Paths) != 0 || tax.calls != 1 {
+		t.Fatalf("60y monthly canceled path returned %d paths, %d tax calls, %v", len(got.Paths), tax.calls, err)
+	}
+	cancel()
+}
+
 func TestSweepCancellationDuringPath(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()

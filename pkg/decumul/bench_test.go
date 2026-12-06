@@ -1,9 +1,12 @@
 package decumul
 
 import (
+	"context"
 	"math"
 	"math/rand/v2"
+	"runtime"
 	"testing"
+	"time"
 
 	"github.com/bpineau/pofo/pkg/scenario"
 )
@@ -54,6 +57,27 @@ func BenchmarkSolve(b *testing.B) {
 	p := benchPlan()
 	for i := 0; i < b.N; i++ {
 		_ = p.Solve(0.05, WithdrawalAxis(0, 150_000), 2000, 8, 7)
+	}
+}
+
+// BenchmarkSolveContext is BenchmarkSolve under a deadline context (matching
+// HTTP handlers in pofo -serve), isolating per-step cancellation overhead.
+func BenchmarkSolveContext(b *testing.B) {
+	p := benchPlan()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Hour)
+	defer cancel()
+	draws, err := p.DrawContext(ctx, 2000, runtime.GOMAXPROCS(0), 7)
+	if err != nil {
+		b.Fatal(err)
+	}
+	opts := SolveOptions{Iterations: 18, PreferMidpoint: true}
+	axis := WithdrawalAxis(0, 150_000)
+	workers := runtime.GOMAXPROCS(0)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if _, err := p.SolveOnContext(ctx, 0.05, axis, draws, workers, opts); err != nil {
+			b.Fatal(err)
+		}
 	}
 }
 
