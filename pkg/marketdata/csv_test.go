@@ -221,3 +221,61 @@ func TestLongMetadata(t *testing.T) {
 		}
 	}
 }
+
+func TestReadCSVUnsortedAndFallbackDuplicates(t *testing.T) {
+	// Sorted prefix that drops into fallback on an out-of-order row, with blank
+	// lines and comments interspersed: must sort cleanly and keep exact points.
+	const unsorted = `# header
+date,close
+2020-01-02,100
+2020-01-03,101
+2020-01-05,105
+
+2020-01-04,104
+# mid-file comment
+2020-01-01,99
+`
+	s, err := ReadCSV(strings.NewReader(unsorted), "U")
+	if err != nil {
+		t.Fatalf("unsorted ReadCSV: %v", err)
+	}
+	want := []Point{
+		{Date: d(2020, 1, 1), Close: 99},
+		{Date: d(2020, 1, 2), Close: 100},
+		{Date: d(2020, 1, 3), Close: 101},
+		{Date: d(2020, 1, 4), Close: 104},
+		{Date: d(2020, 1, 5), Close: 105},
+	}
+	if !reflect.DeepEqual(s.Points, want) {
+		t.Fatalf("unsorted points = %+v, want %+v", s.Points, want)
+	}
+
+	// Duplicate colliding with an earlier row from the sorted prefix must name
+	// both exact 1-based line numbers.
+	const dupAfterSorted = `# meta
+date,close
+2020-01-02,100
+2020-01-03,101
+2020-01-04,102
+2020-01-03,109
+`
+	if _, err := ReadCSV(strings.NewReader(dupAfterSorted), "D"); err == nil || !strings.Contains(err.Error(), "lines 4 and 6: 2020-01-03 given twice") {
+		t.Errorf("dupAfterSorted err = %v, want lines 4 and 6", err)
+	}
+
+	// Invalid calendar dates (non-leap Feb 29, month 13) must report the exact line.
+	const badLeap = "date,close\n2024-02-29,100\n2023-02-29,101\n"
+	if _, err := ReadCSV(strings.NewReader(badLeap), "L"); err == nil || !strings.Contains(err.Error(), `line 3: invalid date "2023-02-29"`) {
+		t.Errorf("badLeap err = %v, want line 3 invalid date", err)
+	}
+}
+
+func BenchmarkReadBundledSimdata(b *testing.B) {
+	b.ReportAllocs()
+	for b.Loop() {
+		s, err := Bundled("IWDASIM")
+		if err != nil || s.Len() < 10000 {
+			b.Fatalf("Bundled(IWDASIM): %v", err)
+		}
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"math"
 	"slices"
 	"strconv"
@@ -307,15 +308,38 @@ func metadataValue(s *Series, key string) string {
 	return ""
 }
 
+// estimateRows hints an initial []Point capacity from a sized reader so
+// readSingle avoids doubling reallocations on multi-decade daily CSVs.
+func estimateRows(r io.Reader) int {
+	var size int64
+	switch v := r.(type) {
+	case interface{ Stat() (fs.FileInfo, error) }:
+		if fi, err := v.Stat(); err == nil {
+			size = fi.Size()
+		}
+	case interface{ Len() int }:
+		size = int64(v.Len())
+	}
+	if size <= 0 {
+		return 0
+	}
+	// Typical date,close row is ~20-24 bytes; cap at 1M to guard against bogus sizes.
+	n := int(size/20) + 16
+	return min(n, 1<<20)
+}
+
 // readSingle is the one parser of the single layout, shared by ReadCSV and
 // ReadSimdataFS; valid is the rule every value must pass (finite for an
 // arbitrary file, positive for a bundled price file).
 func readSingle(r io.Reader, id string, valid func(float64) bool) (*Series, error) {
 	b := &seriesBuilder{s: &Series{Symbol: id}}
+	if capHint := estimateRows(r); capHint > 0 {
+		b.points = make([]Point, 0, capHint)
+	}
 	header := true
-	err := eachLine(r, func(n int, line string) error {
-		if text, ok := strings.CutPrefix(line, "#"); ok {
-			key, val, found := strings.Cut(strings.TrimSpace(text), ":")
+	err := eachLineBytes(r, func(n int, line []byte) error {
+		if text, ok := bytes.CutPrefix(line, []byte("#")); ok {
+			key, val, found := strings.Cut(strings.TrimSpace(string(text)), ":")
 			if !found {
 				return nil
 			}
@@ -326,17 +350,17 @@ func readSingle(r io.Reader, id string, valid func(float64) bool) (*Series, erro
 			}
 			return b.metadata(n, key, val)
 		}
-		date, value, found := strings.Cut(line, ",")
+		date, value, found := bytes.Cut(line, []byte(","))
 		if header {
 			header = false
-			if columnHeader(date, value) {
+			if columnHeaderBytes(date, value) {
 				return nil
 			}
 		}
-		if !found || strings.Contains(value, ",") {
-			return fmt.Errorf("line %d: %q is not a date,value row", n, line)
+		if !found || bytes.IndexByte(value, ',') >= 0 {
+			return fmt.Errorf("line %d: %q is not a date,value row", n, string(line))
 		}
-		return b.row(n, date, value, valid)
+		return b.rowBytes(n, date, value, valid)
 	})
 	if err != nil {
 		return nil, err
@@ -346,14 +370,55 @@ func readSingle(r io.Reader, id string, valid func(float64) bool) (*Series, erro
 
 // seriesBuilder accumulates one series as its lines arrive, remembering the
 // line each point came from so a duplicate can be named.
+//
+// Sorted, contiguous CSVs (the common case for every bundled and exported file)
+// append directly into points without allocating an intermediate []csvRow or
+// re-copying in series(). As soon as an out-of-order date, a duplicate date, or
+// a non-contiguous line number (e.g. a blank line mid-data) appears, rows is
+// materialized with exact line numbers and series() falls back to stable sort.
 type seriesBuilder struct {
-	s    *Series
-	rows []csvRow
+	s         *Series
+	points    []Point
+	firstLine int
+	rows      []csvRow
+	fallback  bool
 }
 
 type csvRow struct {
 	p    Point
 	line int
+}
+
+func (b *seriesBuilder) toFallback() {
+	if b.fallback {
+		return
+	}
+	b.fallback = true
+	b.rows = make([]csvRow, len(b.points))
+	for i, p := range b.points {
+		b.rows[i] = csvRow{p: p, line: b.firstLine + i}
+	}
+	b.points = nil
+}
+
+// addPoint appends one parsed point, staying on the zero-copy sorted fast path
+// while dates are strictly increasing and line numbers are contiguous.
+func (b *seriesBuilder) addPoint(n int, p Point) {
+	if b.fallback {
+		b.rows = append(b.rows, csvRow{p: p, line: n})
+		return
+	}
+	if len(b.points) == 0 {
+		b.firstLine = n
+		b.points = append(b.points, p)
+		return
+	}
+	if n == b.firstLine+len(b.points) && p.Date.After(b.points[len(b.points)-1].Date) {
+		b.points = append(b.points, p)
+		return
+	}
+	b.toFallback()
+	b.rows = append(b.rows, csvRow{p: p, line: n})
 }
 
 // metadata applies one header; an unknown key is ignored, as any comment.
@@ -419,7 +484,7 @@ func (b *seriesBuilder) metadata(n int, key, val string) error {
 	return nil
 }
 
-// row adds one data row.
+// row adds one data row from strings (used by ReadLongCSV).
 func (b *seriesBuilder) row(n int, date, value string, valid func(float64) bool) error {
 	t, err := parseDate(date)
 	if err != nil {
@@ -429,7 +494,22 @@ func (b *seriesBuilder) row(n int, date, value string, valid func(float64) bool)
 	if err != nil || !valid(v) {
 		return fmt.Errorf("line %d: invalid value %q", n, strings.TrimSpace(value))
 	}
-	b.rows = append(b.rows, csvRow{Point{Date: t, Close: v}, n})
+	b.addPoint(n, Point{Date: t, Close: v})
+	return nil
+}
+
+// rowBytes adds one data row from raw line slices without per-line string copies.
+func (b *seriesBuilder) rowBytes(n int, date, value []byte, valid func(float64) bool) error {
+	t, err := parseDateBytes(date)
+	if err != nil {
+		return fmt.Errorf("line %d: invalid date %q", n, string(bytes.TrimSpace(date)))
+	}
+	val := bytes.TrimSpace(value)
+	v, err := strconv.ParseFloat(string(val), 64)
+	if err != nil || !valid(v) {
+		return fmt.Errorf("line %d: invalid value %q", n, string(val))
+	}
+	b.addPoint(n, Point{Date: t, Close: v})
 	return nil
 }
 
@@ -439,17 +519,24 @@ func (b *seriesBuilder) series() (*Series, error) {
 	if b.s.FullySimulated && !b.s.SimulatedBefore.IsZero() {
 		return nil, errors.New("fully-simulated and simulated-before are mutually exclusive")
 	}
-	if len(b.rows) == 0 {
-		return nil, errors.New("no data")
-	}
-	slices.SortStableFunc(b.rows, func(x, y csvRow) int { return x.p.Date.Compare(y.p.Date) })
-	b.s.Points = make([]Point, len(b.rows))
-	for i, r := range b.rows {
-		if i > 0 && r.p.Date.Equal(b.rows[i-1].p.Date) {
-			return nil, fmt.Errorf("lines %d and %d: %s given twice",
-				b.rows[i-1].line, r.line, r.p.Date.Format(time.DateOnly))
+	if !b.fallback {
+		if len(b.points) == 0 {
+			return nil, errors.New("no data")
 		}
-		b.s.Points[i] = r.p
+		b.s.Points = b.points
+	} else {
+		if len(b.rows) == 0 {
+			return nil, errors.New("no data")
+		}
+		slices.SortStableFunc(b.rows, func(x, y csvRow) int { return x.p.Date.Compare(y.p.Date) })
+		b.s.Points = make([]Point, len(b.rows))
+		for i, r := range b.rows {
+			if i > 0 && r.p.Date.Equal(b.rows[i-1].p.Date) {
+				return nil, fmt.Errorf("lines %d and %d: %s given twice",
+					b.rows[i-1].line, r.line, r.p.Date.Format(time.DateOnly))
+			}
+			b.s.Points[i] = r.p
+		}
 	}
 	if b.s.Kind == KindPrice {
 		b.s.Kind = kindForSymbol(b.s.Symbol)
@@ -489,6 +576,56 @@ func eachLine(r io.Reader, fn func(n int, line string) error) error {
 	return sc.Err()
 }
 
+// eachLineBytes calls fn with every non-blank trimmed line of r as a borrowed
+// byte slice and its 1-based line number, avoiding per-line string allocations.
+func eachLineBytes(r io.Reader, fn func(n int, line []byte) error) error {
+	sc := bufio.NewScanner(r)
+	sc.Buffer(make([]byte, 0, 4096), 1<<20) // a header comment may run long
+	for n := 1; sc.Scan(); n++ {
+		line := bytes.TrimSpace(sc.Bytes())
+		if len(line) == 0 {
+			continue
+		}
+		if err := fn(n, line); err != nil {
+			return err
+		}
+	}
+	return sc.Err()
+}
+
+var errInvalidDate = errors.New("invalid date")
+
+func parseDateBytes(b []byte) (time.Time, error) {
+	b = bytes.TrimSpace(b)
+	if len(b) != 10 || b[4] != '-' || b[7] != '-' {
+		return time.Time{}, errInvalidDate
+	}
+	d := func(i int) int {
+		c := b[i]
+		if c < '0' || c > '9' {
+			return -1
+		}
+		return int(c - '0')
+	}
+	y0, y1, y2, y3 := d(0), d(1), d(2), d(3)
+	m0, m1 := d(5), d(6)
+	d0, d1 := d(8), d(9)
+	if (y0 | y1 | y2 | y3 | m0 | m1 | d0 | d1) < 0 {
+		return time.Time{}, errInvalidDate
+	}
+	year := y0*1000 + y1*100 + y2*10 + y3
+	month := m0*10 + m1
+	day := d0*10 + d1
+	if month < 1 || month > 12 || day < 1 || day > 31 {
+		return time.Time{}, errInvalidDate
+	}
+	t := time.Date(year, time.Month(month), day, 0, 0, 0, 0, time.UTC)
+	if t.Year() != year || int(t.Month()) != month || t.Day() != day {
+		return time.Time{}, errInvalidDate
+	}
+	return t, nil
+}
+
 func parseDate(s string) (time.Time, error) {
 	return time.ParseInLocation(time.DateOnly, strings.TrimSpace(s), time.UTC)
 }
@@ -500,6 +637,12 @@ func parseDate(s string) (time.Time, error) {
 func columnHeader(date, value string) bool {
 	_, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
 	return !isDate(date) && err != nil
+}
+
+func columnHeaderBytes(date, value []byte) bool {
+	_, err := strconv.ParseFloat(string(bytes.TrimSpace(value)), 64)
+	_, derr := parseDateBytes(date)
+	return derr != nil && err != nil
 }
 
 func isDate(s string) bool { _, err := parseDate(s); return err == nil }
