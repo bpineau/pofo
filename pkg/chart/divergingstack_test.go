@@ -1,6 +1,8 @@
 package chart
 
 import (
+	"fmt"
+	"math"
 	"strings"
 	"testing"
 )
@@ -92,5 +94,53 @@ func TestSafeStackOrder(t *testing.T) {
 func TestBarMatrixEmpty(t *testing.T) {
 	if svg := BarMatrix(BarMatrixOptions{}, nil); svg != "" {
 		t.Errorf("empty input must render nothing, got %d bytes", len(svg))
+	}
+}
+
+func TestWriteCoordMatchesSprintf(t *testing.T) {
+	vals := []float64{
+		0, math.Copysign(0, -1), -0.04, 0.05, 0.15, 123.456, -987.65,
+		1e6, -1e-9, math.NaN(), math.Inf(1), math.Inf(-1),
+	}
+	var scratch [64]byte
+	for _, xv := range vals {
+		for _, yv := range vals {
+			want := fmt.Sprintf("%.1f,%.1f", xv, yv)
+			var b strings.Builder
+			writeCoord(&b, scratch[:0], xv, yv)
+			if got := b.String(); got != want {
+				t.Fatalf("(%.17g, %.17g): writeCoord=%q, Sprintf=%q", xv, yv, got, want)
+			}
+		}
+	}
+}
+
+func BenchmarkDivergingStack(b *testing.B) {
+	const n = 600
+	xlabels := make([]string, n)
+	xtips := make([]string, n)
+	total := make([]float64, n)
+	series := make([]DivergingStackSeries, 5)
+	for s := range series {
+		vals := make([]float64, n)
+		for m := range n {
+			v := math.Sin(float64(m*(s+1))/13.0) * 2.5
+			vals[m] = v
+			total[m] += v
+		}
+		series[s] = DivergingStackSeries{Name: fmt.Sprintf("A%d", s), Values: vals}
+	}
+	for m := range n {
+		xtips[m] = fmt.Sprintf("20%02d-%02d", m/12, m%12+1)
+		if m%12 == 0 {
+			xlabels[m] = fmt.Sprintf("20%02d", m/12)
+		}
+	}
+	opt := DivergingStackOptions{Title: "contrib", XLabels: xlabels, XTips: xtips, Total: total}
+	b.ReportAllocs()
+	for b.Loop() {
+		if svg := DivergingStack(opt, series); len(svg) == 0 {
+			b.Fatal("empty svg")
+		}
 	}
 }

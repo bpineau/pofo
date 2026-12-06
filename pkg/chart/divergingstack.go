@@ -3,6 +3,7 @@ package chart
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 )
 
@@ -187,35 +188,60 @@ func DivergingStack(opt DivergingStackOptions, series []DivergingStackSeries) st
 		}
 		return 0
 	}
+	var coordBuf [64]byte
+	// Each series emits two 2*n-point polygons (~12 bytes/point), plus the
+	// optional total polyline and hover block.
+	b.Grow(len(series)*n*52 + n*16)
 	for i, s := range series {
 		color := s.Color
 		if color == "" {
 			color = PaletteColor(i)
 		}
-		var posT, posB, negT, negB []string
+		// Positive polygon: top edge forward (upEnv+pv), bottom edge reversed (upEnv).
+		b.WriteString(`<polygon points="`)
 		for m := range n {
-			v := val(s, m)
-			pv, nv := math.Max(v, 0), math.Min(v, 0)
-			posT = append(posT, fmt.Sprintf("%.1f,%.1f", x(m), y(upEnv[m]+pv)))
-			posB = append(posB, fmt.Sprintf("%.1f,%.1f", x(m), y(upEnv[m])))
-			negT = append(negT, fmt.Sprintf("%.1f,%.1f", x(m), y(dnEnv[m])))
-			negB = append(negB, fmt.Sprintf("%.1f,%.1f", x(m), y(dnEnv[m]+nv)))
-			upEnv[m] += pv
+			if m > 0 {
+				b.WriteByte(' ')
+			}
+			pv := math.Max(val(s, m), 0)
+			writeCoord(&b, coordBuf[:0], x(m), y(upEnv[m]+pv))
+		}
+		for m := n - 1; m >= 0; m-- {
+			b.WriteByte(' ')
+			writeCoord(&b, coordBuf[:0], x(m), y(upEnv[m]))
+			upEnv[m] += math.Max(val(s, m), 0)
+		}
+		b.WriteString(`" fill="`)
+		b.WriteString(color)
+		b.WriteString(`" fill-opacity="0.92" stroke="` + themeSurface + `" stroke-width="0.6"/>`)
+
+		// Negative polygon: top edge forward (dnEnv), bottom edge reversed (dnEnv+nv).
+		b.WriteString(`<polygon points="`)
+		for m := range n {
+			if m > 0 {
+				b.WriteByte(' ')
+			}
+			writeCoord(&b, coordBuf[:0], x(m), y(dnEnv[m]))
+		}
+		for m := n - 1; m >= 0; m-- {
+			b.WriteByte(' ')
+			nv := math.Min(val(s, m), 0)
+			writeCoord(&b, coordBuf[:0], x(m), y(dnEnv[m]+nv))
 			dnEnv[m] += nv
 		}
-		reverse(posB)
-		reverse(negB)
-		for _, poly := range [][]string{append(posT, posB...), append(negT, negB...)} {
-			fmt.Fprintf(&b, `<polygon points="%s" fill="%s" fill-opacity="0.92" stroke="`+themeSurface+`" stroke-width="0.6"/>`,
-				strings.Join(poly, " "), color)
-		}
+		b.WriteString(`" fill="`)
+		b.WriteString(color)
+		b.WriteString(`" fill-opacity="0.92" stroke="` + themeSurface + `" stroke-width="0.6"/>`)
 	}
 	if len(opt.Total) > 0 {
-		var pl []string
+		b.WriteString(`<polyline points="`)
 		for m := 0; m < n && m < len(opt.Total); m++ {
-			pl = append(pl, fmt.Sprintf("%.1f,%.1f", x(m), y(opt.Total[m])))
+			if m > 0 {
+				b.WriteByte(' ')
+			}
+			writeCoord(&b, coordBuf[:0], x(m), y(opt.Total[m]))
 		}
-		fmt.Fprintf(&b, `<polyline points="%s" fill="none" stroke="`+themeInk+`" stroke-width="1.6"/>`, strings.Join(pl, " "))
+		b.WriteString(`" fill="none" stroke="` + themeInk + `" stroke-width="1.6"/>`)
 	}
 
 	// Hover payload: indexed x, one row per series plus the total.
@@ -244,8 +270,9 @@ func DivergingStack(opt DivergingStackOptions, series []DivergingStackSeries) st
 	return finish(b.String())
 }
 
-func reverse(p []string) {
-	for i, j := 0, len(p)-1; i < j; i, j = i+1, j-1 {
-		p[i], p[j] = p[j], p[i]
-	}
+func writeCoord(b *strings.Builder, scratch []byte, xv, yv float64) {
+	buf := strconv.AppendFloat(scratch, xv, 'f', 1, 64)
+	buf = append(buf, ',')
+	buf = strconv.AppendFloat(buf, yv, 'f', 1, 64)
+	b.Write(buf)
 }
