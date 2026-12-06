@@ -3,6 +3,7 @@ package web
 import (
 	"math"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -85,9 +86,11 @@ func PolicyFrontier(pr Params, panel *scenario.Panel) PolicyFrontierResult {
 					// would inflate the fixed rule's CV with what is really ruin, the
 					// quantity the y axis already carries. The x axis then measures pure
 					// standard-of-living swing among the futures that work.
+					y := e.RuinProb() * 100
+					e.Paths = slices.DeleteFunc(e.Paths, func(p decumul.PathResult) bool { return p.Ruined })
 					pts[i] = chart.LabeledPoint{
-						X:     survivingSpendCV(e) * 100,
-						Y:     e.RuinProb() * 100,
+						X:     e.SpendCV() * 100,
+						Y:     y,
 						Label: pol.Name,
 						Color: pol.Color,
 					}
