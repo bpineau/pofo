@@ -74,7 +74,7 @@ func TestFlowsReachThePlan(t *testing.T) {
 		q := pr
 		q.Flows, q.Mu, q.Sigma, q.Df, q.NPaths = fs, 0.04, 0.12, 5, 2000
 		p := q.plan()
-		return p.RuinProb(q.NPaths, simWorkers, 7)
+		return p.RuinProb(q.NPaths, simWorkers(), 7)
 	}
 	none, rich, poor := ruin(nil), ruin(pr.Flows[2:3]), ruin(pr.Flows[0:1])
 	if !(rich < none && none < poor) {

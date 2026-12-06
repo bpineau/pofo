@@ -44,7 +44,7 @@ func Frontier(pr Params, panel *scenario.Panel) FrontierResult {
 		mp := base
 		mp.Source = ns.source
 		ctx := pr.computationContext()
-		draws, err := mp.DrawContext(ctx, paths, simWorkers, 7)
+		draws, err := mp.DrawContext(ctx, paths, simWorkers(), 7)
 		if err != nil {
 			return
 		}
@@ -71,7 +71,7 @@ func Frontier(pr Params, panel *scenario.Panel) FrontierResult {
 				p.RiskGuard.Cap = q.raiseCap()
 			}
 			xs[j] = wr * 100
-			ruin, err := p.RuinProbOnContext(ctx, draws, simWorkers)
+			ruin, err := p.RuinProbOnContext(ctx, draws, simWorkers())
 			if err != nil {
 				return
 			}

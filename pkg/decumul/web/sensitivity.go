@@ -36,11 +36,11 @@ func Sensitivity(pr Params, panel *scenario.Panel) SensitivityResult {
 	// common Monte-Carlo noise cancels out of the bars.
 	paths := min(pr.NPaths, shapePaths)
 	ctx := pr.computationContext()
-	draws, err := base.DrawContext(ctx, paths, simWorkers, seed)
+	draws, err := base.DrawContext(ctx, paths, simWorkers(), seed)
 	if err != nil {
 		return SensitivityResult{Note: err.Error()}
 	}
-	baseRuin, err := base.RuinProbOnContext(ctx, draws, simWorkers)
+	baseRuin, err := base.RuinProbOnContext(ctx, draws, simWorkers())
 	if err != nil {
 		return SensitivityResult{Note: err.Error()}
 	}
@@ -134,7 +134,7 @@ func Sensitivity(pr Params, panel *scenario.Panel) SensitivityResult {
 
 	bars := make([]chart.Bar, len(nudges))
 	concurrently(len(nudges), func(i int) {
-		ruin, err := nudges[i].apply(base).RuinProbOnContext(ctx, draws, simWorkers)
+		ruin, err := nudges[i].apply(base).RuinProbOnContext(ctx, draws, simWorkers())
 		if err != nil {
 			return
 		}

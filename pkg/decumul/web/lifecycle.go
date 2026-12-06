@@ -85,15 +85,15 @@ func Lifecycle(pr Params, panel *scenario.Panel) LifecycleResult {
 	// households can outlive their money, which is the risk it insures.
 	mortal.Annuity = pr.annuity()
 	ctx := pr.computationContext()
-	draws, err := mortal.DrawContext(ctx, pr.NPaths, simWorkers, 7)
+	draws, err := mortal.DrawContext(ctx, pr.NPaths, simWorkers(), 7)
 	if err != nil {
 		return LifecycleResult{}
 	}
-	e, err := mortal.SimulateOnContext(ctx, draws, simWorkers)
+	e, err := mortal.SimulateOnContext(ctx, draws, simWorkers())
 	if err != nil {
 		return LifecycleResult{}
 	}
-	immortalRuin, err := base.RuinProbOnContext(ctx, draws, simWorkers) // same returns, nobody dies
+	immortalRuin, err := base.RuinProbOnContext(ctx, draws, simWorkers()) // same returns, nobody dies
 	if err != nil {
 		return LifecycleResult{}
 	}
@@ -141,7 +141,7 @@ func Lifecycle(pr Params, panel *scenario.Panel) LifecycleResult {
 	if a := mortal.Annuity; a != nil {
 		plain := mortal
 		plain.Annuity = nil
-		plainRun, err := plain.SimulateOnContext(ctx, draws, simWorkers)
+		plainRun, err := plain.SimulateOnContext(ctx, draws, simWorkers())
 		if err != nil {
 			return LifecycleResult{}
 		}

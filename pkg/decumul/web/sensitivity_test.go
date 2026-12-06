@@ -40,14 +40,14 @@ func TestSensitivityHorizonNudgeShiftsTheSafeRateTable(t *testing.T) {
 		RiskGuard: true, TargetRuin: 0.05}.bounded()
 	base := pr.plan()
 	base.Source = pr.detailSource(nil, pr.Years)
-	draws := base.Draw(3000, simWorkers, 7)
-	baseRuin := base.SimulateOn(draws, simWorkers).RuinProb()
+	draws := base.Draw(3000, simWorkers(), 7)
+	baseRuin := base.SimulateOn(draws, simWorkers()).RuinProb()
 
 	short := base
 	short.Years = pr.Years - 5
-	stale := short.SimulateOn(draws, simWorkers).RuinProb()
+	stale := short.SimulateOn(draws, simWorkers()).RuinProb()
 	short.RiskGuard = shortenedTable(short.RiskGuard, 5)
-	shifted := short.SimulateOn(draws, simWorkers).RuinProb()
+	shifted := short.SimulateOn(draws, simWorkers()).RuinProb()
 
 	// Five fewer years of withdrawals under an adaptive rule is a modest move;
 	// the stale table manufactured a far larger one.

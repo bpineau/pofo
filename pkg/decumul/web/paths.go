@@ -65,7 +65,7 @@ func Paths(pr Params, panel *scenario.Panel) PathsResult {
 	concurrently(len(picked), func(i int) {
 		name := picked[i]
 		p, _ := fanPlan(base, sources, name)
-		e, err := p.SimulateContext(pr.computationContext(), pr.NPaths, simWorkers, fanSeed)
+		e, err := p.SimulateContext(pr.computationContext(), pr.NPaths, simWorkers(), fanSeed)
 		if err != nil {
 			return
 		}

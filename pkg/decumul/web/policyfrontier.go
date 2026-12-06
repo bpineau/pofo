@@ -46,7 +46,7 @@ func PolicyFrontier(pr Params, panel *scenario.Panel) PolicyFrontierResult {
 	// so the paths are drawn once and replayed for each of the six rules.
 	base := bare()
 	ctx := pr.computationContext()
-	draws, err := base.DrawContext(ctx, min(pr.NPaths, shapePaths), simWorkers, 7)
+	draws, err := base.DrawContext(ctx, min(pr.NPaths, shapePaths), simWorkers(), 7)
 	if err != nil {
 		return PolicyFrontierResult{Note: err.Error()}
 	}

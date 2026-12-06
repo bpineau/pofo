@@ -29,7 +29,7 @@ func Income(pr Params, panel *scenario.Panel) IncomeResult {
 	base := pr.plan()
 	base.Monthly = false
 	base.Source = pr.detailSource(panel, pr.Years)
-	e, err := base.SimulateContext(pr.computationContext(), pr.NPaths, simWorkers, 7)
+	e, err := base.SimulateContext(pr.computationContext(), pr.NPaths, simWorkers(), 7)
 	if err != nil {
 		return IncomeResult{Note: err.Error()}
 	}

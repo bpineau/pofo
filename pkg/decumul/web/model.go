@@ -14,12 +14,10 @@ import (
 	"github.com/bpineau/pofo/pkg/scenario"
 )
 
-// simWorkers is the goroutine count each Monte-Carlo simulation fans out to.
-// It tracks the number of usable CPUs rather than a fixed 8: the page fires a
-// dozen analysis endpoints at once, so on a low-core machine (a small laptop
-// in production) a hardcoded 8-per-request would oversubscribe the cores and
-// add scheduling and cache-thrash overhead for no throughput gain.
-var simWorkers = runtime.GOMAXPROCS(0)
+// simWorkers returns the goroutine count each Monte-Carlo simulation fans out
+// to. It reads GOMAXPROCS dynamically rather than freezing a count at init time
+// so cgroup CPU quota updates and -cpu tests are honored.
+func simWorkers() int { return max(1, runtime.GOMAXPROCS(0)) }
 
 // concurrently runs f(0), ..., f(n-1) at once and waits for all of them: for
 // the independent simulations behind one answer (the strip's models, a
@@ -549,11 +547,11 @@ func computeFrom(pr Params, p decumul.Plan) Result {
 	ctx := pr.computationContext()
 	concurrently(2, func(i int) {
 		if i == 0 {
-			sweep, sweepErr = p.Sweep1DContext(ctx, decumul.BufferYears, bufVals, pr.NPaths, simWorkers, seed)
+			sweep, sweepErr = p.Sweep1DContext(ctx, decumul.BufferYears, bufVals, pr.NPaths, simWorkers(), seed)
 			return
 		}
 		// headline outcome and recovery distribution at the selected buffer.
-		e, simErr = p.SimulateContext(ctx, pr.NPaths, simWorkers, seed)
+		e, simErr = p.SimulateContext(ctx, pr.NPaths, simWorkers(), seed)
 	})
 	if sweepErr != nil {
 		return Result{Note: sweepErr.Error()}

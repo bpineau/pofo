@@ -58,12 +58,12 @@ func SolveMenu(pr Params, panel *scenario.Panel) SolverMenu {
 	// Every figure below varies a spending rule, the buffer or a cut, never the
 	// return model, so they all read one set of drawn paths.
 	ctx := pr.computationContext()
-	draws, err := base.DrawContext(ctx, pr.NPaths, simWorkers, seed)
+	draws, err := base.DrawContext(ctx, pr.NPaths, simWorkers(), seed)
 	if err != nil {
 		return SolverMenu{}
 	}
 	menu := SolverMenu{TargetRuin: target}
-	menu.CurrentRuin, err = base.RuinProbOnContext(ctx, draws, simWorkers)
+	menu.CurrentRuin, err = base.RuinProbOnContext(ctx, draws, simWorkers())
 	if err != nil {
 		return SolverMenu{}
 	}
@@ -171,7 +171,7 @@ func bufferOption(ctx context.Context, p decumul.Plan, target float64, draws dec
 	for _, years := range bufferCandidates {
 		q := p
 		q.Buffer.Years = years
-		ruin, err := q.RuinProbOnContext(ctx, draws, simWorkers)
+		ruin, err := q.RuinProbOnContext(ctx, draws, simWorkers())
 		if err != nil {
 			return SolverOption{}
 		}

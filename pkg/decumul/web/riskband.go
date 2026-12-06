@@ -268,7 +268,7 @@ func (pr Params) safeRateAt(years int, target float64) float64 {
 		Source:         src,
 	}
 	ctx := pr.computationContext()
-	draws, err := p.DrawContext(ctx, riskSolvePaths, simWorkers, 11)
+	draws, err := p.DrawContext(ctx, riskSolvePaths, simWorkers(), 11)
 	if err != nil {
 		return math.NaN()
 	}

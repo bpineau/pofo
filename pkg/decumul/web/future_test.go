@@ -24,7 +24,7 @@ func TestOpenFutureReplaysTheDrawnSample(t *testing.T) {
 		if !ok {
 			t.Fatalf("no %s fan", name)
 		}
-		e := p.Simulate(pr.NPaths, simWorkers, fanSeed)
+		e := p.Simulate(pr.NPaths, simWorkers(), fanSeed)
 		for k, s := range e.Fan(fanPercentiles, 8).Samples {
 			if ref := paths.Fans[fi].Samples[k]; ref.Index != s.Index || ref.Ruined != s.Ruined {
 				t.Fatalf("%s sample %d: the page was handed %+v, the fan drew index %d", name, k, ref, s.Index)

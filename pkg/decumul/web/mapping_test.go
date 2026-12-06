@@ -496,7 +496,7 @@ func TestLifecycleTwinMatchesPlanLengthRuin(t *testing.T) {
 		p := pr.plan()
 		p.Monthly = false
 		p.Source = pr.detailSource(nil, pr.Years)
-		want := fmt.Sprintf("%.1f%%", p.Simulate(pr.NPaths, simWorkers, 7).RuinProb()*100)
+		want := fmt.Sprintf("%.1f%%", p.Simulate(pr.NPaths, simWorkers(), 7).RuinProb()*100)
 		if got != want {
 			t.Errorf("lens %q: lifecycle twin ruin %s, plan-length ruin %s", lens, got, want)
 		}
