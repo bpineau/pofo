@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/bpineau/pofo/pkg/metrics"
 	"github.com/bpineau/pofo/pkg/scenario"
 )
 
@@ -108,38 +107,14 @@ func (p Plan) Sweep1DContext(ctx context.Context, param Param, values []float64,
 // point Outcome reads at the end of the lived window), never its series nor
 // the statistics a sweep throws away.
 func (p Plan) ruinAndMedianOn(ctx context.Context, d Draws, workers int) (ruin, terminalP50 float64) {
-	n := len(d.Returns)
-	if n == 0 {
+	if len(d.Returns) == 0 {
 		return 0, 0
 	}
-	if ctx.Done() != nil {
-		p.runContext = ctx
-	}
-	p, lives := p.forRun(d, workers)
-	terminals := make([]float64, n)
-	failed := make([]bool, n)
-	forEachPathContext(ctx, n, workers, func(_ int, lo func(func(int))) {
-		buf := make([]float64, seriesLen(p.Years))
-		lo(func(i int) {
-			clear(buf)
-			var lv Lives
-			if lives != nil {
-				lv = lives[i]
-			}
-			r := p.runPath(d.Returns[i], lv, buf)
-			terminals[i], failed[i] = r.Estate, r.Ruined
-		})
-	})
-	if ctx.Err() != nil {
+	s, err := p.SummaryOnContext(ctx, d, workers)
+	if err != nil {
 		return 0, 0
 	}
-	ruined := 0
-	for _, f := range failed {
-		if f {
-			ruined++
-		}
-	}
-	return float64(ruined) / float64(n), metrics.Quantiles(terminals, 0.05, 0.50)[1]
+	return s.RuinProb, s.TerminalP50
 }
 
 // BestBuffer evaluates ruin over the candidate buffer-years values and returns

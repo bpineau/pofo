@@ -104,6 +104,32 @@ func TestQuantilesNaN(t *testing.T) {
 	}
 }
 
+func TestQuantilesInPlaceMatchesFullSort(t *testing.T) {
+	if got := QuantilesInPlace(nil, 0.5); got != nil {
+		t.Fatalf("empty = %v, want nil", got)
+	}
+	rng := rand.New(rand.NewPCG(7, 8))
+	qs := []float64{0, 0.01, 0.05, 0.25, 0.5, 0.75, 0.95, 0.99, 1, 0.33}
+	for trial := range 2000 {
+		xs := samples(rng, 1+rng.IntN(400), trial%5)
+		want := fullSortQuantiles(xs, qs...)
+		got := QuantilesInPlace(xs, qs...)
+		for i := range want {
+			if got[i] != want[i] {
+				t.Fatalf("n=%d kind=%d q=%v: got %v, want %v", len(xs), trial%5, qs[i], got[i], want[i])
+			}
+		}
+	}
+	nanSample := []float64{5, math.NaN(), 1, 3, 2, 4}
+	want := fullSortQuantiles(nanSample, 0, 0.5, 1)
+	got := QuantilesInPlace(nanSample, 0, 0.5, 1)
+	for i := range want {
+		if got[i] != want[i] && !(math.IsNaN(got[i]) && math.IsNaN(want[i])) {
+			t.Fatalf("nan q[%d]: got %v, want %v", i, got[i], want[i])
+		}
+	}
+}
+
 func TestTopKMatchesFullSort(t *testing.T) {
 	rng := rand.New(rand.NewPCG(5, 6))
 	for trial := range 2000 {

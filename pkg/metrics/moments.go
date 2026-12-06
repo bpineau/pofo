@@ -2,6 +2,7 @@ package metrics
 
 import (
 	"math"
+	"slices"
 	"sort"
 )
 
@@ -128,19 +129,35 @@ func Quantiles(xs []float64, qs ...float64) []float64 {
 	if len(xs) == 0 {
 		return nil
 	}
-	buf := append([]float64(nil), xs...)
-	ranks := make([]int, 0, 2*len(qs))
+	return QuantilesInPlace(append([]float64(nil), xs...), qs...)
+}
+
+// QuantilesInPlace computes the same quantiles as [Quantiles], reordering xs
+// in place instead of copying it. Callers that already own a scratch slice
+// (such as per-year wealth columns or terminal-wealth buffers) avoid a full
+// slice clone. Returns nil on an empty sample.
+func QuantilesInPlace(xs []float64, qs ...float64) []float64 {
+	if len(xs) == 0 {
+		return nil
+	}
+	var rankBuf [16]int
+	var ranks []int
+	if 2*len(qs) <= len(rankBuf) {
+		ranks = rankBuf[:0]
+	} else {
+		ranks = make([]int, 0, 2*len(qs))
+	}
 	for _, q := range qs {
-		lo, hi := quantileRanks(len(buf), q)
+		lo, hi := quantileRanks(len(xs), q)
 		ranks = append(ranks, lo, hi)
 	}
-	sort.Ints(ranks)
-	selectRanks(buf, ranks)
+	slices.Sort(ranks)
+	selectRanks(xs, ranks)
 	out := make([]float64, len(qs))
 	for i, q := range qs {
-		lo, hi := quantileRanks(len(buf), q)
-		pos := q * float64(len(buf)-1)
-		out[i] = buf[lo] + (pos-float64(lo))*(buf[hi]-buf[lo])
+		lo, hi := quantileRanks(len(xs), q)
+		pos := q * float64(len(xs)-1)
+		out[i] = xs[lo] + (pos-float64(lo))*(xs[hi]-xs[lo])
 	}
 	return out
 }

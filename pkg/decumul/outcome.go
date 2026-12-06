@@ -82,20 +82,20 @@ func (e Ensemble) Outcome() Outcome {
 		}
 	}
 	o.RuinProb = float64(ruined) / float64(len(e.Paths))
-	q := metrics.Quantiles(terminals, 0.05, 0.50)
+	q := metrics.QuantilesInPlace(terminals, 0.05, 0.50)
 	o.TerminalP5, o.TerminalP50 = q[0], q[1]
-	o.MedianYearsUnderwater = metrics.Quantiles(underwater, 0.50)[0]
+	o.MedianYearsUnderwater = metrics.QuantilesInPlace(underwater, 0.50)[0]
 	// Both worst-decade figures read the same sample, and both stay empty when
 	// no path has a full decade to show. The minimum is taken over that sample
 	// rather than against a zero seed: a plan whose every decade grew would
 	// otherwise report a worst decade of 0, a decade no path ever lived.
 	if len(worsts) > 0 {
 		o.Worst10yCAGR = slices.Min(worsts)
-		o.Worst10yP5 = metrics.Quantiles(worsts, 0.05)[0]
+		o.Worst10yP5 = metrics.QuantilesInPlace(worsts, 0.05)[0]
 	}
-	o.MedianCumTax = metrics.Quantiles(taxes, 0.50)[0]
+	o.MedianCumTax = metrics.QuantilesInPlace(taxes, 0.50)[0]
 	if len(definedTaxRates) > 0 {
-		o.EffectiveTaxRate = metrics.Quantiles(definedTaxRates, 0.50)[0]
+		o.EffectiveTaxRate = metrics.QuantilesInPlace(definedTaxRates, 0.50)[0]
 	}
 	o.CDaR = conditionalTail(maxDDs, 0.05)
 	return o

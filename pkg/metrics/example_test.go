@@ -90,6 +90,16 @@ func ExamplePeriodsPerYear() {
 	// 252 52
 }
 
+// QuantilesInPlace reads order statistics without cloning the caller's scratch
+// slice, reordering it in place instead.
+func ExampleQuantilesInPlace() {
+	scratch := []float64{40, 10, 50, 20, 30}
+	q := metrics.QuantilesInPlace(scratch, 0.25, 0.50, 0.75)
+	fmt.Printf("p25=%.0f p50=%.0f p75=%.0f\n", q[0], q[1], q[2])
+	// Output:
+	// p25=20 p50=30 p75=40
+}
+
 // CWARP scores whether overlaying an asset on a replacement portfolio (here
 // equity beta) improves its risk-adjusted returns. An anti-correlated sleeve
 // with positive carry scores above zero.

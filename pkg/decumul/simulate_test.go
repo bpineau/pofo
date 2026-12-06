@@ -102,6 +102,13 @@ func TestShortcutsMatchEnsemble(t *testing.T) {
 			if ruin != o.RuinProb || p50 != o.TerminalP50 {
 				t.Errorf("%s: ruinAndMedianOn = %v, %v, want %v, %v", c.name, ruin, p50, o.RuinProb, o.TerminalP50)
 			}
+			sum, err := p.SummaryOnContext(t.Context(), d, 3)
+			if err != nil {
+				t.Errorf("%s: SummaryOnContext: %v", c.name, err)
+			}
+			if sum.Paths != len(e.Paths) || sum.RuinProb != o.RuinProb || sum.TerminalP50 != o.TerminalP50 {
+				t.Errorf("%s: SummaryOnContext = %+v, want paths=%d ruin=%v p50=%v", c.name, sum, len(e.Paths), o.RuinProb, o.TerminalP50)
+			}
 		}
 		if got, want := p.RuinProb(300, 3, 5), p.Simulate(300, 3, 5).RuinProb(); got != want {
 			t.Errorf("%s: RuinProb = %v, want %v", c.name, got, want)

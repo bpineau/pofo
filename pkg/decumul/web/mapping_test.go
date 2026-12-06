@@ -401,7 +401,7 @@ func TestLifecycleCardsNoFailureShowsDash(t *testing.T) {
 		Lifetime: &decumul.Lifetime{Self: decumul.Life{Age: 50}},
 	}
 	e := p.Simulate(20, 1, 7)
-	cards := lifecycleCards(e, e, false, 20, 70)
+	cards := lifecycleCards(e, e.RuinProb(), false, 20, 70)
 	for _, c := range cards {
 		if c.Label == "Years broke, when it happens" {
 			if c.Value != "-" {

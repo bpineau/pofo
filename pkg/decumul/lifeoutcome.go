@@ -90,15 +90,15 @@ func (e Ensemble) LifeOutcome() LifeOutcome {
 	o.RuinAlive = float64(ruined) / fn
 	o.OutlivedPlan = float64(outlived) / fn
 	o.EstateZero = float64(zero) / fn
-	o.MedianLifeYears = metrics.Quantiles(lifeYears, 0.50)[0]
-	q := metrics.Quantiles(estates, 0.05, 0.50, 0.90)
+	o.MedianLifeYears = metrics.QuantilesInPlace(lifeYears, 0.50)[0]
+	q := metrics.QuantilesInPlace(estates, 0.05, 0.50, 0.90)
 	o.EstateP5, o.EstateP50, o.EstateP90 = q[0], q[1], q[2]
 	var sum float64
 	for _, b := range broke {
 		sum += b
 	}
 	o.BrokeYearsMean = sum / fn
-	o.BrokeYearsP95 = metrics.Quantiles(broke, 0.95)[0]
+	o.BrokeYearsP95 = metrics.QuantilesInPlace(broke, 0.95)[0]
 	if years > 0 {
 		o.IncomeMean = income / float64(years)
 	}

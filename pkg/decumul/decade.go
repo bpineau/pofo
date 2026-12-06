@@ -51,7 +51,7 @@ func (e Ensemble) DecadeBuckets(n int) []DecadeBucket {
 			LoRet:       e.Paths[idx[lo]].Ret10,
 			HiRet:       e.Paths[idx[hi-1]].Ret10,
 			RuinProb:    float64(ruined) / float64(hi-lo),
-			TerminalP50: metrics.Quantiles(terminals, 0.50)[0],
+			TerminalP50: metrics.QuantilesInPlace(terminals, 0.50)[0],
 			Paths:       hi - lo,
 		})
 	}

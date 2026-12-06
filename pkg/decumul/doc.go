@@ -32,7 +32,9 @@
 //     When only the ruin is read, [Plan.RuinProb] and [Plan.RuinProbOn] skip
 //     building the Ensemble altogether.
 //   - Request-scoped work uses [Plan.DrawContext], [Plan.SimulateContext],
-//     [Plan.SimulateOnContext] and [Plan.RuinProbOnContext]. They validate the
+//     [Plan.SimulateOnContext], [Plan.RuinProbOnContext] and
+//     [Plan.SummaryOnContext] (ruin probability and median terminal wealth
+//     without retaining per-path series). They validate the
 //     plan via [Plan.Validate] and discard partial results on cancellation.
 //     [Plan.SolveOnContext] and [Plan.SolveWithContext]
 //     report endpoint feasibility, a verified candidate and search precision;

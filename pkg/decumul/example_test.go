@@ -22,6 +22,27 @@ func ExamplePlan_SolveOnContext() {
 	// Output: solved: 100000 a year, ruin 0%
 }
 
+// SummaryOnContext computes ruin probability and median terminal real wealth on
+// pre-drawn paths without allocating the Ensemble's per-path series arena.
+func ExamplePlan_SummaryOnContext() {
+	p := decumul.Plan{
+		Capital: 1_000_000, NeedAnnual: 32_000, Years: 35,
+		Tax:    decumul.CTOFlatTax{Rate: 0.314},
+		Source: scenario.ParametricSource{Mu: 0.035, Sigma: 0.12, Df: 6, Periods: 35},
+	}
+	draws, err := p.DrawContext(context.Background(), 20_000, 4, 7)
+	if err != nil {
+		panic(err)
+	}
+	s, err := p.SummaryOnContext(context.Background(), draws, 4)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("paths %d, ruin %.0f%%, median terminal wealth %.1f M\n", s.Paths, s.RuinProb*100, s.TerminalP50/1e6)
+	// Output:
+	// paths 20000, ruin 24%, median terminal wealth 0.5 M
+}
+
 // The fixed horizon: a household of 60 with a million, spending 32 k a year in
 // real terms over 35 years, taxed at the French flat rate on realised gains.
 // Ruin is the share of futures that run out before the horizon, whether or not

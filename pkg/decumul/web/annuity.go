@@ -161,7 +161,7 @@ func annuityBought(e decumul.Ensemble, pr Params, a *decumul.Annuity) (income, p
 			premiums = append(premiums, p.Premium)
 		}
 	}
-	if q := metrics.Quantiles(premiums, 0.50); len(q) > 0 {
+	if q := metrics.QuantilesInPlace(premiums, 0.50); len(q) > 0 {
 		premium = q[0]
 	}
 	// Joint on one law over a same-age couple is exactly what the kernel

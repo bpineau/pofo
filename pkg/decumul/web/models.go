@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"runtime"
+	"sync"
+	"sync/atomic"
 
 	"github.com/bpineau/pofo/pkg/decumul"
 	"github.com/bpineau/pofo/pkg/fire"
@@ -80,9 +83,25 @@ func Models(pr Params, panel *scenario.Panel) ModelsResult {
 
 	sources := modelSources(pr, panel)
 	res := ModelsResult{TargetRuin: target, Models: make([]ModelStat, len(sources))}
-	concurrently(len(sources), func(i int) {
-		res.Models[i] = evalModel(pr.computationContext(), base, sources[i], pr.Capital, target, pr.NPaths)
-	})
+	if len(sources) > 0 {
+		procs := max(1, runtime.GOMAXPROCS(0))
+		pool := min(len(sources), procs)
+		innerWorkers := max(1, (procs+pool-1)/pool)
+		var next atomic.Int64
+		var wg sync.WaitGroup
+		for range pool {
+			wg.Go(func() {
+				for {
+					i := int(next.Add(1) - 1)
+					if i >= len(sources) {
+						return
+					}
+					res.Models[i] = evalModel(pr.computationContext(), base, sources[i], pr.Capital, target, pr.NPaths, innerWorkers)
+				}
+			})
+		}
+		wg.Wait()
+	}
 	res.HistoryCoverage, res.HistoryNote = historyCoverage(pr, panel)
 	res.Verdict = verdict(res.Models, pr, target)
 	return res
@@ -196,28 +215,27 @@ func centralParams(pr Params, panel *scenario.Panel) (mu, sigma, df float64) {
 // guardrails): the conventional definition of a safe withdrawal rate, and the
 // only one that is monotonic in the withdrawal, so the bisection is well
 // defined. The shared seed keeps the figures comparable across models.
-func evalModel(ctx context.Context, base decumul.Plan, ns namedSource, capital, target float64, nPaths int) ModelStat {
+func evalModel(ctx context.Context, base decumul.Plan, ns namedSource, capital, target float64, nPaths, workers int) ModelStat {
 	const seed = uint64(7)
 	p := base
 	p.Source = ns.source
 
-	draws, err := p.DrawContext(ctx, nPaths, simWorkers, seed)
+	draws, err := p.DrawContext(ctx, nPaths, workers, seed)
 	if err != nil {
 		return ModelStat{}
 	}
-	e, err := p.SimulateOnContext(ctx, draws, simWorkers)
+	s, err := p.SummaryOnContext(ctx, draws, workers)
 	if err != nil {
 		return ModelStat{}
 	}
-	o := e.Outcome()
 	mcSE := math.NaN()
-	if n := len(e.Paths); n > 0 {
-		mcSE = 100 * math.Sqrt(o.RuinProb*(1-o.RuinProb)/float64(n))
+	if s.Paths > 0 {
+		mcSE = 100 * math.Sqrt(s.RuinProb*(1-s.RuinProb)/float64(s.Paths))
 	}
-	solve, note := solveOn(ctx, fixedRule(p), target, decumul.WithdrawalAxis(0, capital*0.15), draws)
+	solve, note := solveOnWorkers(ctx, fixedRule(p), target, decumul.WithdrawalAxis(0, capital*0.15), draws, workers)
 	return ModelStat{
 		Name: ns.name, Help: ns.help + " " + note,
-		Ruin: o.RuinProb, MCStandardErrorPP: mcSE, MedianWealth: o.TerminalP50,
+		Ruin: s.RuinProb, MCStandardErrorPP: mcSE, MedianWealth: s.TerminalP50,
 		SafeSpend: solve.Solution, SafeWR: solve.Solution / capital,
 		SolveStatus: solve.Status, SolveNote: note,
 	}

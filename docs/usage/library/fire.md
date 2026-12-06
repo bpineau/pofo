@@ -87,7 +87,9 @@ admitted web simulation has a one-minute compute deadline and honors client
 cancellation.
 
 Call `DrawContext` once, then reuse its `Draws` in `SimulateOnContext`,
-`RuinProbOnContext` and `SolveOnContext`. Worker count does not affect draw
+`RuinProbOnContext`, `SummaryOnContext` (ruin probability and median terminal
+wealth without allocating per-path series) and `SolveOnContext`. Worker count
+does not affect draw
 order or successful results. Use `Sweep1DContext` for a one-dimensional sweep
 with a deadline. Cancellation discards partial results; custom
 sources can supply a context-aware draw method as documented by

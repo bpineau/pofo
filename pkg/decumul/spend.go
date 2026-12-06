@@ -80,8 +80,8 @@ func (e Ensemble) SpendStats() SpendStats {
 	}
 	s.EverCutShare = float64(len(firsts)) / float64(len(e.Paths))
 	if len(firsts) > 0 {
-		s.FirstCutMedian = metrics.Quantiles(firsts, 0.50)[0]
-		q := metrics.Quantiles(lengths, 0.50, 0.90)
+		s.FirstCutMedian = metrics.QuantilesInPlace(firsts, 0.50)[0]
+		q := metrics.QuantilesInPlace(lengths, 0.50, 0.90)
 		s.CutYearsMedian, s.CutYearsP90 = q[0], q[1]
 	}
 	return s
@@ -122,7 +122,7 @@ func (e Ensemble) SpendBands(pcts []float64) [][]float64 {
 			}
 			continue
 		}
-		q := metrics.Quantiles(col, pcts...)
+		q := metrics.QuantilesInPlace(col, pcts...)
 		for p := range pcts {
 			bands[p][y] = q[p]
 		}

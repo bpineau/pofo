@@ -224,3 +224,7 @@ excluded only from their own statistic's interval, so inspect `Defined`
 before interpreting a band. `BootstrapOptions.RiskFree` supplies an annual
 arithmetic fraction for Sharpe, defaulting to zero; it changes neither CAGR
 nor volatility.
+
+For order statistics on a scratch slice that may be reordered,
+`metrics.QuantilesInPlace` matches `metrics.Quantiles` without cloning the
+input slice.

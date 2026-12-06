@@ -29,6 +29,15 @@ func TestContextSimulationParity(t *testing.T) {
 		if err != nil || ruin != want.RuinProb() {
 			t.Fatalf("ruin parity: %v %v", ruin, err)
 		}
+		sum, err := p.SummaryOnContext(context.Background(), d, 3)
+		o := want.Outcome()
+		if err != nil || sum.Paths != len(want.Paths) || sum.RuinProb != o.RuinProb || sum.TerminalP50 != o.TerminalP50 {
+			t.Fatalf("summary parity: %+v %v vs %+v", sum, err, o)
+		}
+		emptySum, err := p.SummaryOnContext(context.Background(), Draws{}, 2)
+		if err != nil || emptySum.Paths != 0 || emptySum.RuinProb == emptySum.RuinProb || emptySum.TerminalP50 == emptySum.TerminalP50 {
+			t.Fatalf("empty summary = %+v, %v; want NaN fields", emptySum, err)
+		}
 	}
 }
 
@@ -48,6 +57,9 @@ func TestContextCancellation(t *testing.T) {
 	}
 	if _, err := p.RuinProbOnContext(ctx, d, 2); !errors.Is(err, context.Canceled) {
 		t.Fatalf("ruin: %v", err)
+	}
+	if _, err := p.SummaryOnContext(ctx, d, 2); !errors.Is(err, context.Canceled) {
+		t.Fatalf("summary: %v", err)
 	}
 }
 

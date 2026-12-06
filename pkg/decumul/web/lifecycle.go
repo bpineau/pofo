@@ -93,7 +93,7 @@ func Lifecycle(pr Params, panel *scenario.Panel) LifecycleResult {
 	if err != nil {
 		return LifecycleResult{}
 	}
-	immortal, err := base.SimulateOnContext(ctx, draws, simWorkers) // same returns, nobody dies
+	immortalRuin, err := base.RuinProbOnContext(ctx, draws, simWorkers) // same returns, nobody dies
 	if err != nil {
 		return LifecycleResult{}
 	}
@@ -135,7 +135,7 @@ func Lifecycle(pr Params, panel *scenario.Panel) LifecycleResult {
 	bequestSVG := darkBars(chart.Options{Title: "What's left at the end", XLabel: "real wealth at the household's own end",
 		Width: 900, Height: 300}, bequestBuckets(e.Estates()))
 
-	cards := lifecycleCards(e, immortal, mortal.Annuity != nil, pr.Years, int(age)+pr.Years)
+	cards := lifecycleCards(e, immortalRuin, mortal.Annuity != nil, pr.Years, int(age)+pr.Years)
 	// The third twin: the same households, the same deaths, no annuity. It is
 	// what makes the purchase readable as a trade rather than a level.
 	if a := mortal.Annuity; a != nil {
@@ -303,7 +303,7 @@ func brokeYearsIfRuined(lo decumul.LifeOutcome) float64 {
 // lasted, and the odds of outliving the horizon. annuitised only affects what
 // the first card says about itself: the mortality-free twin cannot carry an
 // annuity, so with one bought it is no longer the same plan as the rest.
-func lifecycleCards(e, immortal decumul.Ensemble, annuitised bool, planYears, planEndAge int) []Card {
+func lifecycleCards(e decumul.Ensemble, immortalRuin float64, annuitised bool, planYears, planEndAge int) []Card {
 	lo := e.LifeOutcome()
 	// Alive at the plan horizon: still alive once its last year is over, so a
 	// death during that year does not count (LifeYears is then exactly
@@ -326,7 +326,7 @@ func lifecycleCards(e, immortal decumul.Ensemble, annuitised bool, planYears, pl
 		brokeYears = fmt.Sprintf("%.0f y", brokeYearsIfRuined(lo))
 	}
 	return []Card{
-		{Label: "Ruin (ignoring mortality)", Value: fmt.Sprintf("%.1f%%", immortal.Outcome().RuinProb*100),
+		{Label: "Ruin (ignoring mortality)", Value: fmt.Sprintf("%.1f%%", immortalRuin*100),
 			Help: horizonHelp},
 		{Label: "Ever alive and broke", Value: fmt.Sprintf("%.1f%%", lo.RuinAlive*100),
 			Help: fmt.Sprintf("Share of households that ran out of money with somebody still there to feel it, up to age %d: past your plan's horizon too, since outliving the plan is the risk this view measures. The death is drawn inside each future, so this is counted, not estimated.", lifecycleEndAge)},

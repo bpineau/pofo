@@ -9,6 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/bpineau/pofo/pkg/metrics"
 	"github.com/bpineau/pofo/pkg/scenario"
 )
 
@@ -301,6 +302,71 @@ func (p Plan) RuinProbOnContext(ctx context.Context, d Draws, workers int) (floa
 		return math.NaN(), err
 	}
 	return float64(ruined) / float64(n), nil
+}
+
+// PathSummary holds the headline ruin probability and median terminal real
+// wealth across a set of pre-drawn paths, computed without retaining every
+// path's Wealth and Spend series. Both fields match [Ensemble.Outcome] bit for
+// bit; an empty draw set yields NaN in both fields, matching Outcome.
+type PathSummary struct {
+	Paths       int     // number of paths simulated
+	RuinProb    float64 // share of paths that ran out (fraction)
+	TerminalP50 float64 // median terminal real wealth (Estate)
+}
+
+// SummaryOnContext computes [PathSummary] on pre-drawn paths without
+// allocating the [Ensemble]'s per-path series arena, reusing one scratch
+// buffer per worker like [Plan.RuinProbOnContext]. Every field matches
+// [Ensemble.Outcome] bit for bit. It validates the plan and draw lengths via
+// the same checks as [Plan.SimulateOnContext] and returns NaN fields with
+// ctx.Err() on cancellation.
+func (p Plan) SummaryOnContext(ctx context.Context, d Draws, workers int) (PathSummary, error) {
+	nanSummary := PathSummary{RuinProb: math.NaN(), TerminalP50: math.NaN()}
+	if err := ctx.Err(); err != nil {
+		return nanSummary, err
+	}
+	if err := p.validateDraws(d); err != nil {
+		return nanSummary, err
+	}
+	n := len(d.Returns)
+	if n == 0 {
+		return nanSummary, nil
+	}
+	if ctx.Done() != nil {
+		p.runContext = ctx
+	}
+	p, lives := p.forRun(d, workers)
+	terminals := make([]float64, n)
+	counts := make([]int, max(workers, 1))
+	forEachPathContext(ctx, n, workers, func(w int, lo func(func(int))) {
+		buf := make([]float64, seriesLen(p.Years))
+		ruined := 0
+		lo(func(i int) {
+			clear(buf)
+			var lv Lives
+			if lives != nil {
+				lv = lives[i]
+			}
+			r := p.runPath(d.Returns[i], lv, buf)
+			terminals[i] = r.Estate
+			if r.Ruined {
+				ruined++
+			}
+		})
+		counts[w] = ruined
+	})
+	if err := ctx.Err(); err != nil {
+		return nanSummary, err
+	}
+	ruined := 0
+	for _, c := range counts {
+		ruined += c
+	}
+	return PathSummary{
+		Paths:       n,
+		RuinProb:    float64(ruined) / float64(n),
+		TerminalP50: metrics.QuantilesInPlace(terminals, 0.50)[0],
+	}, nil
 }
 
 // ruinAbove reports RuinProbOn(d, workers) > target, the one bit a bisection

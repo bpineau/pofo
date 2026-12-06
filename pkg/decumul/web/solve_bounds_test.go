@@ -19,7 +19,7 @@ func TestRiskSafeRateOneYearNotClipped(t *testing.T) {
 
 func TestModelBoundIsVisible(t *testing.T) {
 	p := decumul.Plan{Capital: 1e6, NeedAnnual: 40000, Years: 1}
-	m := evalModel(context.Background(), p, namedSource{"Student-t", "test", scenario.ParametricSource{Periods: 1}}, 1e6, 0.05, 100)
+	m := evalModel(context.Background(), p, namedSource{"Student-t", "test", scenario.ParametricSource{Periods: 1}}, 1e6, 0.05, 100, 1)
 	if !strings.Contains(m.Help, "bound") {
 		t.Fatalf("saturated safe spend lacks limitation: %+v", m)
 	}

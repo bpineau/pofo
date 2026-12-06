@@ -54,7 +54,7 @@ func (e Ensemble) Fan(pcts []float64, nSamples int) WealthFan {
 			for i := range e.Paths {
 				col[i] = e.Paths[i].Wealth[y]
 			}
-			q := metrics.Quantiles(col, pcts...)
+			q := metrics.QuantilesInPlace(col, pcts...)
 			for p := range pcts {
 				fan.Bands[p][y] = q[p]
 			}

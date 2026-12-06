@@ -2,7 +2,10 @@ package web
 
 import (
 	"math"
+	"runtime"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"github.com/bpineau/pofo/pkg/chart"
 	"github.com/bpineau/pofo/pkg/decumul"
@@ -58,25 +61,41 @@ func PolicyFrontier(pr Params, panel *scenario.Panel) PolicyFrontierResult {
 	})
 
 	pts := make([]chart.LabeledPoint, len(policies))
-	concurrently(len(policies), func(i int) {
-		pol := policies[i]
-		p := base
-		pol.Apply(&p)
-		e, err := p.SimulateOnContext(ctx, draws, simWorkers)
-		if err != nil {
-			return
+	if len(policies) > 0 {
+		procs := max(1, runtime.GOMAXPROCS(0))
+		pool := min(len(policies), procs)
+		innerWorkers := max(1, (procs+pool-1)/pool)
+		var next atomic.Int64
+		var wg sync.WaitGroup
+		for range pool {
+			wg.Go(func() {
+				for {
+					i := int(next.Add(1) - 1)
+					if i >= len(policies) {
+						return
+					}
+					pol := policies[i]
+					p := base
+					pol.Apply(&p)
+					e, err := p.SimulateOnContext(ctx, draws, innerWorkers)
+					if err != nil {
+						continue
+					}
+					// Lifestyle volatility on the SURVIVING paths only: post-ruin zeros
+					// would inflate the fixed rule's CV with what is really ruin, the
+					// quantity the y axis already carries. The x axis then measures pure
+					// standard-of-living swing among the futures that work.
+					pts[i] = chart.LabeledPoint{
+						X:     survivors(e).SpendCV() * 100,
+						Y:     e.RuinProb() * 100,
+						Label: pol.Name,
+						Color: pol.Color,
+					}
+				}
+			})
 		}
-		// Lifestyle volatility on the SURVIVING paths only: post-ruin zeros
-		// would inflate the fixed rule's CV with what is really ruin, the
-		// quantity the y axis already carries. The x axis then measures pure
-		// standard-of-living swing among the futures that work.
-		pts[i] = chart.LabeledPoint{
-			X:     survivors(e).SpendCV() * 100,
-			Y:     e.RuinProb() * 100,
-			Label: pol.Name,
-			Color: pol.Color,
-		}
-	})
+		wg.Wait()
+	}
 	var undefined []string
 	defined := pts[:0]
 	for _, p := range pts {
