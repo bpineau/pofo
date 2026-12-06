@@ -7,9 +7,11 @@ determinism").
 
 ## The invariant
 
-Determinism is a feature: a shared `/view` or `-fire` URL must reproduce byte
-for byte, and the solvers rely on common random numbers. So every optimisation
-here is held to the same bits, never to a tolerance:
+Determinism is a feature: on a given CPU architecture and Go version, a shared
+`/view` or `-fire` URL reproduces byte for byte regardless of worker count
+(`GOMAXPROCS`), and the solvers rely on common random numbers. So every
+optimisation here is held to the same bits on the same architecture and Go
+version, never to a tolerance:
 
 - untouchable: the float summation order, the RNG calls and their order, and
   the seeding scheme (`seedPath`: each path's own PCG stream, its two words a
@@ -22,10 +24,10 @@ here is held to the same bits, never to a tolerance:
 
 Until 2026-10 `Plan.Draw` dealt the paths to one RNG stream PER WORKER in a
 fixed stride, so a draw's value was tied to its worker and every result to the
-worker count. The page passes `GOMAXPROCS`, so a shared FIRE URL rendered on a
-four-core server and on a ten-core laptop gave different figures (and a book
-plate had to freeze its worker count). That was never a measured choice, only
-the shape the code had, and the switch to per-path streams cost nothing
+worker count. The page passes `GOMAXPROCS`, so a shared FIRE URL rendered at
+four workers vs ten workers gave different figures (and a book plate had to
+freeze its worker count). That was never a measured choice, only the shape the
+code had, and the switch to per-path streams cost nothing
 measurable: `BenchmarkSimulate` 1.09 to 0.96 ms/op, `BenchmarkSolve` 6.52 to
 6.45, `BenchmarkDrawLifetime` 0.74 to 0.66, `BenchmarkSimulateBootstrap` 2.70
 to 2.70, allocations unchanged (reseeding writes two words into a PCG each
@@ -33,10 +35,27 @@ worker owns; the draw now also claims chunks like the kernel, which is the
 small gain). It moved every digest, as it must, and the package examples by at
 most one point of ruin or one 500-step of solved spending (Monte-Carlo noise).
 
-`TestDeterminismPlans` and `TestDeterminismSources` pin the bits of everything
-the package produces; `TestShortcutsMatchEnsemble` pins each shortcut below to
-the full computation it stands for. A change that moves a digest is a model
-change, not an optimisation.
+`TestDeterminismPlans` and `TestDeterminismSources` pin the `arm64` bits of
+everything the package produces as a local regression guard (other architectures
+skip the hash assertions while still running `TestResultsIndependentOfWorkers`,
+and `UPDATE_DIGESTS=1 go test -run TestDeterminism ./pkg/decumul` regenerates
+the hashes in one command after a Go upgrade); `TestShortcutsMatchEnsemble` pins
+each shortcut below to the full computation it stands for. On a fixed
+architecture and Go version, a change that moves a digest is a model change, not
+an optimisation.
+
+**Cross-architecture and Go-upgrade bounds.** Bit-exact identity does not hold
+across CPU architectures (`arm64` vs `amd64`) or across Go compiler upgrades:
+`arm64` contracts multiply-adds (`FMADDD`/`FMSUBD`/`FNMSUBD`) in both the
+kernel (~60 instructions across `pkg/decumul`, `pkg/scenario`, `pkg/metrics`
+and `pkg/decumul/web`) and Go's standard library (`math.Log`, `math.Pow`,
+`math.Exp`, `math/rand/v2.(*Rand).NormFloat64`), whereas `GOAMD64=v1` emits zero
+FMAs and `GOAMD64=v3` emits a different subset. Disabling FMA only inside `pofo`
+still diverges via `math.Log` and costs +2.5-3 % CPU on `arm64`. Across 150 FIRE
+web JSON responses (10 configs x 15 endpoints), FMA contraction introduces ~1
+ULP (`~1e-16` relative) on continuous floats: 144/150 responses show zero
+visible difference, and 6/150 shift by at most 0.5 px on discontinuous guardrail
+thresholds or `1e-16` ABW terminal residuals.
 
 ## Proving a change harmless
 

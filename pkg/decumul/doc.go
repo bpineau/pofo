@@ -48,15 +48,19 @@
 //
 // # Performance and determinism
 //
-// Every result is a pure function of the plan, the path count and the seed,
-// bit for bit, whatever the worker count: a shared FIRE URL reproduces on any
-// host, and the solvers bisect on common random numbers. [Plan.Draw] seeds
-// every path's own RNG stream from the seed and the path's index, so the
-// paths, like everything run on them (the kernel, the ruin counts, the
-// solves, the statistics), are scheduled freely across the cores and answer
-// the same whatever ran where. [Ensemble.Outcome] and [Ensemble.Fan] spread
-// their per-path work over GOMAXPROCS. The measurements and what did not pay:
-// docs/specs/decumul-performance.md.
+// On a given CPU architecture and Go version, every result is a pure function
+// of the plan, the path count and the seed, bit for bit, whatever the worker
+// count (GOMAXPROCS): a shared FIRE URL reproduces byte for byte on that host,
+// and the solvers bisect on common random numbers. [Plan.Draw] seeds every
+// path's own RNG stream from the seed and the path's index, so the paths, like
+// everything run on them (the kernel, the ruin counts, the solves, the
+// statistics), are scheduled freely across the cores and answer the same
+// whatever ran where. Across CPU architectures (arm64 vs amd64) or across Go
+// upgrades, FMA contraction in the kernel and in stdlib math/math/rand/v2 can
+// shift continuous floats by ~1 ULP (invisible on rendered figures; at most
+// 0.5 px on discontinuous guardrail thresholds). [Ensemble.Outcome] and
+// [Ensemble.Fan] spread their per-path work over GOMAXPROCS. The measurements
+// and what did not pay: docs/specs/decumul-performance.md.
 //
 // A 1 M plan spending 32 000 a year for 35 years, on i.i.d. real returns:
 //
