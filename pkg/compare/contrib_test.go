@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/bpineau/pofo/pkg/datasets"
 )
 
 // The macro panel gives its first regime in 1956-04 while the bundled
@@ -60,5 +62,44 @@ func TestMonthQuadrantsLeavesPrePanelMonthsUnclassified(t *testing.T) {
 	// head-filled growth column would read at least 240 months.
 	if strings.Contains(svg, fmt.Sprintf("%d months", len(months))) {
 		t.Error("a column claims the whole window, head-fill is back")
+	}
+}
+
+func TestMacroRegimeTableMatchesPanel(t *testing.T) {
+	panel, err := parseMacroPanel(datasets.MacroPanel())
+	if err != nil {
+		t.Fatalf("parseMacroPanel: %v", err)
+	}
+	table, err := loadMacroRegimes()
+	if err != nil {
+		t.Fatalf("loadMacroRegimes: %v", err)
+	}
+	if len(table.entries) == 0 || len(table.entries) > 2000 {
+		t.Fatalf("unexpected regime table length %d", len(table.entries))
+	}
+	for y := 1940; y <= 2035; y++ {
+		for m := 1; m <= 12; m++ {
+			day := time.Date(y, time.Month(m), 1, 0, 0, 0, 0, time.UTC)
+			wantQ, wantOK := panel.regimeAt(day)
+			gotQ, gotOK := table.regimeAt(day)
+			if gotQ != wantQ || gotOK != wantOK {
+				t.Fatalf("%s: table=(%q,%v), panel=(%q,%v)", day.Format("2006-01"), gotQ, gotOK, wantQ, wantOK)
+			}
+		}
+	}
+}
+
+func BenchmarkMonthQuadrants(b *testing.B) {
+	var months []time.Time
+	for y := 1970; y <= 2025; y++ {
+		for m := 1; m <= 12; m++ {
+			months = append(months, time.Date(y, time.Month(m), 1, 0, 0, 0, 0, time.UTC))
+		}
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		if q := monthQuadrants(months); len(q) != len(months) {
+			b.Fatalf("got %d quadrants, want %d", len(q), len(months))
+		}
 	}
 }

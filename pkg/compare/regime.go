@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/bpineau/pofo/pkg/datasets"
@@ -132,5 +133,92 @@ func (p *macroPanel) regimeAt(m time.Time) (suggest.Category, bool) {
 	}
 }
 
-// loadMacroPanel parses the panel embedded in the binary.
-func loadMacroPanel() (*macroPanel, error) { return parseMacroPanel(datasets.MacroPanel()) }
+// macroRegimeTable caches the monthly world-season classification derived from
+// the embedded OECD macro panel as a dense one-byte-per-month slice (~860 B)
+// so the parsed 50k-entry panel maps are discarded immediately after startup.
+type macroRegimeTable struct {
+	startYear  int
+	startMonth int // 1..12
+	entries    []uint8
+}
+
+var regimeCodeToCategory = [...]suggest.Category{
+	0: unclassified,
+	1: suggest.Growth,
+	2: suggest.Deflation,
+	3: suggest.Inflation,
+	4: suggest.Crisis,
+}
+
+func categoryToRegimeCode(c suggest.Category) uint8 {
+	switch c {
+	case suggest.Growth:
+		return 1
+	case suggest.Deflation:
+		return 2
+	case suggest.Inflation:
+		return 3
+	case suggest.Crisis:
+		return 4
+	default:
+		return 0
+	}
+}
+
+// regimeAt returns the cached world season at month m (any day in the month),
+// or ok=false when the embedded panel does not cover it.
+func (t *macroRegimeTable) regimeAt(m time.Time) (suggest.Category, bool) {
+	if t == nil {
+		return unclassified, false
+	}
+	idx := (m.Year()-t.startYear)*12 + (int(m.Month()) - t.startMonth)
+	if idx < 0 || idx >= len(t.entries) || t.entries[idx] == 0 {
+		return unclassified, false
+	}
+	return regimeCodeToCategory[t.entries[idx]], true
+}
+
+func buildMacroRegimeTable(csv []byte) (*macroRegimeTable, error) {
+	panel, err := parseMacroPanel(csv)
+	if err != nil {
+		return nil, err
+	}
+	var minM, maxM time.Time
+	for _, col := range []map[string]map[time.Time]float64{panel.ip, panel.cpi} {
+		for _, series := range col {
+			for m := range series {
+				if minM.IsZero() || m.Before(minM) {
+					minM = m
+				}
+				if maxM.IsZero() || m.After(maxM) {
+					maxM = m
+				}
+			}
+		}
+	}
+	if minM.IsZero() {
+		return nil, fmt.Errorf("macro panel: no data rows")
+	}
+	// regimeAt smooths over [m-(regimeSmoothMonths-1) .. m], so valid readings
+	// can extend up to regimeSmoothMonths-1 months past the latest panel row.
+	endM := maxM.AddDate(0, regimeSmoothMonths-1, 0)
+	n := (endM.Year()-minM.Year())*12 + (int(endM.Month()) - int(minM.Month())) + 1
+	entries := make([]uint8, n)
+	for i := range n {
+		m := minM.AddDate(0, i, 0)
+		if q, ok := panel.regimeAt(m); ok {
+			entries[i] = categoryToRegimeCode(q)
+		}
+	}
+	return &macroRegimeTable{
+		startYear:  minM.Year(),
+		startMonth: int(minM.Month()),
+		entries:    entries,
+	}, nil
+}
+
+// loadMacroRegimes returns the cached monthly regime table derived once from
+// the embedded macro panel.
+var loadMacroRegimes = sync.OnceValues(func() (*macroRegimeTable, error) {
+	return buildMacroRegimeTable(datasets.MacroPanel())
+})

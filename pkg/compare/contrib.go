@@ -49,14 +49,14 @@ func monthQuadrants(months []time.Time) []suggest.Category {
 	if len(months) == 0 {
 		return nil
 	}
-	panel, err := loadMacroPanel()
+	regimes, err := loadMacroRegimes()
 	if err != nil {
 		return nil
 	}
 	out := make([]suggest.Category, len(months))
 	last, seen := unclassified, false
 	for i, m := range months {
-		if q, ok := panel.regimeAt(time.Date(m.Year(), m.Month(), 1, 0, 0, 0, 0, time.UTC)); ok {
+		if q, ok := regimes.regimeAt(m); ok {
 			last, seen = q, true
 		}
 		out[i] = last
