@@ -112,7 +112,9 @@ func (p Plan) ruinAndMedianOn(ctx context.Context, d Draws, workers int) (ruin, 
 	if n == 0 {
 		return 0, 0
 	}
-	p.runContext = ctx
+	if ctx.Done() != nil {
+		p.runContext = ctx
+	}
 	p, lives := p.forRun(d, workers)
 	terminals := make([]float64, n)
 	failed := make([]bool, n)

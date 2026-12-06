@@ -106,12 +106,26 @@ func (p Plan) SolveOnContext(ctx context.Context, target float64, axis SolveAxis
 	if opts.Iterations == 0 && opts.AbsoluteTolerance == 0 && opts.RelativeTolerance == 0 {
 		opts.AbsoluteTolerance, opts.RelativeTolerance = math.Min(10, 1e-4*(axis.Hi-axis.Lo)), 0.001
 	}
-	eval := func(v float64) (float64, error) {
+	candidate := func(v float64) (Plan, error) {
 		q := axis.Apply(p, v)
 		if !finite(q.Capital) || q.Capital <= 0 || !finite(q.NeedAnnual) || q.NeedAnnual < 0 || q.Years <= 0 {
-			return math.NaN(), fmt.Errorf("decumul: invalid candidate plan at %g", v)
+			return Plan{}, fmt.Errorf("decumul: invalid candidate plan at %g", v)
+		}
+		return q, nil
+	}
+	eval := func(v float64) (float64, error) {
+		q, err := candidate(v)
+		if err != nil {
+			return math.NaN(), err
 		}
 		return q.RuinProbOnContext(ctx, shared, workers)
+	}
+	above := func(v float64) (bool, error) {
+		q, err := candidate(v)
+		if err != nil {
+			return false, err
+		}
+		return q.ruinAboveContext(ctx, shared, workers, target)
 	}
 	r := SolveResult{Target: target, Lower: axis.Lo, Upper: axis.Hi, FinalLower: axis.Lo, FinalUpper: axis.Hi, Paths: len(shared.Returns), ProbabilityResolution: 1 / float64(len(shared.Returns)), Solution: math.NaN(), RuinProb: math.NaN(), MCStandardErrorPP: math.NaN()}
 	var err error
@@ -141,6 +155,8 @@ func (p Plan) SolveOnContext(ctx context.Context, target float64, axis SolveAxis
 		}
 		return tol
 	}
+	var solRuin float64
+	hasSolRuin := false
 	switch {
 	case favorable > target && limit <= target:
 		return SolveResult{}, fmt.Errorf("decumul: solve endpoints contradict axis.Increasing (favorable ruin %g > target %g >= limit ruin %g)", favorable, target, limit)
@@ -149,6 +165,7 @@ func (p Plan) SolveOnContext(ctx context.Context, target float64, axis SolveAxis
 	case limit <= target:
 		r.Status = SolveBoundarySatisfies
 		r.Solution = boundary
+		solRuin, hasSolRuin = limit, true
 	default:
 		r.Status = SolveSolved
 		for r.Iterations < 64 {
@@ -163,11 +180,11 @@ func (p Plan) SolveOnContext(ctx context.Context, target float64, axis SolveAxis
 			if mid == lo || mid == hi {
 				return SolveResult{}, fmt.Errorf("decumul: solve precision is below floating-point resolution")
 			}
-			ruin, err := eval(mid)
+			over, err := above(mid)
 			if err != nil {
 				return SolveResult{}, err
 			}
-			if axis.Increasing == (ruin > target) {
+			if axis.Increasing == over {
 				hi = mid
 			} else {
 				lo = mid
@@ -178,6 +195,11 @@ func (p Plan) SolveOnContext(ctx context.Context, target float64, axis SolveAxis
 			return SolveResult{}, fmt.Errorf("decumul: solve exceeded 64 halvings")
 		}
 		r.Solution = feasible()
+		if r.Solution == axis.Lo {
+			solRuin, hasSolRuin = r.LowerRuin, true
+		} else if r.Solution == axis.Hi {
+			solRuin, hasSolRuin = r.UpperRuin, true
+		}
 		if opts.PreferMidpoint {
 			mid := lo + (hi-lo)/2
 			ruin, err := eval(mid)
@@ -186,6 +208,7 @@ func (p Plan) SolveOnContext(ctx context.Context, target float64, axis SolveAxis
 			}
 			if ruin <= target {
 				r.Solution = mid
+				solRuin, hasSolRuin = ruin, true
 			}
 		}
 	}
@@ -195,9 +218,13 @@ func (p Plan) SolveOnContext(ctx context.Context, target float64, axis SolveAxis
 		r.Tolerance = (axis.Hi - axis.Lo) / math.Exp2(float64(opts.Iterations))
 	}
 	if !math.IsNaN(r.Solution) {
-		r.RuinProb, err = eval(r.Solution)
-		if err != nil {
-			return SolveResult{}, err
+		if hasSolRuin {
+			r.RuinProb = solRuin
+		} else {
+			r.RuinProb, err = eval(r.Solution)
+			if err != nil {
+				return SolveResult{}, err
+			}
 		}
 		if r.RuinProb > target {
 			return SolveResult{}, fmt.Errorf("decumul: selected candidate failed feasibility verification")

@@ -201,7 +201,9 @@ func (p Plan) SimulateOnContext(ctx context.Context, d Draws, workers int) (Ense
 	if err := p.validateDraws(d); err != nil {
 		return Ensemble{}, err
 	}
-	p.runContext = ctx
+	if ctx.Done() != nil {
+		p.runContext = ctx
+	}
 	p, lives := p.forRun(d, workers)
 	paths := make([]PathResult, len(d.Returns))
 	// Every path's two series (Wealth and Spend) come out of ONE arena rather
@@ -265,7 +267,9 @@ func (p Plan) RuinProbOnContext(ctx context.Context, d Draws, workers int) (floa
 	if err := p.validateDraws(d); err != nil {
 		return math.NaN(), err
 	}
-	p.runContext = ctx
+	if ctx.Done() != nil {
+		p.runContext = ctx
+	}
 	n := len(d.Returns)
 	if n == 0 {
 		return 0, nil
@@ -306,10 +310,27 @@ func (p Plan) RuinProbOnContext(ctx context.Context, d Draws, workers int) (floa
 // so the answer is exactly RuinProbOn's, and a step far from the crossing
 // (where half a bisection's steps land) costs a fraction of a full run.
 func (p Plan) ruinAbove(d Draws, workers int, target float64) bool {
+	above, _ := p.ruinAboveContext(context.Background(), d, workers, target)
+	return above
+}
+
+// ruinAboveContext is ruinAbove with cancellation between paths and during
+// path steps. It preserves the exact RuinProbOnContext(ctx, d, workers) > target
+// decision bit for bit.
+func (p Plan) ruinAboveContext(ctx context.Context, d Draws, workers int, target float64) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	if err := p.validateDraws(d); err != nil {
+		return false, err
+	}
 	n := len(d.Returns)
 	above := func(ruined int64) bool { return float64(ruined)/float64(n) > target }
 	if n == 0 {
-		return 0 > target
+		return 0 > target, nil
+	}
+	if ctx.Done() != nil {
+		p.runContext = ctx
 	}
 	p, lives := p.forRun(d, workers)
 	// The shared tallies are published every few paths rather than at each
@@ -329,7 +350,7 @@ func (p Plan) ruinAbove(d Draws, workers int, target float64) bool {
 			settled.Store(true)
 		}
 	}
-	forEachPath(n, workers, func(_ int, lo func(func(int))) {
+	forEachPathContext(ctx, n, workers, func(_ int, lo func(func(int))) {
 		buf := make([]float64, seriesLen(p.Years))
 		var r, k int64
 		lo(func(i int) {
@@ -349,11 +370,14 @@ func (p Plan) ruinAbove(d Draws, workers int, target float64) bool {
 				r, k = 0, 0
 			}
 		})
-		if k > 0 {
+		if k > 0 && ctx.Err() == nil {
 			publish(r, k)
 		}
 	})
-	return above(ruined.Load())
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	return above(ruined.Load()), nil
 }
 
 // aggregateWorkers is how many goroutines a statistic over n independent
@@ -426,6 +450,7 @@ func forEachPathContext(ctx context.Context, n, workers int, body func(w int, lo
 	// A chunk small enough to balance the tail, large enough that the
 	// counter is touched a few hundred times a run rather than once a path.
 	chunk := int64(max(1, min(64, n/(workers*16))))
+	checkCtx := ctx.Done() != nil
 	var next atomic.Int64
 	var wg sync.WaitGroup
 	for w := range workers {
@@ -440,7 +465,7 @@ func forEachPathContext(ctx context.Context, n, workers int, body func(w int, lo
 						return
 					}
 					for i := lo; i < min(hi, int64(n)); i++ {
-						if ctx.Err() != nil {
+						if checkCtx && ctx.Err() != nil {
 							return
 						}
 						f(int(i))

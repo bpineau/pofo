@@ -112,3 +112,40 @@ func TestSolveFractionalAxisInvertedAndZeroRelative(t *testing.T) {
 		t.Errorf("status = %s, want solved", rZero.Status)
 	}
 }
+
+func TestRuinAboveContextMatchesRuinProbAndCancels(t *testing.T) {
+	ctx := context.Background()
+	p := Plan{
+		Capital: 600_000, NeedAnnual: 30_000, Years: 30,
+		Buffer: BufferSleeve{Years: 2}, Tax: CTOFlatTax{Rate: 0.30},
+		Source: scenario.ParametricSource{Mu: 0.045, Sigma: 0.13, Df: 5, Periods: 30},
+	}
+	d, err := p.DrawContext(ctx, 200, 4, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exact, err := p.RuinProbOnContext(ctx, d, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Test exact boundary (target == exact), one step below/above, 0, and 1 across worker counts.
+	step := 1.0 / float64(len(d.Returns))
+	targets := []float64{0, max(0, exact-step), exact, min(1, exact+step), 1}
+	for _, workers := range []int{1, 3, 8} {
+		for _, target := range targets {
+			got, err := p.ruinAboveContext(ctx, d, workers, target)
+			if err != nil {
+				t.Fatalf("workers=%d target=%g: %v", workers, target, err)
+			}
+			want := exact > target
+			if got != want {
+				t.Errorf("workers=%d target=%g (exact=%g): ruinAboveContext=%v, want %v", workers, target, exact, got, want)
+			}
+		}
+	}
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := p.ruinAboveContext(canceled, d, 4, 0.05); !errors.Is(err, context.Canceled) {
+		t.Errorf("canceled ruinAboveContext err = %v, want context.Canceled", err)
+	}
+}
