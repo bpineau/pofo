@@ -104,31 +104,62 @@ func (e *Edition) Handler(opts ...Option) http.Handler {
 	// the Atom feed and all of its entries) says the same thing.
 	built := time.Now()
 
-	// The whole book as a single EPUB, built once on first demand and cached
-	// with a strong ETag (deterministic for a given built, hence stable for the
-	// life of the process). build() is shared by the download route, the OPDS
-	// catalog and the index page, whose download link shows the file size.
+	// The whole book as a single EPUB is deterministic for a given built time
+	// (TestEPUBDeterministic), so its byte length and strong ETag stay stable
+	// for the life of the process without pinning ~1 MiB per edition in RAM.
+	// meta() computes (size, etag) once on first demand (index, OPDS or
+	// download) and lets the GC reclaim the bytes; downloads check
+	// If-None-Match against the cached ETag before rebuilding the archive.
 	var (
-		once sync.Once
-		body []byte
-		etag string
-		bErr error
+		mu       sync.Mutex
+		haveMeta bool
+		epubSize int
+		etag     string
+		bErr     error
 	)
-	build := func() ([]byte, string, error) {
-		once.Do(func() {
-			body, bErr = e.EPUB(built)
-			if bErr != nil {
+	recordMeta := func(data []byte, err error) (int, string, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		if !haveMeta {
+			haveMeta = true
+			bErr = err
+			if err != nil {
 				log.Printf("firebook: EPUB build failed: %v", bErr)
-				return
+			} else {
+				epubSize = len(data)
+				sum := sha256.Sum256(data)
+				etag = `"` + hex.EncodeToString(sum[:16]) + `"`
 			}
-			sum := sha256.Sum256(body)
-			etag = `"` + hex.EncodeToString(sum[:16]) + `"`
-		})
-		return body, etag, bErr
+		}
+		return epubSize, etag, bErr
+	}
+	meta := func() (int, string, error) {
+		mu.Lock()
+		if haveMeta {
+			sz, tag, err := epubSize, etag, bErr
+			mu.Unlock()
+			return sz, tag, err
+		}
+		mu.Unlock()
+		data, err := e.EPUB(built)
+		return recordMeta(data, err)
 	}
 	mux.HandleFunc("/"+e.EPUBFileName, func(w http.ResponseWriter, r *http.Request) {
-		data, tag, err := build()
-		if err != nil {
+		if inm := r.Header.Get("If-None-Match"); inm != "" {
+			_, tag, err := meta()
+			if err != nil {
+				http.Error(w, e.UI.EPUBUnavailable, http.StatusInternalServerError)
+				return
+			}
+			w.Header().Set("ETag", tag)
+			if inm == tag {
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+		}
+		data, err := e.EPUB(built)
+		_, tag, mErr := recordMeta(data, err)
+		if err != nil || mErr != nil {
 			http.Error(w, e.UI.EPUBUnavailable, http.StatusInternalServerError)
 			return
 		}
@@ -148,7 +179,7 @@ func (e *Edition) Handler(opts ...Option) http.Handler {
 	// preserves its annotation sidecar. Feed and entry share the book build
 	// time, so the feed changes only when the embedded book does.
 	mux.HandleFunc("/opds.xml", func(w http.ResponseWriter, r *http.Request) {
-		data, _, err := build()
+		size, _, err := meta()
 		if err != nil {
 			http.Error(w, e.UI.CatalogUnavailable, http.StatusInternalServerError)
 			return
@@ -166,7 +197,7 @@ func (e *Edition) Handler(opts ...Option) http.Handler {
 				Updated: built,
 				Href:    e.EPUBFileName,
 				Type:    "application/epub+zip",
-				Size:    int64(len(data)),
+				Size:    int64(size),
 			}},
 		}
 		w.Header().Set("Content-Type", opds.FeedType)
@@ -238,10 +269,9 @@ func (e *Edition) Handler(opts ...Option) http.Handler {
 		origin := RequestOrigin(r)
 		slug := strings.Trim(r.URL.Path, "/")
 		if slug == "" {
-			data, _, err := build()
-			var size int
-			if err == nil {
-				size = len(data)
+			size, _, err := meta()
+			if err != nil {
+				size = 0
 			}
 			e.writePage(w, origin, cfg.nav, page{
 				Title: e.SiteName, Description: e.SiteDescription, Self: ".",

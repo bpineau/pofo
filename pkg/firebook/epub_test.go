@@ -119,17 +119,20 @@ func TestEPUBCorpusGuard(t *testing.T) {
 }
 
 // TestEPUBDeterministic proves the bytes are reproducible for a fixed modified
-// time, so the HTTP route can hash them for an ETag.
+// time across both editions, so the HTTP route can cache only (size, ETag) and
+// rebuild the archive on download without changing the bytes or ETag.
 func TestEPUBDeterministic(t *testing.T) {
-	a, err := EPUB(epubModified)
-	if err != nil {
-		t.Fatalf("EPUB: %v", err)
-	}
-	b, err := EPUB(epubModified)
-	if err != nil {
-		t.Fatalf("EPUB: %v", err)
-	}
-	if !bytes.Equal(a, b) {
-		t.Error("EPUB output is not deterministic for a fixed modified time")
+	for _, ed := range []*Edition{French, English} {
+		a, err := ed.EPUB(epubModified)
+		if err != nil {
+			t.Fatalf("%s EPUB: %v", ed.Lang, err)
+		}
+		b, err := ed.EPUB(epubModified)
+		if err != nil {
+			t.Fatalf("%s EPUB: %v", ed.Lang, err)
+		}
+		if !bytes.Equal(a, b) {
+			t.Errorf("%s EPUB output is not deterministic for a fixed modified time", ed.Lang)
+		}
 	}
 }
