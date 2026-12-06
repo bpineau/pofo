@@ -242,6 +242,25 @@ End-to-end `-serve` workload (`nPaths=2000`, `all-weather-dalio` cold burst):
 | FIRE `/api/curves` (2 CPUs / 10 CPUs) | 462 ms / 119 ms | 306 ms / 79 ms | 309 ms | 307 ms |
 | FIRE last section (2 CPUs / 10 CPUs) | 863 ms / 520 ms | **650 ms (-24.7 %) / 175 ms (-66.3 %)** | 653 ms | 648 ms |
 
+Concurrent bursts on a warmed server at `GOMAXPROCS=2` (all endpoints returning
+HTTP 200; post-GC live `HeapAlloc` returns to 7.0-7.1 MiB in every case):
+
+| Concurrent workload | `nPaths` | Default (Peak RSS / `HeapSys` / wall) | `GOMEMLIMIT=48MiB` (Peak RSS / `HeapSys` / wall) | `GOMEMLIMIT=32MiB` |
+|---|---|---|---|---|
+| FIRE page + MCP `simulate_fire` (6 models) | 2000 | 69.84 MiB / 39.5 MiB / 811 ms | 70.03 MiB / 43.4 MiB / 808 ms | - |
+| Two FIRE pages (`all-weather-dalio` + `golden-butterfly`) | 2000 | 70.64 MiB / 43.4 MiB / 1214 ms | 70.00 MiB / 43.4 MiB / 1214 ms | 61.89 MiB / 31.4 MiB / 1214 ms |
+| FIRE page + 2-portfolio `/view` | 2000 | 85.55 MiB / 55.5 MiB / 685 ms | 78.27 MiB / 47.5 MiB / 709 ms | - |
+| FIRE page + MCP `simulate_fire` | 5000 | 86.58 MiB / 59.5 MiB / 1360 ms | 73.95 MiB / 43.5 MiB / 1361 ms | - |
+| Two FIRE pages | 5000 | 92.42 MiB / 63.4 MiB / 1892 ms | 74.16 MiB / 43.4 MiB / 1905 ms | - |
+
+At `nPaths=2000`, `fire.Acquire` caps simultaneous FIRE work to `GOMAXPROCS`
+slots, so two concurrent FIRE bursts queue instead of doubling transient heap
+(~70 MiB Peak RSS). Running `/view` alongside a FIRE page uses a separate
+admission semaphore and lifts Peak RSS to 85.55 MiB without a limit; raising
+`nPaths` to 5000 across two concurrent FIRE bursts peaks at 92.42 MiB without a
+limit, whereas `GOMEMLIMIT=48MiB` caps Peak RSS at 74.16 MiB (-18.3 MiB) with
+under 1 % wall-clock overhead (1905 vs 1892 ms).
+
 ### Container `GOMEMLIMIT` recommendation
 
 On a 2-CPU container, post-GC live heap sits around 8-10 MiB (including the
