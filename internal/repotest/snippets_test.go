@@ -1,4 +1,4 @@
-package pofo
+package repotest
 
 import (
 	"bufio"
@@ -34,6 +34,7 @@ const (
 // at all fails here. The package comment's complete program is held to the
 // root package Example the same way.
 func TestDocSnippets(t *testing.T) {
+	t.Chdir("../..")
 	files, err := markdownFiles()
 	if err != nil {
 		t.Fatal(err)
@@ -88,6 +89,7 @@ func TestDocSnippets(t *testing.T) {
 // or directive) also named in doc.go's row. The guide may say it more
 // briefly; it may not say something doc.go does not.
 func TestUnitsTable(t *testing.T) {
+	t.Chdir("../..")
 	src, err := os.ReadFile("doc.go")
 	if err != nil {
 		t.Fatal(err)

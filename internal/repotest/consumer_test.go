@@ -1,4 +1,4 @@
-package pofo
+package repotest
 
 import (
 	"os"
@@ -17,6 +17,7 @@ import (
 // disk caches or the network. Output values may move with bundled data; the
 // test checks the public contract and round trip, not a duplicated golden.
 func TestLibraryConsumer(t *testing.T) {
+	t.Chdir("../..")
 	root, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
@@ -66,6 +67,7 @@ func TestLibraryConsumer(t *testing.T) {
 }
 
 func TestScanBundleStaleBoundary(t *testing.T) {
+	t.Chdir("../..")
 	const id = "TREND-PURE-NET-USD"
 	s, err := marketdata.Bundled(id)
 	if err != nil {

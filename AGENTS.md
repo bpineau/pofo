@@ -69,7 +69,7 @@ missing API instead of duplicating its math. Never commit scratch.
 
 `make check` (fmt, vet, staticcheck, tests, examples) must pass before every
 commit; `make golden` too for computation or data changes. Docs-only quick
-check: `go test -run 'TestGodoc|TestDocSnippets|TestUnitsTable' .`.
+check: `go test -run 'TestGodoc|TestDocSnippets|TestUnitsTable' ./internal/repotest`.
 A `v*` tag publishes a release (container image and the module version that
 downstream modules pin): never tag unless explicitly asked; say when one is
 owed.

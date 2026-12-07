@@ -1,4 +1,4 @@
-package pofo
+package repotest
 
 import (
 	"bytes"
@@ -19,6 +19,7 @@ import (
 // Exercise the runnable diagnostic's split and reproducibility contract.
 // This deliberately checks dates and accounting, not frozen market outcomes.
 func TestFIREHoldoutExample(t *testing.T) {
+	t.Chdir("../..")
 	run := func(workers string) []byte {
 		t.Helper()
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

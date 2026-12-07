@@ -1,4 +1,4 @@
-package pofo
+package repotest
 
 import (
 	"errors"
@@ -31,6 +31,7 @@ import (
 // It parses the sources with go/doc, standard library only, under the
 // build constraints of the running platform, the same files go doc reads.
 func TestGodoc(t *testing.T) {
+	t.Chdir("../..")
 	var problems []string
 	err := filepath.WalkDir("pkg", func(dir string, d fs.DirEntry, err error) error {
 		if err != nil {

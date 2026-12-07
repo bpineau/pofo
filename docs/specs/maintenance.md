@@ -176,6 +176,6 @@ Tests never touch the network: HTTP sources are faked with `httptest`
   `make verify-catalog` runs the doctor over all of it (plausibility bands per
   `asset_class`, identity vs the record); run it after any catalog edit or
   `make refresh`.
-- Documentation: `go test -run 'TestGodoc|TestDocSnippets|TestUnitsTable' .`
+- Documentation: `go test -run 'TestGodoc|TestDocSnippets|TestUnitsTable' ./internal/repotest`
   is the cheap check (all run in `make test`); `go doc ./pkg/<name>` renders
   what pkg.go.dev will show.
