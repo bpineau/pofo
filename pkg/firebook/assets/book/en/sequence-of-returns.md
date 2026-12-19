@@ -1,5 +1,5 @@
 # Sequence of returns risk: the retiree's real enemy
-<!-- source: sequence-des-rendements @ 75fa393ca0b7 -->
+<!-- source: sequence-des-rendements @ 19723a51d525 -->
 
 Two retirees start with the same million, the same portfolio, the same $40,000 inflation-indexed withdrawal. Over thirty years their portfolios earn exactly the same average return.
 
@@ -35,13 +35,15 @@ Take three years of real returns: +20%, +10%, −25%. Geometric mean: near enoug
 | 2 | 720,000 | 680,000 | +10% | 748,000 |
 | 3 | 748,000 | 708,000 | +20% | 849,600 |
 
-Same returns, same average, same withdrawals: $887,400 against $849,600. Almost $38,000 apart, a full year of spending, in three years flat. Now stretch that mechanism across a bear market filling the entire first decade. Add withdrawals that eat a growing share of a shrinking capital every year. What you get is the distance between the 1966 and the 1982 vintages of US history. The first runs out before its horizon ends, the second finishes several times richer than it started. And the first was not short of returns: its portfolio compounded at 4.2% a year in real terms over thirty years, more than the 4% it was drawing. Its ruin turned on the order alone, a first decade at −1.2% a year against +11.5% for the 1982 vintage ([[the-trinity-study]]).
+Same returns, same average, same withdrawals: $887,400 against $849,600. Almost $38,000 apart, a full year of spending, in three years flat. In real history the gap between two start dates is even starker, as between the 1966 and 1982 vintages in the United States. That comparison blends two effects, since the thirty-year return level itself differs (+4.2% a year real for 1966 against +7.0% a year for 1982). Yet the 1966 retiree did not die for lack of average return: their portfolio compounded at 4.2% a year in real terms, more than the 4% they were drawing, and would have lasted in a kinder order. Ruin in year 29 (in our 60/40 reconstruction with start-of-year withdrawals, against 33 years in Bengen's annual 50/50 Ibbotson data) turned on the order alone: a first decade at −1.2% a year against +11.5% for 1982 ([[the-trinity-study]]).
 
 ::: figure millesimes-1966-1982
 The same plan ($1M, $40k a year indexed to inflation) run on the real US 60/40, once from 1966 and once from 1982, both curves rebased to their starting day. Reconstructed for this book from the S&P 500, 5-year Treasuries and CPI-U.
 :::
 
-Here is the intuition worth keeping. In accumulation an early crash is a gift: you buy cheap for years. In withdrawal it is a hemorrhage: you sell cheap for years. The same event flips sign with the direction of the cash flows. Which is why your glorious record as a saver, "I sat through 2008 and 2020 without blinking", proves nothing about your exposure as a retiree. You were simply on the right side of the flows.
+Here is the intuition worth keeping. Early in accumulation a crash is a gift: you buy cheap for years. As retirement draws near, three to five years before you stop, the balance has already begun to tip: once the portfolio reaches 15 to 25 times your annual spending, your last contributions can no longer offset a 35% drop, and a late crash can push your exit back by several years ([[the-three-phases]]). In withdrawal the effect becomes irreversible: you sell cheap for years. The same event flips sign with the direction and relative size of the cash flows. Which is why your glorious record as a saver, "I sat through 2008 and 2020 without blinking", proves nothing about your exposure as a retiree. You were simply on the right side of the flows.
+
+Add an often-forgotten cousin, **inflation sequence**. A burst of 8% annual inflation in the first five years permanently ratchets up the base of every withdrawal for the next forty years, whereas the same burst arriving in year 28 only weighs on the last two draws. Early stagflation therefore stacks a bad market sequence onto a bad price sequence ([[inflation-and-withdrawal-rates]]).
 
 ## The fragile window: the first ten years
 
@@ -50,7 +52,7 @@ Sequence risk is not spread evenly through time. It piles up massively at the st
 The research (ERN part 15 in particular, [[the-ern-series]]) puts numbers on that intuition: the correlation between a plan's final success and the returns it actually earned is overwhelming for the first 5 to 10 years and weak afterward. In practice, **about 70%** of the fate of a 40-year retirement is settled in its first decade (more once the years are no longer drawn independently). The analysis that shows it can be redone on any set of simulated paths. Sort the scenarios by the real return of their first ten years, then look at the distribution of final outcomes within each bucket. That is failure decomposed by decisive decade, and it tells you at once whether your plan depends on the opening or on the average.
 
 ::: figure importance-annees
-The same analysis pushed year by year instead of in ten-year buckets: the share of the final outcome that each retirement year's return accounts for on its own. The first two years carry a fifth of it, the first decade 69%, the last twenty years 5% between them. Measured on the central model, with a rigid 4% withdrawal over forty years. And since that model draws its years independently, it understates rather than exaggerates.
+The same analysis pushed year by year instead of in ten-year buckets: the relative share of each retirement year's linear influence on the final outcome (univariate R² values normalized to 100%). The first two years account for a fifth of that total, the first decade 71%, the last twenty years 6% between them. Measured on the central model, with a rigid 4% withdrawal over forty years. And since that model draws its years independently, it understates rather than exaggerates.
 :::
 
 

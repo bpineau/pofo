@@ -1,5 +1,5 @@
 # Accumulation, transition, withdrawal: the three lives of a FIRE plan
-<!-- source: les-trois-phases @ 88945e06126e -->
+<!-- source: les-trois-phases @ 948534d471df -->
 
 A FIRE plan is not a state, it is a path. It runs through three phases, and they do not obey the same rules. Accumulation: you save, and time works for you. Transition: the five years around the exit, the most dangerous stretch of the whole journey. Withdrawal: you live off the capital, and you steer. Most of the expensive mistakes come from one move, using the reflexes of one phase in another. The aggression of accumulation during the transition. The caution of withdrawal during accumulation.
 
@@ -10,7 +10,7 @@ One variable governs everything: the **direction** and the **size** of the flows
 :::
 
 ::: figure flux-relatif-phases
-A deterministic projection on this article's own assumptions (34% saved, 5% then 4% real return, exit at 45), not a simulation. The year's flow, measured against the portfolio it lands in, shrinks for twenty-five years, hits its low point on the day you quit, and changes sign.
+A deterministic projection on this article's own assumptions (34% saved, 5% then 4% real return, exit at 45 on a simplified 25x target without a pension), not a simulation. The year's flow, measured against the portfolio it lands in, shrinks for twenty-five years, hits its lowest point in absolute terms on the day you quit, and changes sign.
 :::
 
 ## Phase 1: accumulation, the decade (or two) when everything is simple
@@ -21,7 +21,7 @@ The good news about accumulation is that it is the best understood phase, and th
 
 **2. Automation beats discipline.** An automatic transfer on payday, a standing investment order, and the budget lives on what is left. Willpower runs out; the way you wire your money spends none of it.
 
-**3. The portfolio can be aggressive, because the flows protect you.** 80 to 100% in global equities defends itself as long as the first withdrawal is more than 10 to 15 years away. An early crash is a buyer's windfall. A late one, just before you leave, much less so: it hits a portfolio that is already large and can push back your stop date ([[arithmetic-vs-geometric-returns]]). The classic mistake here is not aggression, it is infidelity: switching strategy with the fashions, selling into declines, collecting funds.
+**3. The portfolio can be aggressive, because the flows protect you.** 80 to 100% in global equities defends itself as long as the first withdrawal is more than 10 to 15 years away. An early crash is a buyer's windfall. A late one, just before you leave, much less so: it hits a portfolio that is already large and can push back your stop date ([[sequence-of-returns]]). The classic mistake here is not aggression, it is infidelity: switching strategy with the fashions, selling into declines, collecting funds.
 
 **4. The accounts get set up now.** A tax shelter mostly pays you in years, and years cannot be bought back later: some clocks only start once an account is open and funded, and contribution room accrues year by year and is gone if you skip it. Opening the right accounts early, even with a token amount, and filling them in the right order is one of the few genuinely free things in this business ([[us-accounts-and-account-order]]). The 45-year-old living off a portfolio inherits the choices the 30-year-old made.
 
@@ -35,7 +35,7 @@ Keep two numbers current, not twenty: your multiple today (invested wealth divid
 
 The red zone of the plan runs from two years before you hit your target to three years after you quit. The portfolio has never been this large against the flows that could repair it. The fragile window of sequence risk opens ([[sequence-of-returns]]). And irreversible decisions get made: leaving a job, a title, a level of income. What research and practice say to do there:
 
-**De-risk the portfolio, temporarily.** This is where Kitces's bond tent gets built, the temporary hump around the exit. You cut equity exposure as the date approaches, down toward 50 to 60%. Then you take it back up, gradually, once the fragile window is behind you ([[glidepaths]]). Permanent caution costs too much return. Caution concentrated on the dangerous years captures most of the protection for a fraction of the cost. This is also when you build the cash buffer ([[cash-buffer]]): two to three years of spending, set aside in cash or a money-market fund out of your last paychecks, rather than raised by selling stocks on the way out.
+**De-risk the portfolio, temporarily.** This is where Kitces's bond tent gets built, the temporary hump around the exit. You cut equity exposure as the date approaches, down toward 50 to 60%. Then you take it back up, gradually, once the fragile window is behind you ([[glidepaths]]). Permanent caution costs too much return. Caution concentrated on the dangerous years captures most of the protection for a fraction of the cost. This is also when you build the cash buffer ([[cash-buffer]]): two to three years of spending in cash or a money-market fund, counted **inside** the 40 to 50% defensive sleeve rather than stacked on top of your bonds. Avoid building that defensive sleeve by selling stocks in a taxable account and triggering capital gains taxes on years of unrealized gains ([[us-taxes-in-the-withdrawal-phase]]). Instead, fund it by steering your last paychecks into it and, if needed, by rebalancing tax-free inside your tax-advantaged accounts ([[us-accounts-and-account-order]]).
 
 **Switch the accounting into withdrawal mode.** The three-tier budget (floor, comfort, dream), an estimate of the tax friction, your future pensions documented: the whole apparatus of [[how-much-you-need]] gets built and tested now, against your real spending over the last two years.
 
@@ -53,11 +53,11 @@ Odds are you reach your target during a bull market, since a bull market is what
 
 The day of your first withdrawal you change jobs: from saver (pile it up, ignore the noise) to income manager (deliver a stable income out of an unstable asset). The rules of the new job:
 
-**Execute a strategy, not a mood.** The withdrawal rule you chose in phase 2 ([[withdrawal-strategies-overview]]) runs mechanically: amounts, dates, adjustment thresholds. Improvisation is almost always procyclical. You spend freely at the top and panic at the bottom. The reverse would be no better: spending freely in a trough eats capital at the worst possible moment. What protects you is a rule that makes the call for you, in both directions and in small steps.
+**Execute a strategy, not a mood.** The withdrawal rule you chose in phase 2 ([[withdrawal-strategies-overview]]) runs mechanically: amounts, dates, adjustment thresholds. Improvisation is almost always procyclical. You spend freely at the top and panic at the bottom. Holding your spending flat through a trough is no better: you eat into capital at the worst possible moment. What protects you is a rule that makes the call for you, in both directions and in small steps.
 
 **Cruising speed: one real check a year.** The annual review ([[the-annual-review]]) recomputes the current withdrawal rate, tests the thresholds, rebalances the portfolio, refills or draws on the buffer per the rules ([[refilling-the-buffer]]), and updates pensions and taxes. Between two reviews: nothing, unless a written threshold is breached. Looking every day improves no decision and worsens every emotion.
 
-**Steer by the warning lights, not the balance.** A portfolio balance either scares you or intoxicates you. The useful instruments are ratios: the current withdrawal rate (spending divided by portfolio, the main warning light), the distance to your floor, the buffer years left. Typical thresholds: under 4.5% and all is well; 4.5 to 5.5% and you watch it and trim a little; above that, the adjustment rule applies ([[when-to-worry]]).
+**Steer by the warning lights, not the balance.** A portfolio balance either scares you or intoxicates you. The useful instruments are ratios: the current withdrawal rate (spending divided by portfolio, the main warning light), the distance to your floor, the buffer years left. Those thresholds depend on your starting rate and the horizon ahead of you. For a plan starting near 3.5 to 3.6% at the outset of retirement, the benchmarks used later in the book are: under about 4.3%, all is well; between about 4.3% and 5.2%, watch closely and trim a little; past a confirmed 5.2%, the adjustment rule kicks in ([[when-to-worry]]).
 
 **Do not forget to spend.** Ruin has a mirror image, and it is the likelier one among people who were good at saving: dying on a pile of gold after decades of self-denial in the name of caution ([[the-psychology-of-spending]], [[spending-in-retirement]]). Floor-and-ceiling rules exist to authorize the good years, not only to cut the bad ones.
 

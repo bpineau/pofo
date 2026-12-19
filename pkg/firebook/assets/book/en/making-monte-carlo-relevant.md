@@ -1,5 +1,5 @@
 # Making a Monte Carlo relevant: blending, regimes, stress
-<!-- source: rendre-monte-carlo-pertinent @ 762aef3dae96 -->
+<!-- source: rendre-monte-carlo-pertinent @ 6431666403fb -->
 
 A naive Monte Carlo (independent Gaussian draws, parameters copied from recent history, a cartoon of a plan) is worse than useless. It is convincing. It turns out handsome fan charts and probabilities to three decimals, all resting on assumptions that understate a retiree's risk every single time ([[simulator-traps]]).
 
@@ -13,13 +13,13 @@ There is no "best model". There is a **central** model with explicit assumptions
 
 ## Fix 1: blending, or how not to believe your own window
 
-Start with the basic problem of fitting. Your portfolio's parameters (μ, σ, df) can only be estimated on its own history, say twenty years. Twenty years is almost nothing for a mean. The standard error on μ runs at about σ/√n, which is plus or minus 2.5 points at σ = 11%. So an estimate of "6.8% real" really says "somewhere between 4% and 9%". And it is not merely imprecise, it is **biased**: your window is the one that carried you to your target, so it was probably a kind one, and it holds one or two market regimes out of the four that exist ([[market-regimes]]).
+Start with the basic problem of fitting. Your portfolio's parameters (μ, σ, df) can only be estimated on its own history, say twenty years. Twenty years is almost nothing for a mean. The standard error on μ runs at about σ/√n, which is plus or minus 2.5 points at σ = 11%. So an estimate of "6.8% real" only places the true mean between 4.3% and 9.3% at one standard deviation (68% confidence, meaning a one-in-three chance of falling outside); at 95% confidence, the range widens to almost 2% to 12%. And it is not merely imprecise, it is **biased**: your window is the one that carried you to your target, so it was probably a kind one, and it holds one or two market regimes out of the four that exist ([[market-regimes]]).
 
 The classic statistical answer is shrinkage, the James-Stein intuition. When a single estimate is noisy, pulling it toward a broader reference mean generally improves the forecast. The result is proven under precise assumptions; using it here is a prudent rule inspired by it, not a theorem. Here that means blending the parameters fitted to your own funds with a **prior** drawn from a vastly deeper sample, the world's long-run experience (μ around 4.5% arithmetic real, σ around 13%, df around 4, the prudent values the developed century suggests, [[anarkulova-cederburg]]).
 
-That leaves the weight of the blend. One simple rule doses it honestly: **the prior's weight grows with the amount by which the horizon outruns the history you have**, capped at 50/50. The logic is plain. With 20 years of data for a 20-year plan, your data speaks from experience. For a 45-year plan, it covers less than half the horizon, too little to speak alone, and the prior fills in what it does not know. With 20 years of history and a 45-year horizon, the blend sits at the cap: half your funds, half the century. Your portfolio then reaches the central model through its statistics, never through its particular sequence. Its measurable virtues (diversification, contained volatility) get credit; its luck of the window does not.
+That leaves the weight of the blend. One simple rule doses it honestly: **the prior's weight grows with the amount by which the horizon outruns the history you have**, capped at 50/50. That rule is a pragmatic sizing heuristic, not a threshold of statistical sufficiency (twenty years of data still carry a wide standard error and a single macro regime). It simply stops a short window from ruling a horizon twice as long on its own: for a 45-year plan backed by 20 years of history, the blend sits at its 50/50 cap, half your funds and half the century. Your portfolio then reaches the central model through its statistics, never through its particular sequence. Its measurable virtues (diversification, contained volatility) get credit; its luck of the window does not.
 
-Two practical notes. Blending applies to μ, σ and df alike, so the prudence reaches the tails too. And it also applies to what you type in by hand. In the simulator, a μ built from the building blocks ([[expected-returns]]) is blended as well, as long as the loaded history is shorter than the horizon; to simulate your building blocks as they are, use the mode without a portfolio.
+Three practical notes. First, blending applies to μ, σ and df alike, so the prudence reaches the tails too. Second, a single prior calibrated for an equity-heavy balanced portfolio carries a symmetric quirk: on a very defensive portfolio (say a 30/70 whose historical μ is 2.5% and σ is 6%), blending toward (4.5%, 13%) pulls both expected return and volatility **up**; always check the effective parameters after blending. Third, blending also applies to what you type in by hand: in the simulator, a μ built from the building blocks ([[expected-returns]]) is blended as well, as long as the loaded history is shorter than the horizon; to simulate your building blocks as they are, use the mode without a portfolio.
 
 ## Fixes 2 and 3: the tails, then the memory
 
@@ -33,7 +33,7 @@ The extreme variant rounds out the kit: the lost decade, a long deep bear market
 
 Blending corrects the past, which is to say your window. It stays blind to the present: where are valuations today? The same portfolio does not carry the same expectation at a CAPE of 20 and at a CAPE of 38 ([[valuations-and-cape]]), and no historical average, however well blended, holds that information. Hence anchoring, which rewrites the model's parameters with information from outside your portfolio. Two anchors are worth the trip.
 
-**The CAPE anchor** replaces the central model's mean with what today's CAPE implies (about 1/CAPE), leaving σ and df at their fitted values. In the simulator, this anchor applies to the whole portfolio, after the blend: σ and df keep their pull toward the prior when the history is short. This is the forward-looking fix: the central model stops assuming the decisive decade will look like the average decade, and assumes it will look like what current prices allow. In an expensive market it is the harshest fix of the six. That is as it should be, since it is the one carrying the bad news. Few consumer tools offer it. TPAW Planner is the notable exception, with equity expectations derived from the current CAPE, either raw 1/CAPE or a regression on that same 1/CAPE.
+**The CAPE anchor** replaces the central model's mean with what today's CAPE implies (about 1/CAPE), leaving σ and df at their fitted values. In the simulator, this anchor applies to the whole portfolio, after the blend: σ and df keep their pull toward the prior when the history is short. It carries one acknowledged limit: it is the CAPE of US equities (the S&P 500) that then drives the mean of the entire portfolio, without separately weighting bonds or non-US equities, which are often cheaper. This is the forward-looking fix: the central model stops assuming the decisive decade will look like the average decade, and assumes it will look like what current prices allow. In an expensive market it is the harshest fix of the six. That is as it should be, since it is the one carrying the bad news. Few consumer tools offer it. TPAW Planner is the notable exception, with equity expectations derived from the current CAPE, either raw 1/CAPE or a regression on that same 1/CAPE.
 
 **The broad-sample prior** (not to be confused with the Broad-sample column, which replays data) rewrites all three parameters at once with those prudent values, which amounts to blending pushed to 100%. Useful as a prudent cross-reading, or as a default stance for anyone who distrusts every fit to recent data.
 
@@ -53,17 +53,17 @@ Every fix has an academic pedigree. Shrinking return estimates goes back to Jame
 
 Take one plan through the fixes and watch what each one costs or reveals. The plan: $1.4M, $50,000 a year, 45 years, a global portfolio with 18 years of kind history (raw fitted μ of 6.5% real, σ of 11%, monthly kurtosis of 8).
 
-| Step | Model | Failure | What it adds |
+| Step | Nature / Model | Failure | What it adds |
 |---|---|---|---|
-| 0 | Gaussian i.i.d., raw historical μ, rigid plan with no pension | ~1% | The brochure number |
-| 1 | + blending toward the broad-sample prior (μ 5.5%, df 4, at the 50/50 cap) | ~4% | The kind window stops making the law |
-| 2 | + Student-t (fitted df ≈ 5) | ~5.5% | Disasters get their frequency back |
-| 3 | The CAPE anchor instead of the blended μ (expensive market: μ pulled toward ~3%) | ~9% | The present enters the model |
-| 4 | Sequence stress reading (mean-preserving, sticky bears) | ~12% | What bunched bad years cost: +3 points |
-| 5 | Broad-sample reading | ~13% | The century's crash test (a domestic 60/40) lands in the same zone |
+| 0 | Naive model: Gaussian i.i.d., raw historical μ (6.5%, σ 11%), rigid plan with no pension | ~1% | The brochure number |
+| 1 | Central model: + blending toward the broad-sample prior (μ 5.5%, σ 12% at the 50/50 cap, still Gaussian) | ~4% | The kind window stops making the law |
+| 2 | Central model: + Student-t (fitted df ≈ 5.2 blended with prior df 4, giving df ≈ 4.6) | ~5.5% | Disasters get their frequency back |
+| 3 | Anchored central model: CAPE anchor instead of blended μ (expensive market: μ pulled toward ~3%, blended σ and df kept) | ~9% | The present enters the model |
+| 4 | Sequence cross-check: stress (mean-preserving, sticky bears) | ~12% | What bunched bad years cost (+3 points) |
+| 5 | External crash test: broad sample (domestic 60/40 of the century, ignoring your weights) | ~13% | Extreme-regime test, not to be confused with models of your portfolio |
 | 6 | + the real plan: a $14k pension in year 16, written flexibility of −10% | central ~3.5%, stress ~6% | The plan's realism gives back what the model's rigor took away |
 
-The path from 1% to 9% to 3.5% tells the whole philosophy. The naive run flattered (1%), rigor sobered things up (9% to 13%), and the realism of a complete plan handed back honest margin (3.5% to 6%). The final number looks like the naive one and has nothing in common with it. It was won against the traps rather than handed over by them, and you know exactly which assumptions carry it and which margins defend it.
+Steps 0 to 4 refine the parametric model of your portfolio; step 5 changes nature and switches to an external crash test on a domestic 60/40; step 6 brings back the plan's realism. The path from 1% to 9% to 3.5% tells the whole philosophy. The naive run flattered (1%), rigor sobered things up (9% to 13%), and the realism of a complete plan handed back honest margin (3.5% to 6%). The final number looks like the naive one and has nothing in common with it. It was won against the traps rather than handed over by them, and you know exactly which assumptions carry it and which margins defend it.
 
 ## The essentials
 

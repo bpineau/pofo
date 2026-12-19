@@ -51,7 +51,7 @@ var CategoriesEN = []Category{
 		Articles: []Article{
 			{Slug: "monte-carlo-strengths-and-limits", Title: "Monte Carlo: strengths, weaknesses, and how to use it well", Blurb: "The machine behind every failure probability: how it works, its four structural weaknesses, and the eight rules for using it well.", Source: "monte-carlo-forces-faiblesses"},
 			{Slug: "historical-vs-parametric", Title: "Historical windows, bootstrap, parametric: the three families of models", Blurb: "Where simulated futures come from, which question each family can really answer, and what to do when they disagree.", Source: "historique-vs-parametrique"},
-			{Slug: "fat-tails", Title: "Fat tails, crises, and the Student-t", Blurb: "Why markets produce ten times too many disasters for the bell curve, and what the df dial really decides.", Source: "queues-epaisses"},
+			{Slug: "fat-tails", Title: "Fat tails, crises, and the Student-t", Blurb: "Why markets produce far too many disasters for the bell curve, and what the df dial really decides.", Source: "queues-epaisses"},
 			{Slug: "reading-a-fan-chart", Title: "Reading a fan chart without fooling yourself", Blurb: "The anatomy of the wealth fan, the geometry that talks, the five classic reading mistakes, and the other fans on the page.", Source: "lire-un-fan-chart"},
 			{Slug: "simulator-traps", Title: "Simulator traps: independence, US bias, survivorship", Blurb: "Why five tools return five verdicts on the same plan: the ten traps ranked by damage, and the ten-question audit.", Source: "pieges-des-simulateurs"},
 			{Slug: "making-monte-carlo-relevant", Title: "Making a Monte Carlo relevant: blending, regimes, stress", Blurb: "The six fixes that turn a random number generator into a planning instrument, from blending toward the broad-sample prior to simulating the real plan.", Source: "rendre-monte-carlo-pertinent"},
@@ -154,7 +154,7 @@ var CategoriesEN = []Category{
 	},
 	{
 		Title: "In practice",
-		Blurb: "Building the plan and flying it: assemble it, keep it alive, cross the storms, and three complete cases.",
+		Blurb: "Building the plan and flying it: assemble it, keep it alive, cross the storms, and map out real spending.",
 		Articles: []Article{
 			{Slug: "building-your-plan", Title: "Building your plan step by step", Blurb: "The seven steps in order, the eight-block template for the one-page plan, the validation recipe, and day one.", Source: "construire-son-plan"},
 			{Slug: "the-annual-review", Title: "The annual review: the retiree's checklist", Blurb: "One session a year, seven blocks, the reverse quiz and the non-financial line: the review records and executes, it does not redesign.", Source: "revue-annuelle"},

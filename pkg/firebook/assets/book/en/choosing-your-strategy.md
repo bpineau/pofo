@@ -1,5 +1,5 @@
 # Choosing your strategy: criteria, comparison, worked case
-<!-- source: choisir-sa-strategie @ 223517f39a22 -->
+<!-- source: choisir-sa-strategie @ 4973d58d9687 -->
 
 Nine articles took the rules apart one at a time, and a tenth replayed them side by side on three retirements that actually happened ([[seven-ways-to-live-on-one-portfolio]]). What is left is the decision. It is less technical than it looks from here. Good modern rules, properly set, land closer together than you fear. The gap between two good rules is almost always smaller than the one an input error opens: spending underestimated, a pension forgotten ([[ten-plan-wrecking-mistakes]]).
 
@@ -12,7 +12,7 @@ You are not picking "the best rule". You are picking which shape of risk you wou
 :::
 
 ::: figure arbre-decision
-The whole procedure fits on one page, and its order is not decorative. Each step narrows the field, so the expensive questions only come up when two candidates are left. Skipping step 1 to go straight to comparing rules is the most common mistake in the field: you polish the second-order decision and leave the first-order one wide open.
+The whole procedure fits on one page, and its order is not decorative. Steps 1 and 3 belong to the household (budget, temperament, governance, with no simulator), while step 2 runs the admission tests (back of the envelope, then twenty minutes in a simulator) and step 5 calibrates the two finalists. Skipping step 1 to go straight to comparing rules is the most common mistake in the field: you polish the second-order decision and leave the first-order one wide open.
 :::
 
 ## Step 1: the base, before any rule
@@ -29,7 +29,7 @@ Every family has one eliminating test. You have met them all already. Here they 
 - **Guardrails**: is the cut floor (75 to 80% of the initial withdrawal) lined up with the real floor, and will the person running it **actually** take a 10% cut after three red years ([[guyton-klinger]], [[morningstar-guardrails]])?
 - **ABW/TPAW**: is there a tool, someone to run it for life, and an acceptance that income will breathe by plus or minus 3 to 8% every year ([[amortization-based-withdrawal]])?
 
-These tests take twenty minutes in a simulator, and they need only two outputs. The distribution of the spending actually delivered, year by year, settles the income and floor tests. A solver, which hunts for the limit value of a parameter at a given failure probability, settles the threshold tests. Those five questions usually knock out one or two families, and the decision gets simpler right away.
+A first pass at these tests works on the back of an envelope (initial rate, a −50% drop on the equity sleeve, the compounded lower bound), then takes twenty minutes to verify in a simulator using only two outputs. The distribution of the spending actually delivered, year by year, settles the income and floor tests. A solver, which hunts for the limit value of a parameter at a given failure probability, settles the threshold tests. Those five questions usually knock out one or two families, and the decision gets simpler right away.
 
 ## Step 3: the profile-to-rule matrix
 
@@ -39,7 +39,7 @@ Among the families still standing, temperament and governance decide. The profil
 |---|---|---|
 | "I want my income; touch nothing unless you absolutely have to" | Modern guardrails with a floor ([[morningstar-guardrails]]) | Stable between breaches, safety you steer, thresholds written down |
 | "I want to spend exactly right, and I accept that it breathes" | ABW/TPAW, g marked down, CAPE anchor ([[amortization-based-withdrawal]]) | Optimal spending, no cliff and no pile of gold, valuations built in |
-| "As simple as possible, so my spouse can run it" | Vanguard's bounded corridor ([[floor-and-ceiling]]) | Second everywhere, no pathology, governance that fits on a postcard |
+| "As simple as possible, so my spouse can run it" | Vanguard's bounded corridor ([[floor-and-ceiling]]) | Second everywhere, a single pathology (a long descent) fixed by a written floor, governance that fits on a postcard |
 | "Floor already covered by a pension or an annuity, the portfolio is comfort" | VPW or a CAPE rule ([[vpw]], [[cape-based-rules]]) | Variability threatens nothing; generous spending, timed intelligently |
 | "Any variation at all keeps me up at night" | Bengen amended to 3 or 3.25%, plus a ratchet ([[fixed-inflation-adjusted-withdrawal]]) | Perfect stability is bought with capital; the amendments limit the waste |
 | "Leaving something behind matters most" | Cautious fixed plus a ratchet, or ABW with the bequest set as a parameter | A bequest you chose, instead of one left over |
@@ -62,7 +62,7 @@ Put the ballpark numbers back in place, because they tell you where to spend you
 :::
 
 ::: figure hierarchie-attention
-The first three bars get settled on the back of an envelope, in one evening of conversation. The fourth is the one that forums, comparison tables and months of hesitation are spent on. The fifth has no scale because it is not the same kind of thing: abandoning your rule at the bottom turns a bad decade into permanent failure, and it is the one line no simulation can do anything about.
+The first three bars get settled on the back of an envelope, in one evening of conversation: the inputs first (spending and pensions, bearing in mind that forgetting a pension is a conservative error that artificially inflates simulated failure, unlike an initial rate set too high or spending underestimated), then the initial rate. The fourth is the one that forums, comparison tables and months of hesitation are spent on. The fifth has no scale because it is not the same kind of thing: abandoning your rule at the bottom turns a bad decade into permanent failure, and it is the one line no simulation can do anything about.
 :::
 
 ## The summary table for this part
@@ -81,13 +81,29 @@ The first three bars get settled on the back of an envelope, in one evening of c
 
 ## Step 5: calibrate, test, write it down
 
-The final sitting takes an hour in front of a simulator. Set the candidate rule up with **your** parameters, not the ones from somebody else's blog post. Check the failure probability in the central case, then run the crash tests, the broad sample (a domestic 60/40, not your portfolio) and the lost decade ([[historical-vs-parametric]]). Then read the spending delivered in the bad paths, not only at the worst quartile: what share of futures falls below the floor, and for how many years? Finally, run the candidate against the runner-up: same inputs, same market model, the rule the only thing that changes from one run to the next. That puts both finalists side by side on the decumulation frontier ([[withdrawal-strategies-overview]]). Then **write down** what matters: the rule, its parameters, its thresholds, the review date, the rule for the next phase, and the conditions for changing. You do not change rules in the middle of a crash. You decide it while calm, at the annual review, for reasons you wrote in advance. That one-page document is the final product of the whole of part IV, and [[building-your-plan]] folds it into the complete plan.
+The final sitting takes an hour in front of a simulator. Set the candidate rule up with **your** parameters, not the ones from somebody else's blog post. Check the failure probability in the central case, then run the crash tests, the broad sample (a domestic 60/40, not your portfolio) and the lost decade ([[historical-vs-parametric]]). Then read the spending delivered in the bad paths, not only at the worst quartile: what share of futures falls below the floor, and for how many years? Finally, run the candidate against the runner-up: same inputs, same market model, the rule the only thing that changes from one run to the next. That puts both finalists side by side on the decumulation frontier ([[withdrawal-strategies-overview]]).
+
+Before signing, add one last check: how the rule interacts with **taxes** ([[us-taxes-in-the-withdrawal-phase]], [[us-healthcare-and-social-security]]). Highly variable rules (VPW, ABW, CAPE) can push withdrawals up sharply in boom years, bumping you into higher tax brackets, triggering extra tax on capital gains or Social Security, or crossing an ACA subsidy cliff or Medicare IRMAA threshold. A smoothed rule or guardrails, by contrast, keep annual tax planning far more predictable.
+
+Then **write down** what matters: the rule, its parameters, its thresholds, the review date, the rule for the next phase, and the conditions for changing. You do not change rules in the middle of a crash. You decide it while calm, at the annual review, for reasons you wrote in advance. That one-page document is the final product of the whole of part IV, and [[building-your-plan]] folds it into the complete plan.
+
+::: astuce Template: the one-page strategy
+Copy these seven lines onto a dated sheet signed while calm, and reread them at every annual review:
+
+- **Budget base**: real floor, real comfort spending, expected pensions and the switch date.
+- **Phase 1 rule (uncovered)**: exact name, rate or formula, failure thresholds (and their translation into dollar portfolio thresholds), absolute floor.
+- **Phase 2 rule (covered)**: planned switch once pensions start (for instance VPW or a bounded corridor on the remaining portfolio).
+- **Cadence and executor**: fixed annual review date, who runs the numbers, who reviews them, simplified operating instructions for the surviving spouse.
+- **Written never-dos**: no changing the rule or its parameters outside the annual review or during a bear market.
+- **Legitimate conditions for revision**: death of a spouse, divorce, long-term care or major health shock, a substantial inheritance, or a major overhaul of pensions or taxes.
+- **Signatures and date**: signed by both spouses while calm, filed with the financial plan.
+:::
 
 ::: exemple The whole process, on a real case
-Claire (51) and Idris (53): $1.7M, a floor of $45,000, comfort at $58,000, pensions of $24,000 a year starting in 13 years.
+Claire (51) and Idris (53): $1.7M, a floor of $45,000, comfort at $58,000, pensions of $24,000 a year starting in 13 years. The portfolio is invested 80% in global equities and 20% in short-term bonds.
 
 1. **Step 1**: an uncovered phase of 13 years, with the floor funded 100% by the portfolio, then 53% by the pensions.
-2. **Step 2, admission**: the fixed rule at 3.4% passes (58,000 on 1.7M); VPW fails the loss test **before** the pensions (income under stocks −50% is $41,000, below the floor) but would pass after; ABW passes (g marked down, worst-quartile income $47,500); the corridor scrapes through.
+2. **Step 2, admission**: the fixed rule at 3.4% passes ($58,000 on $1.7M); VPW without a bridge fails the loss test **before** the pensions (at age 52 in an 80/20, the cautious table sits near 4.2%, or about $71,000, and a "stocks −50%" shock cutting the portfolio by 40% drops income to about $42,600, below the floor) but would pass after; ABW passes (g marked down, worst-quartile income $47,500); the −2.5% a year corridor would slip below $45,000 as early as year 11 ($43,900, then $41,700 in year 13), so it passes only with a written floor at $45,000 (even the gentler −2% a year variant brushes that floor at $44,600 in year 13).
 3. **Step 3, temperament**: Claire wants stability, Idris wants precision; on governance, Claire is the one who will run it.
 4. **Step 4**: the phase hybrid picks itself. Risk-based guardrails through the uncovered years (thresholds sized with the solver, a cut when central-case failure passes 13%, a raise below 1%, adjustments of plus or minus 10%, cut floor at 78%), then VPW on what is left once the pensions are paid. They cover only 53% of the floor, though: the remaining $21,000, funded by VPW, has to pass the loss test too.
 5. **Step 5**: central-case failure 4%, broad sample 9% (the crash test of a domestic 60/40, late failures), two cuts at most in the worst quartile, around $47,000 at the lowest. Signed, written, dated.

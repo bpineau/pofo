@@ -1,5 +1,5 @@
 # Seven ways to live on one portfolio
-<!-- source: sept-facons-de-vivre @ e79005b8503c -->
+<!-- source: sept-facons-de-vivre @ c6630ee80112 -->
 
 A withdrawal rule has a name, not a face. Everyone knows that Bengen pays a fixed amount, that a percentage of portfolio follows the market, that guardrails cut when the current rate runs away. Far fewer people know what a life lived under each of those rules looks like. How much you get in year one, how much in year ten, whether the cut lands all at once or stretches over fifteen years, and what is left in the account the day you stop counting.
 
@@ -15,7 +15,7 @@ The portfolio is the standard 60/40: 60% S&P 500, 40% five-year Treasuries, reba
 Every figure on this page, income and capital alike, is stated in today's purchasing power. Inflation has already been taken out. So a flat line does not mean an identical check every year, it means an identical standard of living every year: the nominal check was indexed along the way. That is the convention of the whole book and it is indispensable here, because the decade from 1973 to 1982 would be unreadable otherwise ([[inflation-and-withdrawal-rates]]).
 :::
 
-The plan horizon is **40 years**, always. That detail matters more than it looks. Two of the seven rules reason on the horizon that is left: amortization spreads the capital over the remaining years, and the risk-based guardrails watch the rate still sustainable to that horizon. Telling them that retirement conveniently stops where the data stops would make them far more generous than they are. So the plan runs forty years in every case, and the page shows only the years the available history actually covers. Those two rules also need a return assumption to price their payment; they get a generic assumption, 4.5% real arithmetic at 10% volatility, never the returns of the era being replayed. No retiree in 1973 knew what was coming, and a rule fed from the rear-view mirror is no longer the rule the literature describes.
+The plan horizon is **40 years**, always. That detail matters more than it looks. Two of the seven rules reason on the horizon that is left: amortization spreads the capital over the remaining years, and the risk-based guardrails watch the rate still sustainable to that horizon. Telling them that retirement conveniently stops where the data stops would make them far more generous than they are. So the plan runs forty years in every case, and the page shows only the years the available history actually covers. Those two rules also need a return assumption to price their payment; they get a generic assumption, 4.5% real arithmetic at 10% volatility (that is, 4.0% geometric, with no prudence markdown on g for amortization), never the returns of the era being replayed. No retiree in 1973 knew what was coming, and a rule fed from the rear-view mirror is no longer the rule the literature describes.
 
 The seven rules, from the most rigid to the most closely tied to the portfolio:
 
@@ -29,10 +29,12 @@ The seven rules, from the most rigid to the most closely tied to the portfolio:
 | Amortization (ABW) | The payment that runs the capital exactly to zero over the remaining horizon | [[amortization-based-withdrawal]] |
 | % of portfolio | A fixed share of what is left, every year | [[fixed-percentage]] ([[vpw]] is the version that rises with age) |
 
+Three setup notes clarify the tables that follow. First, both guardrail rules run here in their raw form, with no cut floor and no two-review hysteresis (unlike the operational versions recommended in [[guyton-klinger]] and [[morningstar-guardrails]]), which explains how deep their cuts go in 1973. Second, under the cautious return assumption used here (4.5% arithmetic, σ = 10%, df = 5 over 40 years), the starting safe rate computed by Risk-based guardrails puts its upper trigger below 4.0%: the rule therefore cuts by 10% in year one ($21,600), before the first market return even arrives, including in the 1985 boom (which explains its seven lean years inside a raging bull market). Third, two rules from this part have no row of their own: [[vpw]] merges here with ABW at a fixed g, and [[cape-based-rules]] would require carrying the historical CAPE series alongside the returns.
+
 ## January 1973: the crisis first
 
 ::: figure replay-marche-1973
-The portfolio itself, with not a single withdrawal taken. The 1973 to 1974 crash wipes out 38% in real terms, then the decade's inflation eats what is left, so the capital is still a quarter below its starting value nine years in. It takes until 1983 to get durably back above where it began. Over the forty years, though, the portfolio returns 4.7% real a year.
+The portfolio itself, with not a single withdrawal taken. The 1973 to 1974 crash wipes out 34% in real terms (a trough of 66 at the end of 1974 from a starting base of 100), then the decade's inflation eats what is left, so the capital is still a quarter below its starting value nine years in. It takes until 1983 to get durably back above where it began. Over the forty years, though, the portfolio returns 4.7% real a year.
 :::
 
 This is the sequence all of these rules were invented for ([[sequence-of-returns]]). The average return over the forty years is fine. It is the order that kills. A withdrawal taken during a crash sells a much bigger slice of the portfolio, since the portfolio has shrunk while the amount withdrawn has not. Those shares leave at the bottom and never take part in the recovery. The same crash fifteen years later would find a portfolio that has already banked its best years and has far fewer years left to fund.
@@ -56,6 +58,8 @@ Income in thousands of dollars a year, ending capital in thousands of dollars, a
 The fixed rule held. It paid what it owed forty years running and ends with $20,000 in the account, three percent of what it started with. One more market year in the wrong direction and that column would be telling a story of ruin. That is the true nature of this rule, and the right word is cliff rather than risk. Everything is fine until the second nothing is.
 
 The two guardrails are the exact opposite. They saved the capital, more than $750,000 at the finish, but they had the household living on $14,200 and then $12,800 through most of the 1970s and 1980s. Those are cuts of 40 to 47%, held for more than a decade. The success rate of those columns is perfect and the standard of living they describe is anything but ([[guyton-klinger]]).
+
+Notice the Flex −10% row as well: 33 lean years out of 40 in 1973 (and 23 out of 26 in 2000). Because the trigger measures the decline in **capital** after withdrawals (rather than in the index before flows), the initial crash combined with withdrawals keeps the portfolio more than 20% below its starting peak for almost the entire retirement, so the cut stays locked on.
 
 In between sit two honest and very different answers. The bounded percentage goes all the way down to $16,000, but it takes sixteen years to get there, in steps of 2.5% a year. A 2.5% cut feels more like a slightly tight year than a crisis, and that is what the rule is for ([[floor-and-ceiling]]), even if, compounded, it ends up taking a third of the income here. Amortization pays the highest average income of the seven, $30,800 a year, and it ends at zero. That is not a failure, it is the definition: every year it priced the payment that exhausts the capital over the remaining horizon, and the horizon ended ([[amortization-based-withdrawal]]).
 
@@ -90,7 +94,7 @@ Two useful caveats. The risk-based guardrails stay well below their cousins, at 
 ## January 2000: the one you are living
 
 ::: figure replay-marche-2000
-The lost decade, then the catch-up. The start lands on the peak of the dot-com bubble, the first decade returns exactly zero percent real a year, 2008 arrives on a portfolio that had never recovered from 2000, and 2022 hits a thinner cushion than planned. It took thirteen years to get back to the real value of the starting capital.
+The lost decade, then the catch-up. The start lands on the peak of the dot-com bubble, the first decade returns exactly zero percent real a year, 2008 arrives on a portfolio that had only just climbed back above its starting level in 2006-2007, and 2022 hits a thinner cushion than planned. It took eleven years, until late 2010, to get durably back to the real value of the starting capital on this 60/40 (against thirteen years on the S&P 500 alone).
 :::
 
 This retirement is not over. Twenty-six of the forty planned years have run, and that is exactly what makes it instructive: it reads the way yours might read today, halfway through, with no idea how it ends.
@@ -121,7 +125,7 @@ A large ending capital is neither a win nor a loss until you know what you wante
 
 Three start dates are three draws. A rule that got through 1973 and 2000 is not proven safe; it is merely plausible on three paths from a single country, the one whose century was the kindest of all ([[anarkulova-cederburg]]). That is exactly why simulators draw thousands of futures instead of three ([[historical-vs-parametric]]).
 
-These three were also chosen, which is a form of bias worth stating out loud. The available US history holds thirty-three forty-year windows, and the median window returns 5.5% real a year. 1973 returns 4.7% and 1985 returns 6.5%, so the two periods bracket that median case instead of flattering it. They do not exhaust the range of what can happen. There are sequences worse than 1973 elsewhere in the world, and Japan after 1990 is the most brutal example ([[hyperinflation-and-extremes]]).
+These three were also chosen, which is a form of bias worth stating out loud. Our US reference series since 1953 holds thirty-three complete forty-year windows, and the median window returns 5.5% real a year. 1973 returns 4.7% and 1985 returns 6.5%, so the two periods bracket that median case instead of flattering it. They do not exhaust the range of what can happen. There are sequences worse than 1973 elsewhere in the world, and Japan after 1990 is the most brutal example ([[hyperinflation-and-extremes]]).
 
 So read this page for how the rules behave, not for a ranking. The behavior is stable, and it shows up in one era after another: the fixed rule never moves and either breaks all at once or not at all; the guardrails dive early, deep and for a long time; the bounded percentage glides instead of falling; amortization follows the market, rises with age and ends at zero by construction; the % of portfolio takes everything on the chin, with no shock absorber and without ever running dry.
 
@@ -134,3 +138,18 @@ The first is that income stability and capital safety are the same resource, spe
 The second is that the shape of a cut counts as much as its depth. The bounded percentage and the guardrails both come down toward $15,000 to $16,000 in 1973. One takes sixteen years, in steps nobody feels; the other gets there in seven, in jumps of 10%. The second is far harder to live with, and the usual metrics give it almost no credit ([[the-psychology-of-spending]]).
 
 The third is that a rule that never goes up is a choice, not prudence. Deciding never to raise your standard of living is a bet on 1973, while the median window in US history looks more like 1985. If that bet is yours, take it with your eyes open. If the real goal is not to run short, there are cheaper ways to get there, starting with an explicit floor under the cuts ([[choosing-your-strategy]]).
+
+## The essentials
+
+- Three real retirements prove nothing statistically, but they show what each rule looks like in practice: how it cuts, how long it tightens the belt, and what it leaves in the account.
+- Income stability and capital safety are the same resource shifted from one column to the other: the fixed rule brushes the cliff in 1973 and hoards $3.8M in 1985, while guardrails with no floor save the capital by slashing income 40 to 47% for years.
+- The shape of a cut counts as much as its depth: gliding down by −2.5% a year (Bounded %) feels completely different from taking −10% steps (guardrails) or a permanent cut triggered by the capital peak (Flex −10%).
+- The setup assumptions carry real weight (here no pension, no guardrail floor and no markdown on g): replay your own plan in a full simulation before deciding.
+
+---
+
+## Going further
+
+- Each of the replayed rules in detail: [[fixed-inflation-adjusted-withdrawal]], [[guyton-klinger]], [[morningstar-guardrails]], [[floor-and-ceiling]], [[amortization-based-withdrawal]] and [[fixed-percentage]].
+- The overall map and the selection procedure: [[withdrawal-strategies-overview]] and [[choosing-your-strategy]].
+- The replay engine and the 60/40 series used on this page: [[under-the-hood]].

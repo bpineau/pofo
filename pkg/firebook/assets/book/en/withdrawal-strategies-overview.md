@@ -1,18 +1,18 @@
 # Withdrawal strategies: the map before the territory
-<!-- source: panorama-strategies-retrait @ 788c7dd81c48 -->
+<!-- source: panorama-strategies-retrait @ 8577ab7fa173 -->
 
 You have a portfolio, a horizon and an income to fund. One decision now governs the whole withdrawal phase: what rule, exactly, will you draw by? How much in year one? And above all, how will that amount respond to markets, to inflation, and to the years going by?
 
 A dozen or so named answers exist: Bengen, the fixed percentage, Guyton-Klinger, VPW, CAPE rules, Morningstar guardrails, ABW/TPAW, Vanguard's floor and ceiling, annuities. The literature has been comparing them for twenty-five years. The good news is that the zoo is smaller than it looks. All of it turns on a single three-way tradeoff. Once you have the map, each rule becomes a point you can place at a glance, with predictable strengths and predictable pathologies.
 
-This article is that map. It lays out the impossible triangle of withdrawals, the two extreme rules that bound the space, the five families and the article devoted to each, the six criteria that let you score a rule honestly, and how to read the decumulation frontier, the chart that places every rule against every other. The ten articles that follow take each rule apart. This one keeps you from getting lost among them.
+This article is that map. It lays out the impossible triangle of withdrawals, the two extreme rules that bound the space, the five families and the article devoted to each, the six criteria that let you score a rule honestly, and how to read the decumulation frontier, the chart that places every rule against every other. The eleven articles that follow take each rule apart, replay them across three real retirements, and organize the final choice. This one keeps you from getting lost among them.
 
 ::: cle The impossible triangle of withdrawals
 Every withdrawal rule promises three good things: a **stable income** (the same standard of living every year), **capital safety** (never running the portfolio down to zero) and a **high income** (spending a generous share of the expected return). None can deliver all three at once. On a risky asset it is mathematically impossible. So every named strategy is a choice about what to give up. Bengen gives up safety. The fixed percentage gives up stability. A tiny withdrawal gives up the level. The clever rules are simply finer ways of spreading that sacrifice around. "Which rule is best?" has no answer until you say which sacrifice you are willing to make.
 :::
 
 ::: figure withdrawal-frontier
-The decumulation frontier: every rule is a point between failure probability and the variability of the standard of living. The two extremes (Bengen, the fixed percentage) bound the arc, and the modern rules move toward the ideal corner by listening to more information.
+The decumulation frontier (at comparable average spending): every rule is a point between failure probability on the vertical axis and the variability of the standard of living on the horizontal axis. The two extremes (Bengen at the top left, the fixed percentage at the bottom right) bound the arc, and the modern rules move toward the ideal corner at the bottom left by listening to more information.
 :::
 
 ## The two pure extremes, and the frontier between them
@@ -23,7 +23,7 @@ Start with the two strategies that bound the whole space. Each one delivers two 
 
 **The capital-first extreme: the fixed percentage** ([[fixed-percentage]]). Each year you take Y% of the portfolio as it stands. Ruin becomes impossible, by construction: Y% of something is never all of it. In exchange, income tracks the market one for one. A portfolio down 35% buys a standard of living down 35%, possibly for years. All the risk spreads out over daily life.
 
-Between those two poles lies a continuum, and it gives this whole part its key chart, the **decumulation frontier**. Every rule becomes a point on it, fixed by two coordinates and no more: its failure probability, and the swing in living standard it imposes. Bengen sits at the bottom right, maximum failure and zero variability. The fixed percentage sits at the top left, zero failure and maximum variability. The rules in between trace an arc. The picture makes twenty-five years of research visible at once. You do not remove the risk from a withdrawal plan, you choose its shape: a rare and brutal bankruptcy on one side, frequent but bounded adjustments on the other.
+Between those two poles lies a continuum, and it gives this whole part its key chart, the **decumulation frontier**. Every rule becomes a point on it, compared at comparable average spending and fixed by two coordinates and no more: the variability of the standard of living on the horizontal axis and failure probability on the vertical axis. Bengen sits at the top left, maximum failure and zero variability. The fixed percentage sits at the bottom right, zero failure and maximum variability. The rules in between trace an arc toward the ideal corner at the bottom left. The picture makes twenty-five years of research visible at once. You do not remove the risk from a withdrawal plan, you choose its shape: a rare and brutal bankruptcy on one side, frequent but bounded adjustments on the other.
 
 The rules that listen are not magic. They simply sit better on the arc, closer to the ideal corner where failure and variability are both low. They get there because they listen to information the extremes ignore: the current portfolio, valuations, the horizon that is left.
 
@@ -35,14 +35,14 @@ Here is the zoo, sorted into five families by the information each rule listens 
 
 | Family | What it listens to | Named rules | Article |
 |---|---|---|---|
-| **Fixed** | Nothing (the original plan) | Bengen's 4%, variants with partial indexation | [[fixed-inflation-adjusted-withdrawal]] |
-| **Proportional** | The current portfolio | Fixed percentage, the Bogleheads' VPW (a percentage that rises with age) | [[fixed-percentage]], [[vpw]] |
-| **Guardrails** (the fixed rule that bends) | The current portfolio, through thresholds | Guyton-Klinger (the classic), floor and ceiling, Vanguard's dynamic spending, the modern Morningstar and Kitces-Tharp guardrails | [[guyton-klinger]], [[floor-and-ceiling]], [[morningstar-guardrails]] |
-| **Actuarial / amortization** | The portfolio, the remaining horizon and the expected return | ABW, TPAW, the RMD tables, ERN's dynamic CAPE rules | [[amortization-based-withdrawal]], [[cape-based-rules]] |
+| **Fixed** | Nothing for the pure fixed rule (some amendments read the portfolio or valuations) | Bengen's 4%, variants with partial indexation or a ratchet | [[fixed-inflation-adjusted-withdrawal]] |
+| **Proportional** | The current portfolio (and age or valuations depending on the variant) | Fixed percentage, ERN's dynamic CAPE rules (a rate tied to CAPE), the Bogleheads' VPW (a percentage that rises with age, with a pension bridge) | [[fixed-percentage]], [[cape-based-rules]], [[vpw]] |
+| **Guardrails** (the fixed rule that bends) | The current portfolio, through thresholds (or the risk of the whole plan) | Guyton-Klinger (the classic), floor and ceiling, Vanguard's dynamic spending, the modern Morningstar and Kitces-Tharp guardrails | [[guyton-klinger]], [[floor-and-ceiling]], [[morningstar-guardrails]] |
+| **Actuarial / amortization** | The portfolio, the remaining horizon, future flows and the expected return (sometimes anchored to CAPE) | ABW, TPAW, the US RMD tables | [[amortization-based-withdrawal]] |
 | **Guaranteed floor** (safety-first) | Nothing: it takes the floor out of the portfolio | Life annuities, a ladder of inflation-linked bonds for the essentials plus a portfolio for the rest | [[annuities-and-safety-first]], [[bond-ladders]] |
 
 ::: figure familles-information
-The table above, read as a ladder. The columns fill up from top to bottom, and the governance gauge rises with them, which is the tradeoff of this whole part in one picture. Note the fifth row, set apart on purpose: like the first, it listens to nothing, and yet it looks nothing like it. That is the sign it is not playing the same game.
+The table above, read as a ladder. The columns fill up from top to bottom, and the governance gauge rises with them, which is the tradeoff of this whole part in one picture (CAPE rules belong to the proportional family, while only the valuation-anchored actuarial version, such as TPAW, combines all four sources of information). Note the fifth row, set apart on purpose: like the first, it listens to nothing, and yet it looks nothing like it. That is the sign it is not playing the same game.
 :::
 
 Three things stand out.
@@ -70,18 +70,20 @@ You will see tables everywhere along the lines of "rule X succeeds 98% of the ti
 
 ## The map in action: one plan under four rules
 
-Nothing beats a worked case. The plan: $1.5M, a comfort need of $54,000 a year (3.6%), a floor set at $42,000 ([[how-much-you-need]]), a 45-year horizon, and a pension of $15,000 a year starting in year 17. Here are the four points on the frontier (indicative numbers from the central model, run your own):
+In practice, remember before comparing rules that they apply to the **portfolio withdrawal**: your net spending minus any pensions already in payment, grossed up for the tax on withdrawals ([[us-taxes-in-the-withdrawal-phase]]).
 
-- **Bengen, $54,000 indexed**: failure about 9%. Perfectly stable income, right up to the cliff. Comfortable median bequest. The reference point.
-- **Fixed percentage, 3.6%**: failure 0%. But the worst quartile spends years below the $42,000 floor as soon as the first hostile regime arrives, and income swings by plus or minus 25% from one decade to the next. Unlivable for this household.
-- **Guardrails (a −10% cut when the current withdrawal rate passes 4.5%, floor at 78% of comfort)**: failure about 3%, income stable most of the time, and in the bad quartile two to four cuts, never below the stated floor. Average lifetime spending comes out 4% below Bengen's.
+Nothing beats a worked case. The plan: $1.5M invested in a diversified global 60/40, a comfort need of $54,000 a year (3.6%), a floor set at $42,000 ([[how-much-you-need]]), a 45-year horizon, and a pension of $15,000 a year starting in year 17. Here are the four points on the frontier (indicative numbers from the central model, pre-tax; run your own):
+
+- **Bengen, $54,000 indexed** ($39,000 of it drawn from the portfolio from year 17 onward): failure about 9%. Perfectly stable income, right up to the cliff. Comfortable median bequest. The reference point.
+- **Fixed percentage, 3.6%** (applied to the portfolio on top of the pension from year 17 onward, with no separate bridge): failure 0%. But the worst quartile spends years below the $42,000 floor before the pension starts as soon as the first hostile regime arrives, and income swings by plus or minus 25% from one decade to the next. Unlivable for this household.
+- **Guardrails (a −10% cut when the current withdrawal rate passes 4.5%, floor at 78% of comfort)**: failure about 3%, income stable most of the time, and in the bad quartile two to four cuts, never below the stated floor (with the 4.5% threshold applying to the pre-pension portfolio withdrawal, then reset in year 17 when the draw drops from $54,000 to $39,000, or replaced by a risk-based indicator). Average lifetime spending comes out 4% below Bengen's.
 - **ABW (amortized over the remaining horizon, central return, smoothed)**: failure near zero (the rule adjusts withdrawals to capital), the highest average total consumption of the four (it dares to spend what the others hoard), income officially variable, with the pension and the smoothing cushioning the swings without guaranteeing the floor, and a small bequest, accepted up front.
 
 The lesson is not that ABW wins. It is that the answer depends on the household. This one has a high floor (78% of comfort) and wants to spare the spouse who will have to run the plan, so plain guardrails take it. A flexible household with no interest in leaving a bequest would have taken ABW. A household that flinches at any variation would have taken Bengen at 3.2%, with more capital. The full selection work, criterion by criterion and profile by profile, is [[choosing-your-strategy]], the closing article of this part.
 
 ## How to read the rest of this part
 
-The articles follow the map. The extremes come first, because they bound everything: [[fixed-inflation-adjusted-withdrawal]], then [[fixed-percentage]]. Guardrails come next, from the historical classic ([[guyton-klinger]], worth reading for the mechanism and for its pathologies) to the modern versions ([[floor-and-ceiling]] for the Vanguard family, [[morningstar-guardrails]] for the practitioner state of the art). Then the actuarial family: [[vpw]] (the bridge from proportional to actuarial), [[amortization-based-withdrawal]] (the literature's favorite) and [[cape-based-rules]] (valuations as information, [[valuations-and-cape]]). Then the change of game: [[annuities-and-safety-first]] (the guaranteed floor). Then the seven rules side by side, on retirements that actually happened, year by year ([[seven-ways-to-live-on-one-portfolio]]), and the decision summary, [[choosing-your-strategy]]. Each article gives the exact mechanics, the parameters the research recommends, the known pathologies, and how to run the rule in practice. All of them fit in a few lines of arithmetic, and a serious simulator will swap one for another without changing anything else in the plan. That is exactly what you need to place them on the frontier one at a time.
+The articles follow that progression. The two extremes come first, because they bound everything: [[fixed-inflation-adjusted-withdrawal]], then [[fixed-percentage]]. Then the main dynamic rules: the ancestor of guardrails ([[guyton-klinger]], worth reading for the mechanism and for its pathologies), the proportional bridge to actuarial rules ([[vpw]]), the valuation-driven variant ([[cape-based-rules]], [[valuations-and-cape]]), the practitioner state of the art for guardrails ([[morningstar-guardrails]]), the full actuarial approach ([[amortization-based-withdrawal]]) and bounded corridor flexibility ([[floor-and-ceiling]]). Finally the change of game ([[annuities-and-safety-first]]), the seven rules replayed side by side on retirements that actually happened, year by year ([[seven-ways-to-live-on-one-portfolio]]), and the decision summary ([[choosing-your-strategy]]). Each article gives the exact mechanics, the parameters the research recommends, the known pathologies, and how to run the rule in practice. All of them fit in a few lines of arithmetic, and a serious simulator will swap one for another without changing anything else in the plan. That is exactly what you need to place them on the frontier one at a time.
 
 ## The essentials
 

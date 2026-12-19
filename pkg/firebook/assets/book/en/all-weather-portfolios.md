@@ -1,5 +1,5 @@
 # All-weather portfolios: Browne, All Weather, Golden Butterfly, Dragon
-<!-- source: portefeuilles-tous-temps @ f6f3f4943d6d -->
+<!-- source: portefeuilles-tous-temps @ f5221fba3a59 -->
 
 Markets have seasons, and no asset wins in all of them ([[market-regimes]]). One conclusion follows. Instead of betting on the likely season, you hold at least one winner per season at all times and let rebalancing harvest the rotations. That simple idea produced a line of famous portfolios: Harry Browne's Permanent Portfolio (1981), Ray Dalio's All Weather (Bridgewater), the Golden Butterfly from the Portfolio Charts community, then Artemis Capital's Dragon. They are all cousins. They all rest on the same growth × inflation grid. And they all sell the same product: a **tighter** distribution of returns, with a thinner left tail (the flank of the distribution where the extreme losses live, [[fat-tails]]), paid for with a lower expected return than a portfolio dominated by stocks.
 
@@ -10,7 +10,7 @@ For an **accumulator**, an all-weather portfolio is a brake. It returns 4 to 6% 
 :::
 
 ::: figure tous-temps-saisons
-The four compositions detailed below, weights unchanged, colored not by asset but by the season each sleeve is there to cover. Assigning a sleeve to a season is an editorial reading of the growth × inflation grid, and each sleeve counts for one season only.
+The four compositions detailed below, weights unchanged, colored not by asset but by the season each sleeve is there to cover. Assigning a sleeve to a season is an editorial reading of the growth × inflation grid, and each sleeve counts for one season only (the Dragon's long-volatility sleeve acts as protection against extreme shocks rather than cash liquidity).
 :::
 
 ## Browne's Permanent Portfolio: the archetype
@@ -21,7 +21,7 @@ The real record rests on US data from 1972 to 2024, since gold only floated afte
 
 ## The family: All Weather, Golden Butterfly, Dragon
 
-**Dalio's All Weather** (Bridgewater) was formalized in the 1990s, then packaged for the public by Tony Robbins as roughly 30% stocks, 40% long bonds, 15% intermediate bonds, 7.5% gold and 7.5% commodities. It refines Browne with **risk weighting** (risk parity). The idea is to balance the risk contributions of each season rather than the capital. Bonds, less volatile, get more capital. The institutional version uses leverage to bring the expected return back up to equity level. The retail version does without, hence a modest expectation, about 5% real, for a volatility of 8%. Its own weakness broke out in 2022: the massive overweight in duration. When inflation hits, the 55% of long and intermediate bonds take the shock together, −20% nominal, the worst year in its history. It is the reminder that "weighted by **past** risk" stops meaning "all-weather" once correlations flip ([[market-regimes]], [[bonds-in-retirement]]).
+**Dalio's All Weather** (Bridgewater) was formalized in the 1990s, then packaged for the public by Tony Robbins as roughly 30% stocks, 40% long bonds, 15% intermediate bonds, 7.5% gold and 7.5% commodities (a simplified version that strips out the 20 to 30% in inflation-linked bonds held by Bridgewater's real institutional fund). It refines Browne with **risk weighting** (risk parity). The idea is to balance the risk contributions of each season rather than the capital. Bonds, less volatile, get more capital. The institutional version uses leverage to bring the expected return back up to equity level. The retail version does without, hence a modest expectation, about 5% real, for a volatility of 8%. Its own weakness broke out in 2022: the massive overweight in duration. When inflation and real rates climb together, the 55% in long and intermediate bonds take the hit head-on, −20% nominal, the worst year in its history (and even Bridgewater's institutional version, despite holding long inflation-linked bonds, lost about −20 to −22% that year as real yields jumped). It is the reminder that "weighted by **past** risk" stops meaning "all-weather" once correlations flip ([[market-regimes]], [[bonds-in-retirement]]).
 
 **The Golden Butterfly** (Portfolio Charts, Tyler) adds a fifth wing to the Permanent: **20% broad stocks, 20% small-cap value, 20% long bonds, 20% short bonds, 20% gold**. The idea is to tilt the portfolio toward prosperity, the most frequent regime, through the small-cap value premium ([[factors-in-retirement]]), without giving up the other three seasons. Over 1972-2024 it returns about 5.8% real for a volatility of 8%, with a maximum real drawdown of about −22%. It is the best return-to-worst-path pair in the family on the sample available, and it regularly posts the highest SWR on all of Portfolio Charts, around 5.5 to 6% over 30 years in the United States. Read it with the suspicion owed to backward-looking optimization, because the choice of small-cap value is guided by the sample.
 
@@ -35,9 +35,11 @@ Over 1972-2024 (US series, an independent reconstruction cross-checked against P
 | 60/40 | 5.6% | −38% | ~4% |
 | Permanent | 4.4% | −22% | ~4.5-5% |
 | Golden Butterfly | 5.8% | −22% | ~5.5% |
-| All Weather | 5.1% | −29% (2022 included) | ~4.5% |
+| All Weather* | 5.1% | −29% (2022 included) | ~4.5% |
 
-The robust lesson comes in three findings. At equal return, the worst path is almost twice as shallow: the Golden Butterfly returns like a 70/30 while diving only 22%, where that 70/30 dives 42%. No mix of stocks and bonds, however cautious, ever did better than −36%. And it is the worst path that sets the withdrawal rate.
+*The commodities sleeve of All Weather is proxied here by spot oil (WTI), without futures roll yield.
+
+The robust lesson comes in three findings. At equal return, the worst path is almost twice as shallow: the Golden Butterfly (5.8% real) dives only 22%, where the stock-and-bond scale drops roughly 40% at that same return (and 42% for the 70/30 at 5.9%). No mix of stocks and bonds, however cautious, ever did better than −36%. And it is the worst path that sets the withdrawal rate.
 
 The limits are just as robust. We are working on **one** 50-year sample, dominated by a secular bond bull market and by a gold price that started from administered levels in 1972. Its 1970s decade at +1,300% nominal was a liberation event, not a permanent property of the asset ([[gold-in-retirement]]). Outside the United States, the replications give the same **shape**, short tails, at more modest levels. Caution is in order: keep the structure, mark the levels down, test against the world century.
 
@@ -63,16 +65,18 @@ Two reservations temper this replay. Before 1971 the price of gold was officiall
 **The gap to the index, the most serious criticism.** By construction, an all-weather portfolio makes +6% in the year the world makes +25%. And the ordeal is counted in years rather than in points: over the fifty-three years reconstructed here, the Golden Butterfly spent thirty-four of them behind stocks, including one run of nine in a row. Holding that "underperformance" **for years**, while reading everywhere that stocks are flying, is a documented behavioral ordeal. Most all-weather portfolios are abandoned at the top of an equity bull market, which is to say at the worst possible moment ([[the-psychology-of-spending]]). All-weather asks the same thing a glide path asks ([[glidepaths]]): a written commitment, for written reasons, reread when the itch comes ([[building-your-plan]]).
 
 ::: figure tous-temps-ecart
-The annual real return gap between the Golden Butterfly and 100% stocks, year by year (US, 1972-2024, real, annual rebalancing, the small value leg net of 1.0 point of costs a year). The gray bands mark the runs of at least four consecutive years behind.
+The annual real return gap between the Golden Butterfly and 100% stocks, year by year (US, 1972-2024, real, annual rebalancing, the small value leg net of 1.0 point of costs a year). The beige bands mark the runs of at least four consecutive years behind.
 :::
 
 ## The recommended use: a dose of all-weather, sized to the plan
 
-The choice is not binary. Modern design treats all-weather as a **dial**. Between a growth portfolio (global stocks and bonds, the core of [[stock-bond-allocation]]) and a full all-weather portfolio, every weighting exists, and the right dose depends on the phase and on the floor. The practical markers are clear. In **accumulation**, the dose stays small or zero. In the **transition** and through the first decade, the fragile window, it rises. Call it a glide path of structure, and it completes or replaces the bond tent ([[glidepaths]], [[the-three-phases]]). In the **covered phase**, set it by temperament. In practice, many robust plans converge on a core of 60 to 70% global growth plus 30 to 40% in a regime sleeve (gold, linkers, long duration and possibly trend). This half all-weather captures most of the tail shortening for 0.3 to 0.6 points of expected return.
+The choice is not binary. Modern design treats all-weather as a **dial**. Between a growth portfolio (global stocks and bonds, the core of [[stock-bond-allocation]]) and a full all-weather portfolio, every weighting exists, and the right dose depends on the phase and on the floor. The practical markers are clear. In **accumulation**, the dose stays small or zero. In the **transition** and through the first decade, the fragile window, it rises. Call it a glide path of structure, and it completes or replaces the bond tent ([[glidepaths]], [[the-three-phases]]). In the **covered phase**, set it by temperament. In practice, many robust plans converge on a core of 60 to 70% global growth plus 30 to 40% in a regime sleeve (gold, linkers, long duration and possibly trend). This half all-weather captures most of the tail shortening for 0.3 to 0.6 points of expected return. Watch the starting point: that 30 to 40% is the total defensive sleeve set against equities (as in Variant B below, with 60% stocks). If you already start from a 70/30 that holds 30% bonds, adding 20 to 30% of regime sleeve is enough before the equity share slips below the 50% plateau and the floor gain flattens out.
 
 ::: figure tous-temps-curseur
-The dial dose by dose, on the 70/30 core of the worked example below: before the plateau, each slice of sleeve buys a lot of worst path for almost nothing; inside it, the buying stops while the return keeps being paid. The sleeve here is half gold, half long duration, the example's linkers having no real-dollar series available. US, 1972-2024, in real terms, annual rebalancing: this is a shape, not a universal level.
+The dial dose by dose, applied on top of the 70/30 from the worked example below: up to a 20 to 30% regime sleeve (leaving 50 to 56% in stocks), each slice buys a lot of worst path for almost nothing; between 30 and 40%, the equity share slips below 50%, the gain on the worst path nearly flattens out (+0.3 points), and the return keeps being paid. The sleeve here is half gold, half long duration, since the example's linkers have no real-dollar series available (US, 1972-2024, in real terms, annual rebalancing: this is a shape, not a universal level).
 :::
+
+Two practical rules keep that machinery from leaking. First, currency: the bond leg (intermediate, long and inflation-linked) belongs in your spending currency, or hedged back to it, because unhedged foreign currency volatility swamps the cushioning job of bonds ([[bonds-in-retirement]]). Second, rebalancing taxes: holding all-weather sleeves inside a taxable account means every sale of an appreciated block triggers capital gains tax (and gold ETFs carry a higher collectibles rate in the US). In decumulation, keep taxable swaps to a minimum by rebalancing through your withdrawals first (selling whatever sits above target to fund the year's spending) and saving direct swaps for tax-advantaged accounts or wide band breaches ([[building-it-with-us-etfs]], [[us-accounts-and-account-order]]).
 
 
 ::: astuce Test the variant before you adopt it

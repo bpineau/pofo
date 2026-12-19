@@ -1,14 +1,14 @@
 # What FIRE actually is
-<!-- source: fire-cest-quoi @ 703722d8e10f -->
+<!-- source: fire-cest-quoi @ a4f81ddb7afe -->
 
 FIRE stands for *Financial Independence, Retire Early*.
 
-Behind the acronym sits an old and simple idea: build enough capital that its return covers what you spend, then live on that capital, with or without a job, at an age you choose rather than one the law chooses for you. This page maps the subject. Where the movement came from, what its variants mean (Lean, Fat, Barista, Coast), the ballpark numbers that shape everything else, and what this book will teach you to do.
+Behind the acronym sits an old and simple idea: build enough capital that its return covers what you spend, then live on that capital, with or without a job, at an age you choose rather than one the law chooses for you. Split the two halves of the acronym right away. The core of the project is **FI** (financial independence, the freedom to decide what you do with your time), while **RE** (stopping paid work altogether) is an option many people only take partway. This page maps the subject. Where the movement came from, what its variants mean (Lean, Fat, Barista, Coast), the ballpark numbers that shape everything else, and what this book will teach you to do.
 
 By the end you will know where your own project sits on that map, and which article to read next.
 
 ::: cle The principle in one sentence
-When your invested wealth reaches roughly 25 to 33 times your annual spending, its real return (after inflation) can fund the rest of your life, with high probability but never with certainty. Everything else in this field, and everything in this book, comes down to understanding that sentence, refining it, securing it and living it.
+When your invested financial wealth (not counting the home you live in, which cuts your spending but produces no withdrawals) reaches roughly 25 to 33 times your annual spending, its real return (after inflation) can fund the rest of your life, with high probability but never with certainty. Everything else in this field, and everything in this book, comes down to understanding that sentence, refining it, securing it and living it.
 :::
 
 ## Where it came from
@@ -17,7 +17,7 @@ Living off capital is as old as capital, but the modern FIRE movement has a prec
 
 **1992: *Your Money or Your Life***. Vicki Robin and Joe Dominguez's book lays the philosophical base: money is life energy traded away, every purchase can be priced in hours of your life, and financial independence is the point where investment income crosses spending. No withdrawal rate yet, but already the founding chart: two curves, spending and passive income, and the crossing that sets you free.
 
-**1994: William Bengen**. A California financial planner publishes, in the *Journal of Financial Planning*, the article that invents the safe withdrawal rate. He replays every US retirement since 1926. An initial withdrawal of 4% of capital, adjusted for inflation each year, survived every 30-year period, including the ones that started in 1929 and in 1966. The 4% rule is born ([[the-trinity-study]]).
+**1994: William Bengen**. A California financial planner publishes, in the *Journal of Financial Planning*, the article that invents the safe withdrawal rate. He replays every US retirement since 1926. On a portfolio holding 50 to 75% stocks, an initial withdrawal of 4% of capital, adjusted for inflation each year, survived every 30-year period, including the ones that started in 1929 and in 1966. The 4% rule is born ([[the-trinity-study]]).
 
 **1998: the Trinity study** confirms the result and popularizes it, with a grid of success rates by withdrawal rate, allocation and horizon.
 
@@ -43,7 +43,7 @@ The movement produced a vocabulary for very different projects that all run on t
 
 Two things about that table matter.
 
-First, **the difficulty is not linear**. Going from Lean to Fat does not merely triple the target capital. It changes the nature of the problem. A Lean FIRE at $20,000 a year has enormous levers (geographic arbitrage, a spell back at work, [[going-back-to-work]]) because a minimum-wage job covers its spending. A Fat FIRE at $100,000 a year cannot make up a shortfall with a part-time job: its safety has to sit entirely inside the plan.
+First, **the difficulty is not linear, and the margins flip sides**. Going from Lean to Fat does not merely triple the target capital. It changes which levers you actually have. A Lean FIRE at $20,000 a year has a strong income lever (geographic arbitrage, meaning living somewhere cheaper, or a spell back at work, [[going-back-to-work]]) because a minimum-wage job covers most of its spending. On the other hand, its budget already sits close to the floor, with almost no room to trim in a bad stretch. A Fat FIRE at $100,000 a year lives the opposite asymmetry: a part-time job barely dents its spending, but it usually carries a wide discretionary layer it can cut temporarily during a rough decade ([[flexibility-in-practice]]).
 
 Second, **Barista and Coast are sequence-risk absorbers**, not just lifestyles. A few years of partial income at the start of retirement cut withdrawals sharply during the most dangerous window ([[sequence-of-returns]]). Mathematically that is one of the most powerful tools in the field, and [[pensions-and-other-income]] comes back to it.
 
@@ -61,11 +61,11 @@ What drives FIRE is not return, it is the **savings rate**, and it works on two 
 | 80% | ~5.5 years |
 
 ::: exemple One couple, in numbers
-Léa and Sam, both 32, take home $5,400 a month between them and spend $3,200. Savings rate: 41%. Target at 4%: 3,200 × 12 × 25 = $960,000. With $90,000 already invested and $2,200 a month going in at 5% real, they reach the target around 50; at 4% real, around 52. Cut spending by $400 a month and the target falls to $840,000 while savings climb to $2,600 a month: independence moves three to four years closer. That is the two-front effect. For the target calculation itself, see [[how-much-you-need]].
+Léa and Sam, both 32, take home $5,400 a month between them and spend $3,200. Savings rate: 41%. Target at 4%: 3,200 × 12 × 25 = $960,000 (a gross ballpark, before taxes on withdrawals and before any adjustment for a long horizon). With $90,000 already invested and $2,200 a month going in at 5% real, they reach the target around 50; at 4% real, around 52. Cut spending by $400 a month and the target falls to $840,000 while savings climb to $2,600 a month: independence moves three to four years closer. That is the two-front effect. For the target calculation itself, see [[how-much-you-need]].
 :::
 
 ::: attention Return will not save you
-The classic beginner's temptation: make up for thin savings with an "aggressive" portfolio. Over 15 years of accumulation, taking expected return from 5% to 7% buys 2 to 3 years, when all goes well, and exposes you to far worse sequences. Taking your savings rate from 20% to 35% buys 12 years, with no luck involved. The order of priorities is not ambiguous: spending first, then income, and only then portfolio optimization.
+The classic beginner's temptation is to make up for thin savings with an "aggressive" portfolio. From the same starting point (a 20% savings rate and a 25x target, roughly 37 years at 5% real), taking expected real return from 5% to 7% buys about 6 years, when all goes well, and exposes you to far worse sequences (over a shorter 15-year accumulation stretch, the same gap buys only 2 to 3 years). Taking your savings rate from 20% to 35% buys 12 years, twice as much, with no market luck involved. The order of priorities is not ambiguous: spending first, then income, and only then portfolio optimization.
 :::
 
 ## What FIRE is not

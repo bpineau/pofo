@@ -1,5 +1,5 @@
 # The 4% rule in ten minutes
-<!-- source: la-regle-des-4-pourcents @ 3cdb8b689a7f -->
+<!-- source: la-regle-des-4-pourcents @ e852cbaf6c8a -->
 
 It is the most famous rule in personal finance: withdraw 4% of your capital in the first year of retirement, raise that amount with inflation every year after, and your portfolio will last thirty years. It is so famous that people call it "the rule" and leave it at that.
 
@@ -26,14 +26,14 @@ Three properties follow straight from that machinery, and they explain everythin
 **The "4%" is counted once and never again.** The rate applies to the starting capital, on the day you leave, and to nothing else. Hence a well-known paradox: two identical neighbors, one who left in 2021 with $1M and draws $40k, the other who left in 2022 after a crash with $800k and draws $32k, take out different amounts although their portfolios are now worth roughly the same. That is not a footnote. It shows the rule is a simplification of something deeper: the withdrawal rate depends on the valuations you start from ([[valuations-and-cape]]).
 
 ::: figure retrait-deux-lectures
-The two properties above, set side by side on the worst vintage on record. On top, what the retiree sees: a payment that does not move by one constant dollar for twenty-eight years. Below, what the plan sees: that same payment, measured against the capital still there, goes from 4% to more than 8% as early as 1975 and never comes back down. Neither reading lies, and that is the problem, because the first one is the only one daily life ever shows you.
+The two properties above, set side by side on the worst vintage on record (the book's reconstruction on the S&P 500 and 5-year Treasuries in constant dollars, withdrawn at the start of the year; the annual Ibbotson data Bengen used gave the same start date 33 years of survival). On top, what the retiree sees: a payment that does not move by one constant dollar for twenty-eight years, before a final partial payout of $39.6k in 1994 and zero in 1995. Below, what the plan sees: that same payment, measured against the capital still there, goes from 4% to 8.2% as early as 1975 (the shaded band above 8%) and never comes back down. Neither reading lies, and that is the problem, because the first one is the only one daily life ever shows you.
 :::
 
 ## Where the numbers came from
 
 The rule has two founding acts, covered in [[the-trinity-study]].
 
-**Bengen, 1994.** William Bengen replays every possible US retirement since 1926: leaving in 1926, in 1927, in 1928, and so on. For each vintage he computes how many years a 50/50 portfolio of stocks and government bonds would have lasted under a given indexed withdrawal. The result: the worst vintage in the record, 1966, right before fifteen years of flat markets and high inflation, carried an initial withdrawal of 4.15% for thirty years. Bengen would later name that floor SAFEMAX. The round "4%" comes from there. It is the rate of the **worst** case in American history, not an average: the median vintage carries close to 6%.
+**Bengen, 1994.** William Bengen replays every possible US retirement since 1926: leaving in 1926, in 1927, in 1928, and so on. For each vintage he computes how many years a 50/50 portfolio of stocks and government bonds would have lasted under a given indexed withdrawal. The result: the worst vintage in the record, 1966, right before fifteen years of flat markets and high inflation, carried an initial withdrawal of 4.15% for thirty years. Why was 1966 deadlier than 1929? Because in 1929 the deflation of the 1930s shrank the inflation-adjusted nominal withdrawals and cushioned the crash, whereas in 1966 stagflation inflated the withdrawals through fifteen years of poor real returns. That mechanism of an unlucky early run has a name that runs through the whole book: sequence of returns risk ([[sequence-of-returns]]). Bengen would later name that floor SAFEMAX. The round "4%" comes from there. It is the rate of the **worst** case in American history, not an average: the median vintage carries close to 6%.
 
 ::: figure millesimes-soutenables
 Each bar is one retirement date: the highest initial rate a US 50/50, real and rebalanced every year, would have carried for thirty years (Jorda-Schularick-Taylor panel, returns deflated by US CPI, vintages 1926 to 1991). The floor does land on 1966, but at 3.67% here: Bengen's 4.15% comes out of his own reconstruction, built on other series.
@@ -66,7 +66,7 @@ None of these assumptions kills the rule as a ballpark. Together, though, they e
 
 Thirty years of research have sharpened the picture, and the results converge on four points.
 
-**1. Over 30 years in the United States, the rule did hold.** Including through 2000-2009, the worst modern decade for stocks: the retiree of January 2000, who took two 50% crashes in their first ten years, was still solvent in 2024 under the 4% rule. The historical frame was not absurd.
+**1. Over 30 years in the United States, the rule did hold.** Including through 2000-2009, the worst modern decade for stocks: the retiree of January 2000, who took two 50% crashes in their first ten years, was still solvent in 2024, 25 years into a 30-year run, under the 4% rule. The historical frame was not absurd.
 
 **2. Over a long horizon, 4% is too high for a rigid rule.** That is the central result of the Early Retirement Now series ([[the-ern-series]]): over 50 to 60 years, the rate that would have survived every US vintage falls toward 3.25 to 3.5%. The failure probability of a rigid 4% over 50 years, measured on American history, runs around 10 to 20% depending on the allocation. Too much for a life plan.
 
@@ -95,7 +95,7 @@ Keep it, in its place. The 4% rule is excellent in three roles and fails in a fo
 :::
 
 ::: exemple The 4% rule against a real case
-Back to Camille: $1M, a global 60/40, retiring at 45, $40,000 a year indexed. Here is what the three families of models ([[historical-vs-parametric]]) say over 45 years. Under cautious assumptions, the central parametric model gives a failure probability around 10 to 15%, a replay of the global sample gives more, the portfolio's own historical windows give less (orders of magnitude that move with your parameters). At 3.4%, that is $34,000 a year, the central-case failure probability drops below 5%. Keeping 4% but adding $800 a month of pension from 67 gets it below 5% as well. Mind what the pension does not do: it cuts the need to $30,400 a year from 67, but the first 22 years still rest entirely on the portfolio. That is the rule used well: one starting point, three levers tested, one informed decision.
+Back to Camille: $1M, a global 60/40, retiring at 45, $40,000 a year gross (before tax), indexed. Here is what the three families of models ([[historical-vs-parametric]]) say over 45 years. Under cautious assumptions, the central parametric model gives a failure probability around 10 to 15%, a replay of the global sample gives more, the portfolio's own historical windows give less (orders of magnitude that move with your parameters). At 3.4%, that is $34,000 a year gross, the central-case failure probability drops below 5%. Keeping 4% but adding $800 a month of net pension from 67 gets it below 5% as well. Mind what the pension does not do: it cuts the need to $30,400 a year from 67, but the first 22 years still rest entirely on the portfolio. That is the rule used well: one starting point, three levers tested, one informed decision.
 :::
 
 ## The essentials

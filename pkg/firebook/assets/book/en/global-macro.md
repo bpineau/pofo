@@ -1,5 +1,5 @@
 # Global macro and alternative risk premia: how the big institutions diversify
-<!-- source: global-macro @ e144a927087c -->
+<!-- source: global-macro @ 2dd31ef316e3 -->
 
 After trend following ([[managed-futures]]) and buying volatility ([[long-volatility]]), one continent of the alternative world is still unexplored: **global macro**. These funds bet on the big economic forces, interest rates, currencies, inflation, commodities, equity indexes, instead of on individual securities. This is the family of legends: Soros against the pound in 1992, Druckenmiller. It is also a modern industry, largely systematic, that came through 2000-2002, 2008 and 2022 in positive territory while ordinary portfolios were being punished.
 
@@ -13,7 +13,7 @@ Global macro looks for returns in **macroeconomic imbalances** rather than in co
 
 The toolkit is wide, but the basic moves fit on one hand.
 
-**Directional rates** anticipate the central bank cycle: long bonds ahead of the cuts, short ahead of the hikes. Macro funds played 2022 that way, short duration, while the 60/40 lived through its worst year.
+**Directional rates** anticipate the central bank cycle: long bonds ahead of the cuts, short ahead of the hikes. Macro funds played 2022 that way, short duration (selling bonds short, profiting when rates rise), while the 60/40 lived through its worst year.
 
 **Currencies** play the gaps between monetary policies and the exchange-rate regimes. This is where the famous trades were made.
 
@@ -39,19 +39,21 @@ Three cautions, in order of importance.
 
 In the 2010s the industry offered to take hedge funds apart and sell the pieces: **alternative risk premia** (ARP). These are systematic long-short strategies, each one meant to capture a documented source of return ([[risk-premia]] covers what makes a premium a premium).
 
-The standard catalog is short. Momentum and trend, which follow moves. **Carry**, which holds what pays to hold and funds it with what does not. **Value**, which buys the cheap and sells the expensive. Plus a few more technical premia, such as selling volatility, which is [[long-volatility]] seen from the other side of the counter.
+The standard catalog is short. Momentum and trend, which follow moves. **Carry**, which buys assets delivering a high implicit income if prices stay unchanged (rate gaps between currencies, bond coupons, a favorable futures curve) and funds them by selling assets whose carry is low or negative. **Value**, which buys the cheap and sells the expensive. Plus a few more technical premia, such as selling volatility, which is [[long-volatility]] seen from the other side of the counter.
 
-**Case study: commodity carry.** You do not hold a commodity the way you hold a stock. You hold futures contracts, and you have to replace them as they expire, which is called rolling the position. When the curve is in **backwardation**, the far contracts trade below spot, and rolling earns a positive return, the roll yield. In **contango** it works the other way around, and rolling costs money.
+**Case study: commodity carry.** You do not hold a commodity the way you hold a stock. You hold futures contracts, and you have to replace them as they expire, which is called rolling the position. When the curve is in **backwardation**, the far contracts trade below the spot price (the cash price for immediate delivery): at a constant spot price, the contract drifts gradually up toward spot over time and earns a positive return, the roll yield. In **contango** it works the other way around: at a constant spot price, the higher-priced contract converges downward day by day and slowly erodes performance. The loss does not fall on roll day itself, which is value-neutral; it bleeds continuously for as long as you hold the contract, and if spot drops more than the initial slope, even a backwardated curve loses money.
 
 So systematic carry goes long the commodities in backwardation and short the ones in contango, and it pockets a spread documented over a century. The core literature, from Gorton and Rouwenhorst to AQR's work, measures gross premia of 3% to 6% a year for the long-short versions.
 
 This is also the hidden lesson of "plain" commodity ETFs. A long-only tracker on a broad index spends most of its life paying the contango, which explains decades of disappointing returns even as spot prices rose. If you hold commodities other than gold, an optimized-roll vehicle is not a refinement: it is what makes the position worth holding at all ([[gold-in-retirement]] handles gold, which is its own case).
 
 ::: figure carry-courbes
-The roll yield in one picture. In backwardation, a contract bought below spot converges up to it and pays. In contango it is the reverse: a naive tracker pays that slope at every roll.
+The roll yield in one picture, at a constant spot price. In backwardation, a contract bought below spot converges up toward it over time and pays if spot does not fall. In contango it is the reverse: a naive tracker suffers that negative slope continuously for as long as it holds the contract.
 :::
 
 **The category's crash test.** Retail ARP funds had their hour of glory around 2015-2017. Then came the wreck, commercial and financial, in 2018-2020. The value premium went through its worst episode on record. Selling volatility blew up in February 2018, then again in March 2020. And the "all premia" baskets lost 15% to 25% where the marketing had promised calm decorrelation. Many of them closed.
+
+One structural trait explains that fragility. Unlike trend following (which has a convex profile, or positive skew, made of small frequent losses and large crisis gains), **carry** premia have **negative skew**. They collect modest, steady gains in calm weather, then suffer abrupt drops in liquidity crunches when everyone unwinds the same positions at once (in 2008, in March 2020, or during the flash unwind of the yen carry trade in August 2024). For a retiree, that inverted asymmetry naturally puts trend on the first tier and leaves carry as a secondary add-on.
 
 The lessons hold up. Alternative premia are real but cyclical, and each one has its winters of five to ten years, exactly like trend. Their correlations with each other rise in a liquidity crisis. And fees of 1% to 2% a year eat most of an already modest gross expectation. A 4% gross premium, minus 1.5% of fees and then tax on what is left, does not pay for much of the patience it demands.
 
@@ -61,7 +63,7 @@ It comes down to a simple hierarchy, three tiers deep.
 
 **Tier 1, and it is plenty.** The investable, proven part of macro is called trend following. It has its own article, vehicles you can check against a public index ([[building-it-with-us-etfs]]), and a 5% to 15% slot in the table of defenses ([[managed-futures]], [[defensive-assets]]).
 
-**Tier 2, optional.** A diversified commodity fund with an optimized roll, or a multi-premia fund that survived the 2020 purge. Three conditions apply: a real ten-year track record, a flat fee under 1.5% with no performance fee, and a correlation to stocks verified below 0.3 in 2008 and in 2022 alike. Those two crises are opposite in nature, and the test is demanding on purpose.
+**Tier 2, optional.** A diversified commodity fund with an optimized roll, or a multi-premia fund that survived the 2020 purge. Three conditions apply: a real track record of at least ten years, a flat fee under 1.5% with no performance fee, and a correlation to stocks verified below 0.3 over the full history (a single calendar year is too noisy to judge correlation), paired with controlled drawdowns during shocks of opposite kinds such as March 2020 and 2022, plus 2008 whenever live history goes back that far. The test is demanding on purpose.
 
 **Tier 3, closed.** The big discretionary macro funds that make the history books do not take money from individual investors. Their retail clones have neither the teams nor the results.
 
@@ -80,14 +82,14 @@ Plan: $1.2M, $45,000 a year, 40-year horizon. Total alternative budget capped at
 
 The allocation: 10% trend, checked against the SG Trend, 5% gold, and 5% left open. For that last 5%, two options. A second trend program from another shop, to diversify the manager, which is the plainer choice. Or a surviving multi-premia fund that clears all five questions.
 
-Before buying that third sleeve, a simulator has to show one thing: at least 0.1 of a point of safe withdrawal rate gained on the 1966 and 1973 stress, against the version without it. Otherwise the added complexity has not earned its place. The frequent verdict: once trend and gold are in place, the third sleeve adds almost nothing, and the simple version wins by forfeit.
+Before buying that third sleeve, a simulator has to show one thing: at least 0.1 of a point of safe withdrawal rate gained on the 1966 and 1973 stress, against the version without it. One important caveat: since no multi-premia fund launched around 2015-2020 has live history across 1966-1973, that test necessarily relies on a proxy or a fragile backcast ([[managed-futures]]), which makes a clear margin even more necessary before adding complexity. Otherwise the added complexity has not earned its place. The frequent verdict: once trend and gold are in place, the third sleeve adds almost nothing, and the simple version wins by forfeit.
 :::
 
 ## The essentials
 
 - Global macro bets on macro imbalances: rates, currencies, commodities. It has historically made money in the regimes that punish ordinary portfolios, in 2000-2002, 2008 and 2022, with a correlation to stocks that stays low.
 - But the category cannot be indexed: huge dispersion between managers, survivorship bias in the databases (2 to 4 points a year), no detectable persistence, and the big funds shut to individuals.
-- Alternative risk premia (trend, carry, long-short value) are documented, but cyclical and expensive. The 2018-2020 purge of the retail ARP funds (−15% to −25%) showed what a basket sold on decorrelation is worth.
+- Alternative risk premia (trend, carry, long-short value) are documented, but cyclical and expensive. Above all, carry premia have **negative skew** and break down in liquidity shocks (2008, March 2020, the August 2024 yen carry unwind), the opposite of trend; the 2018-2020 purge of retail ARP funds (−15% to −25%) showed what a basket sold on decorrelation is worth.
 - Commodity carry explains one thing that matters in practice: a long-only commodity ETF pays the contango most of the time, and only an optimized-roll vehicle, or a long-short one, holds up.
 - The retiree's order of business: trend first (the investable part of macro), then at most one extra sleeve, put through the five questions and the simulator test, and the rest of the budget elsewhere. The diversification that counts comes from a total alternative sleeve of 10% to 20%, not from a collection of funds.
 

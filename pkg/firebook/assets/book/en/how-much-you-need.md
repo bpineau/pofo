@@ -1,5 +1,5 @@
 # How much you need
-<!-- source: combien-il-vous-faut @ 86cb1dd22c45 -->
+<!-- source: combien-il-vous-faut @ d93974d98207 -->
 
 "You need 25 times your annual spending." The formula fits on one line. Almost everyone still gets it wrong. The mistake is never in the multiplication: it is in the two numbers being multiplied. Which spending, exactly? And which multiple, for your horizon, your portfolio, your taxes and your other income?
 
@@ -11,11 +11,13 @@ Target capital = (the gross annual spending of the life you are aiming at, tax o
 
 ## Step 1: what you actually spend
 
-The multiple amplifies everything. Miss $200 a month and your target comes out $60,000 to $80,000 short, which is one to two years of work. Your spending estimate therefore deserves more care than your choice of withdrawal rate.
+The multiple amplifies everything. Miss $200 a month and you underestimate your target by $60,000 to $80,000, which is one to two years of work. Your spending estimate therefore deserves more care than your choice of withdrawal rate.
 
 **Start from the statements, not from memory.** Export 12 months, ideally 24, from every account and every card, and sort the lines. The gap between what people think they spend and what they spend is almost always 15 to 25%, and always in the same direction.
 
-**Put the lumpy items back in.** A car every 8 years, a furnace every 15, a roof every 30, gifts, the one big trip, the vet: annualize all of it. A working rule for a homeowner is that long-run upkeep costs 1 to 2% of the property's value every year, even in a year that "cost nothing".
+**Put the lumpy items back in.** A car every 8 years, a furnace every 15, a roof every 30, gifts, the one big trip, the vet: annualize all of it. A working rule for a homeowner is that long-run upkeep costs roughly 1 to 2% of the property's value every year (in high-cost urban markets, apply that ratio to the value of the building rather than the land), even in a year that "cost nothing".
+
+**Isolate temporary bills, such as a mortgage.** If the mortgage on your home ends in five or eight years, do not multiply the monthly payment by 28.6 as if it were a perpetual expense. Handle it separately: either enter it as a dated outflow that stops on the payoff date, or set the remaining principal aside outside the retirement portfolio ([[real-estate-in-retirement]]).
 
 **Budget the life you are aiming at, not the one you have.** FIRE changes the shape of your spending. Less commuting, fewer meals bought out for lack of time, fewer of the small consolations a hard job pays for. More hobbies, more travel, more free hours to fill. And health coverage entirely on your own tab, which for an early retiree is usually the largest new line in the budget and the one most often underestimated ([[us-healthcare-and-social-security]]).
 
@@ -43,7 +45,7 @@ The portfolio does not have to fund what other income will fund. Three categorie
 
 **Your state pension.** Even someone who stops at 42 has usually banked years of contributions, and will draw a pension in their sixties: smaller than a full career would have earned, but real. Ignoring it is the most common cautious mistake, and it is paid for in years of work nobody needed. Do not subtract it from the budget, though, because it does not arrive for another twenty or twenty-five years. Model it as deferred income instead: a dated flow, in constant dollars, that lightens the withdrawals from the year it starts. Any serious simulator accepts such a flow. The effect on failure probability is often dramatic, because a pension relieves exactly the long scenarios, the ones where the portfolio runs dry ([[us-healthcare-and-social-security]]).
 
-**Near-certain income**: rent from a property you own ([[real-estate-in-retirement]]), a pension already claimed, an annuity. Subtract these from the spending, after a prudence haircut for what can go wrong: vacancy, repairs, the tax they carry of their own.
+**Near-certain income**: rent from a property you own ([[real-estate-in-retirement]]), a pension already claimed, an annuity. Subtract these from your **net** spending (after a prudence haircut for vacancy, repairs and the tax they carry of their own) **before** applying step 2's tax friction on portfolio withdrawals, so you do not tax the slice of your budget already covered by rent or an annuity twice.
 
 **Hoped-for but unguaranteed income**: part-time work, a hobby that starts paying ([[going-back-to-work]]). Do not subtract these when you size the plan. Treat them as margin. The plan has to hold without them. All they do is soften the crossing, the years spent inside a bear market.
 
@@ -62,7 +64,7 @@ The multiple is the inverse of the withdrawal rate ([[the-4-percent-rule]]). Cho
 The three rows of the table, placed on the curve that links them. Because the multiple is the exact inverse of the rate, every extra half point of caution costs more than the one before. That is what makes the "> 33" row so expensive.
 :::
 
-Two forces pull the choice in opposite directions, and naming them is what makes the trade honest. Pulling the rate down, the multiple up: a long horizon, expensive starting valuations ([[valuations-and-cape]]), a world wider than the American sample, fees and taxes. Pulling the rate up, the multiple down: genuine spending flexibility, future income (that pension again), the ability to go back to work, an adaptive withdrawal rule ([[choosing-your-strategy]]). One more fact belongs on that list and usually gets left off. The simulator's binary "success" is too blunt a measure. Most of the historical "failures" at 3.5% are paths where the trouble was visible ten years ahead ([[when-to-worry]]).
+Two forces pull the withdrawal rate in opposite directions, and naming them is what makes the trade honest. Pulling the rate down (multiple up): a long horizon, expensive starting valuations ([[valuations-and-cape]]), a world wider than the American sample, fees and taxes. Pulling the rate up (multiple down): genuine spending flexibility, future income (that pension again), the ability to go back to work, an adaptive withdrawal rule ([[choosing-your-strategy]]). One more fact belongs on that list and usually gets left off. The simulator's binary "success" is too blunt a measure. Most of the historical "failures" at 3.5% are paths where the trouble was visible ten years ahead ([[when-to-worry]]).
 
 ::: science The multiple is not a precision call, it is a posture call
 The gap between 25x and 33x is typically 3 to 6 more years of work for someone saving 40 to 50% of their income. Research cannot settle it for you. It bounds the reasonable range, 25 to 33, and measures what each protection pays back in multiple. The final call is a life trade between two lopsided risks: running short of money at 80 (serious, but visible long in advance and cushioned by a pension), or trading away years of active life that never come back. That call is **yours**. Be wary of anyone who makes it for you with confidence, in either direction.
@@ -78,16 +80,16 @@ Nadia and Marc, 41 and 43, are aiming to stop at 48.
 1. **24 months of statements** give $3,400 a month of real spending, lumpy items annualized.
 2. **The life they are aiming at** adds $350 a month of travel and leisure and $220 a month of health coverage: **$3,970 a month, or $47,600 a year net**.
 3. **Assumed tax friction on the withdrawals**, 12%: **$54,100 a year gross**.
-4. **Non-portfolio income**: none before 65. Pensions estimated at $2,100 a month for the couple between 65 and 67, read off their official pension statements, given to the simulator rather than subtracted.
+4. **Non-portfolio income**: none before 65. Pensions estimated at $2,100 a month net for the couple between 65 and 67, read off their official pension statements (adjusted to after-tax dollars from the gross estimates), given to the simulator rather than subtracted.
 5. **Multiple**: a 45-year horizon, a global 70/30, a floor at 75% of comfort, hence **3.5%, or 28.6x**.
 
 **Target: 54,100 × 28.6, about $1,547,000.**
 
-Check it in a simulation, at $1,550,000 and $54,100 a year with pensions from 66: central-case failure probability around 5% under the book's cautious assumptions, below the 10 to 20% working zone ([[failure-probability]]), since the pension is counted and the multiple is already cautious. Yet the pension does nothing before 66: it then covers $25,200 of the $54,100 a year, and those later years are the ones it lightens. The same plan **without** the pensions shows about 12%, and would have needed roughly $200,000 more. For a couple saving about $50,000 a year, the state pension is "worth" four years of work here. That is why it never gets left out.
+Check it in a simulation, at $1,550,000 and $54,100 a year gross with net pensions from 66: central-case failure probability around 5% under the book's cautious assumptions, right inside the usual working zone for a plan with margins ([[failure-probability]]), since the pension is counted and the multiple is already cautious. Yet the pension does nothing before 66: it then covers $25,200 of the $47,600 in annual net spending (bringing the remaining net need down to $22,400, or roughly $25,500 gross at 12% friction), and those later years are the ones it lightens. The same plan **without** the pensions shows about 12%, and would have needed roughly $200,000 more. For a couple saving about $50,000 a year, the state pension is "worth" four years of work here. That is why it never gets left out.
 :::
 
 ::: figure cible-cascade
-The same calculation, step by step, in dollars of capital. The two corrections the barstool version leaves out, tax friction and the state pension, each outweigh the travel budget, and they pull in opposite directions.
+The same calculation, step by step, in dollars of capital (with 12% friction on the gross draw, meaning the net need divided by 0.88). The two corrections the barstool version leaves out, tax friction and the state pension, each outweigh the travel budget, and they pull in opposite directions.
 :::
 
 The number you land on is not a sacred finish line. It is the center of a range. Stress it: plus or minus 10% on the spending, plus or minus half a point on the rate, the pension pushed back two years. If the conclusion (in practice, your departure date) survives those shakes, the plan is solid. If it flips, you know which input to work on. Replaying the plan under a handful of variants is the most profitable thing you can do with a simulator, and far more useful than staring at the first verdict it printed.
@@ -108,7 +110,7 @@ The number you land on is not a sacred finish line. It is the center of a range.
 - The shakiest term is the spending: 24 months of statements, lumpy items annualized, health coverage added, three budgets (floor, comfort, dream).
 - A state pension goes into the simulator as deferred income. Leaving it out costs years of work nobody needed.
 - The multiple is a posture call between 25 and 33. 28 to 29 (3.5%) is the modern working compromise for a diversified early exit.
-- The result is a range to stress, not a number to carve. Next comes [[using-the-fire-simulator]] to put it to the test, then [[withdrawal-strategies-overview]] to choose how to spend it.
+- The result is a range to stress, not a number to carve. To put it to the test, turn to the simulator guide ([[using-the-fire-simulator]], in the References part), then to [[withdrawal-strategies-overview]] to choose how to spend it.
 
 ---
 

@@ -1,5 +1,5 @@
 # Designing a portfolio: the method, not the model
-<!-- source: concevoir-un-portefeuille @ 7405c54587de -->
+<!-- source: concevoir-un-portefeuille @ 0f4723be7cb2 -->
 
 Most books and most forums hand you a finished portfolio. The 60/40, All Weather, the Golden Butterfly, a recipe ready to copy. Copying a recipe has one deep flaw. It answers somebody else's questions. The right allocation is the one that answers **your** risks and that **you** can hold through a bad decade. This chapter gives you the method, not the model. A portfolio is not a list of funds. It is a series of answers to a series of questions, in order.
 
@@ -11,7 +11,7 @@ Design by risks, not by assets. Name the risks that can break your plan, decide 
 
 ## 1. What are your risks?
 
-Start by naming the enemies of the plan. First come the market risks, the ones the portfolio can fight. Sequence risk, the order of returns in the early years, is enemy number one ([[sequence-of-returns]]). Then the long bear market (a lost decade), persistent inflation ([[inflation-and-withdrawal-rates]]), deflation, and a crisis of confidence in the currency ([[market-regimes]] for the growth × inflation grid).
+Start by naming the enemies of the plan. First come the market risks, the ones the portfolio can fight. Sequence risk, the order of returns in the early years, is enemy number one ([[sequence-of-returns]]). Then a prolonged equity bear market (crashes and flat decades), persistent inflation ([[inflation-and-withdrawal-rates]]), deflation, and a crisis of confidence in the currency ([[market-regimes]] for the growth × inflation grid).
 
 Then come the risks the portfolio does **not** handle. Longevity ([[horizon-and-life-expectancy]]), long-term care, divorce, a personal accident. Name every one of them, because the classic mistake is to defend one market risk twice and forget longevity. The portfolio answers market risks. The rest of the plan answers the others, through annuities, reserves, flexibility and insurance.
 
@@ -40,10 +40,10 @@ Now, and only now, the map. One risk, one answer, the cheapest one that works.
 - Sequence: a cash buffer, spending flexibility, and a little government duration ([[cash-buffer]], [[glidepaths]]).
 - Persistent inflation: inflation-linked bonds ([[inflation-linked-bonds]]), gold ([[gold-in-retirement]]), trend ([[managed-futures]]), a value tilt ([[factors-in-retirement]]).
 - Deflation or a disinflationary crash: high-quality government duration ([[bonds-in-retirement]]).
-- A monetary crisis: gold, and reserve-currency exposure (an unhedged global equity fund already carries some, [[international-diversification]]).
-- The engine (long-term growth, longevity): global stocks ([[risk-premia]]).
+- A monetary crisis: gold, plus foreign-currency exposure against a crisis in your home currency (an unhedged global equity fund already carries non-domestic currencies, [[international-diversification]]; against a global or US-dollar monetary crisis, only gold fills that role).
+- The engine (long-term growth, funding a long horizon): global stocks ([[risk-premia]]).
 
-One risk from question 1 deliberately gets no line in this map, the long bear market. That is equity risk itself, the risk you are paid to carry (question 2). So you accept it in writing rather than insure it, on pain of insuring your own engine.
+One risk from question 1 deliberately gets no line in this map: a prolonged equity bear market. That is equity risk itself, the risk you are paid to carry (question 2). International diversification and the defenses above cushion how it interacts with sequence and inflation, but you accept it in writing as your central risk and do not insure it with options, on pain of insuring your own engine.
 
 Two rules govern the map. First, every block earns its place by answering a single question, "in which regime does this block win while the rest loses?" ([[why-diversification-works]]). No answer, no diversification, just fees. Second, beware of disguises, because plenty of products look defensive without being defensive ([[false-defensive-assets]]). Pick the cheapest block that answers a risk you **defend**, and never stack blocks that are correlated with each other. The allocation falls out here, as the sum of the answers, weighted by how hard you defend each risk.
 
@@ -51,11 +51,13 @@ Two rules govern the map. First, every block earns its place by answering a sing
 The map is the article's own: the risks named in question 1 on the left, the blocks chosen in question 5 on the right. The thickness of each link is an editorial reading of how hard the risk is defended, not a measurement.
 :::
 
+To turn that map into actual percentages, work in two steps. First set the dial between engine and defense: most withdrawal plans live on the 50 to 80% equity plateau ([[stock-bond-allocation]]), pulled up by future pensions and pulled down by the deepest drawdown you can live through. Then split the remaining defensive budget (20 to 50%) across only the risks you defend, respecting a useful floor of roughly 5 to 10% per block (below that, a holding barely moves the 5th percentile and only adds noise). Finally, run the result through the practical filter of your account types and complexity budget: match each asset class to the account that taxes it lightest, and keep the whole portfolio to roughly six to eight holdings ([[building-it-with-us-etfs]], [[us-accounts-and-account-order]]).
+
 ## 6. How do you test it?
 
 A design is a hypothesis. You test it on the tails, not on the average. The average always looks acceptable, while the plan dies on the worst paths. In a simulator ([[using-the-fire-simulator]], [[reading-a-fan-chart]]), read three things. The infamous vintages, 1966 and 2000, to see whether the design survives the start years that broke the naive plan ([[valuations-and-cape]]). The stress models and the broad sample, not just the central case ([[simulator-traps]]). And the 5th percentile plus the safe withdrawal rate at **your** tolerance for failure, not the median ([[failure-probability]]).
 
-The verdict to read is the tradeoff. A good defensive block lifts the worst paths while costing a little on the median. If a block does not move the worst paths, it defends nothing (still check that the model uses it: the broad sample, for one, ignores your weights). If it costs more on the median than you accept, it is too big. Test the design, then size each block by the tradeoff you are willing to accept.
+The verdict to read is the tradeoff. A good defensive block lifts the worst paths while costing a little on the median. If a block does not move the worst paths, it defends nothing (still check that the model uses it: the [[anarkulova-cederburg|broad sample]], for one, ignores your weights). If it costs more on the median than you accept, it is too big. Test the design, then size each block by the tradeoff you are willing to accept.
 
 ## 7. When do you change it?
 
@@ -64,13 +66,13 @@ Rarely, by rule, and never on the news. Rebalancing mechanically back to target 
 The written thesis behind each block, the one from question 5, is exactly what lets you **not** change under fire. When a block disappoints, you reread its thesis instead of selling it the day before it earns its keep ([[the-psychology-of-spending]]). A portfolio redesigned at every crisis has no design at all.
 
 ::: exemple A design, start to finish
-Léa and Marc, both 50, $1.3M, a 15-year bridge before two modest but secure pensions.
+Léa and Marc, both 50, $1.3M, $43,000 a year of spending funded by the portfolio (a 3.3% initial withdrawal rate), and a 15-year bridge before two modest but secure pensions ($22,000 a year at 65).
 
 1. **What are your risks?** Sequence (the 15-year bridge, dominant), inflation (their nightmare regime), a long crash. Longevity and health are handled outside the portfolio, through flexibility and a reserve.
 2. **Which ones do you accept?** They accept equity risk, their engine, and they defend sequence and inflation.
 3. **What is your horizon?** 45 years, so the plan needs plenty of stocks, but the first 15 years are fragile.
 4. **What future income?** The future pensions, modest as they are, are a bond already on the balance sheet, so the liquid sleeve can carry more stocks.
-5. **Which assets answer each risk?** The map: world stocks (the engine), a little duration and a buffer (sequence), linkers, gold and a pinch of trend (inflation). Add it up and you get, say, 65% stocks, 15% bonds and linkers, 10% gold, 5% trend, 5% buffer. The allocation was not the starting point. It fell out at the end.
+5. **Which assets answer each risk?** The map: world stocks (the engine), a little duration and a buffer (sequence), linkers, gold and trend (inflation). Add it up and you get 60% stocks, 15% bonds and linkers, 10% gold, 10% trend (enough to move the 5th percentile) and 5% buffer (roughly 18 months of spending). The allocation was not the starting point. It fell out at the end.
 6. **How do you test it?** Tested on 2000 and on the blocks of the 1970s, the inflation tilt softens the worst vintages at almost no cost on the median.
 7. **When do you change it?** The map moves only when the pensions are confirmed or the horizon shortens.
 :::

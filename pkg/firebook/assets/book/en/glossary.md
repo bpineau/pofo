@@ -1,5 +1,5 @@
 # The FIRE and withdrawal glossary
-<!-- source: lexique @ 04a9c42f70b7 -->
+<!-- source: lexique @ 953c609b2c52 -->
 
 Every term in this book, and the forum jargon around it, defined in a few sentences, with a pointer to the chapter that covers it. A glossary is something you look things up in, but this one is also meant to be **read**. Straight through, it works as a summary of the book in alphabetical order. The last section pulls the thirteen numbers that turn up everywhere into one table, so you can check your ballpark at a glance.
 
@@ -27,7 +27,7 @@ Every term in this book, and the forum jargon around it, defined in a few senten
 
 **Bengen rule**: the fixed withdrawal indexed to inflation. The founding rule (1994), and the yardstick every comparison is measured against. [[fixed-inflation-adjusted-withdrawal]], [[the-trinity-study]]
 
-**Beta slippage**: what the daily reset of leverage adds to volatility drag. A daily-reset xL product pays L squared times the index's own drag, not L: four times, for a x2. It cuts both ways, against you in choppy markets, for you in a sustained trend. [[arithmetic-vs-geometric-returns]], [[leverage-and-margin]]
+**Beta slippage**: the extra drag added by the daily reset of xL leverage compared with static leverage (L(L−1) × σ²/2 on top of the linear drag). All told, a daily-reset xL product pays L squared times the index's own volatility drag, or four times for a x2. Relative to static leverage, it cuts both ways: against you in choppy markets, for you in a sustained trend. [[arithmetic-vs-geometric-returns]], [[leverage-and-margin]]
 
 
 **Block bootstrap**: resampling history by drawing multi-year blocks and gluing them together. Synthetic histories made of real pieces. [[historical-vs-parametric]]
@@ -42,7 +42,7 @@ Every term in this book, and the forum jargon around it, defined in a few senten
 
 **Broad sample**: the model that replays a century of 16 developed countries (the JST panel, 1870-2020) in a domestic 60/40, in blocks drawn from one country to the next. It ignores your weights and sliders: an external yardstick, not a measure of your portfolio. [[anarkulova-cederburg]], [[under-the-hood]]
 
-**Broad-sample prior**: the simulator's default return parameters (µ 4.5%, σ 13%, fat tails, a global equity portfolio, not your funds), toward which it pulls your sliders when the history is shorter than the horizon, and which the "Broad-sample prior" button imposes at once (nothing to do with the Broad-sample column). [[under-the-hood]]
+**Broad-sample prior**: the simulator's prudent fallback return parameters (μ 4.5%, σ 13%, df 4, a global equity portfolio, distinct from the 5% / 11% / df 5 launch defaults in parametric mode), toward which it pulls your fitted statistics in portfolio mode when your history is shorter than the horizon, and which the "Broad-sample prior" button imposes at once (nothing to do with the Broad-sample column). The parameters actually simulated in portfolio mode can therefore differ from your funds' raw sample statistics. [[under-the-hood]]
 
 **Buckets**: cutting wealth into horizons (cash, bonds, stocks). An allocation in disguise, plus a set of flows you still have to write down. Good language, no mechanical value of its own. [[the-bucket-strategy]]
 
@@ -68,19 +68,19 @@ Every term in this book, and the forum jargon around it, defined in a few senten
 
 **CPI-U**: the US consumer price index, the standard deflator for real returns and the reference for indexed spending. The euro-area equivalent is the HICP. [[tracking-inflation]]
 
-**Current withdrawal rate**: the annual withdrawal net of pensions and other income, divided by the portfolio as it stands today. The main warning light on the dashboard, graded green, amber, red. [[when-to-worry]]
+**Current withdrawal rate**: the annual gross withdrawal (taxes included, net of pensions and other income), divided by the portfolio as it stands today. The main warning light on the dashboard, graded green, amber, red. [[when-to-worry]]
 
 **Decumulation**: the phase where you live off capital. What this book is about, and a different problem from accumulation, because the order of returns starts to matter. [[the-three-phases]]
 
 **Decumulation frontier**: every withdrawal rule plotted as a point in the plane (failure probability against the variability of your standard of living). None wins on both axes at once, so choosing a rule means choosing where you sit along the frontier. [[withdrawal-strategies-overview]]
 
-**df (degrees of freedom)**: the parameter that sets tail thickness in the central model's Student-t. The lower df is, the more often extreme years show up (at df 5, about 10 times more catastrophic years than under a normal distribution). [[fat-tails]], [[under-the-hood]]
+**df (degrees of freedom)**: the parameter that sets tail thickness in the Student-t distribution. The lower df is, the more often extreme years show up (at df 5, a catastrophic −30% real year is about 3 times more likely than under a normal distribution or at df 30). [[fat-tails]], [[under-the-hood]]
 
 **Die With Zero**: Perkins's thesis. Dying rich is a failure. In its reasonable version: dated time buckets and generosity while you are alive, applied to the surplus of a plan that is already safe. [[spending-in-retirement]]
 
 **Drawdown**: the decline from the last peak, measured in real terms for a retiree. The standard trigger for drawing on the buffer (10 to 20%). [[refilling-the-buffer]]
 
-**Duration**: a bond's sensitivity to rates (roughly the percentage it loses per point of rate rise). It guarantees neither a return nor a capital at any given date. [[bonds-in-retirement]]
+**Duration**: a bond's or bond fund's sensitivity to interest rates (roughly the percentage lost per percentage point of rate rise). For a constant-duration rolling fund, it guarantees neither a return nor a capital value on any given date; only an individual bond (or a defined-maturity fund) held to maturity immunizes a dated cash flow. [[bonds-in-retirement]], [[bond-ladders]]
 
 ## E-G
 
@@ -89,6 +89,8 @@ Every term in this book, and the forum jargon around it, defined in a few senten
 **ERN (Early Retirement Now)**: Karsten Jeske's blog and its Safe Withdrawal Rate series, more than 60 parts. The modern quantitative reference on the subject. [[the-ern-series]]
 
 **Expected utility**: the criterion that weighs each level of wealth by what it is really worth to you, rather than in raw dollars. Its concavity is where risk aversion comes from. The pair 5th percentile and median is a practical shortcut for it, not an equivalent. [[deciding-under-uncertainty]]
+
+**Expense ratio (TER)**: the headline annual ongoing fee charged by a fund or ETF. A known but incomplete piece of the true cost, which is measured by tracking difference. [[building-it-with-us-etfs]]
 
 **Failure probability**: the share of simulated futures where the portfolio can no longer fund the planned withdrawal before the horizon, under a mechanical rule. A property of the plan and the model together. Read it model by model, as an order of magnitude and as a ranking. [[failure-probability]]
 
@@ -142,9 +144,11 @@ Every term in this book, and the forum jargon around it, defined in a few senten
 
 **Managed futures, trend**: systematic trend-following strategies, long and short, across asset classes. The only defensive holding with a positive expectancy, and the winner of long regimes (2008, 2022). [[managed-futures]]
 
+**Marginal tax bracket**: the tax rate applied to your last dollar of taxable income along the progressive bracket ladder. During the bridge years with no paycheck, a low marginal bracket opens the window for 0% capital-gain harvesting and low-cost Roth conversions. [[us-taxes-in-the-withdrawal-phase]]
+
 **Market regimes**: the persistent seasons that cross growth and inflation. A 60/40 covers two of them. Stagflation is the retiree's nightmare. [[market-regimes]]
 
-**Merton share**: the lifecycle model's optimal risky fraction, (μ − r)/(γσ²), constant and independent of horizon. For plausible human risk aversions it draws the 50-80% plateau. [[lifecycle-theory]], [[stock-bond-allocation]]
+**Merton share**: the lifecycle model's optimal risky fraction, (μ − r)/(γσ²), applied to **total wealth** (human capital and the present value of future pensions included, not just the financial portfolio). For plausible human risk aversions it draws the 50 to 80% plateau. [[lifecycle-theory]], [[stock-bond-allocation]]
 
 **Monte Carlo**: running the plan through thousands of futures drawn from a model. A conditional theorem ("if the world draws from this urn..."), never a prediction. [[monte-carlo-strengths-and-limits]]
 
@@ -168,7 +172,7 @@ Every term in this book, and the forum jargon around it, defined in a few senten
 
 **Rebalancing premium (diversification return)**: the extra geometric return a rebalanced basket of uncorrelated assets earns over the average of its components, roughly half the variance it saves (0.2 to 0.5 points a year is typical). [[why-diversification-works]]
 
-**Retirement smile**: the shape of real spending. High at the start, declining for twenty years, rising at the end with health care. A budget built on a constant need over-provisions by 10 to 20%. [[spending-in-retirement]]
+**Retirement smile**: the shape of real spending. High at the start, declining for twenty years, rising at the end with health care and long-term care. A budget built on a constant need over-provisions by 10 to 20%. [[spending-in-retirement]]
 
 **Return stacking**: putting moderate leverage inside funds built for it (90/60, stocks plus trend) so you hold the diversifiers on top of the core instead of in its place. Every stacked layer earns its own return minus cash. [[return-stacking]]
 
@@ -190,7 +194,9 @@ Every term in this book, and the forum jargon around it, defined in a few senten
 
 **Sequence stress**: the sticky-bears model (Markov, mean-preserving, but with higher volatility in the bear regime). The gap between it and the central case measures mostly what a bad sequence costs in your plan. [[making-monte-carlo-relevant]], [[under-the-hood]]
 
-**sigma (σ)**: the annualized volatility of the engine, the standard deviation of its returns. Its σ²/2 drag is what separates the arithmetic mean from the geometric one (the volatility drag). Lower than the one-year vol quoted in brochures. [[arithmetic-vs-geometric-returns]], [[fat-tails]]
+**sigma (σ)**: the annualized volatility of the engine, the standard deviation of its returns. Its σ²/2 drag is what separates the arithmetic mean from the geometric one (the volatility drag). Computed from monthly returns, it lands lower than the annualized daily volatility quoted in brochures. [[arithmetic-vs-geometric-returns]], [[fat-tails]], [[under-the-hood]]
+
+**Small-cap value (SCV)**: an equity factor pairing small companies with low valuations, the one stock tilt with a robust historical case file and an affinity for inflation in retirement, at the price of a gap to the index that can stretch across a decade. [[factors-in-retirement]], [[all-weather-portfolios]]
 
 **Squeeze (the)**: inflation lifting indexed withdrawals while the nominal portfolio stalls. The mechanism behind the 1966 vintage. [[inflation-and-withdrawal-rates]]
 
@@ -198,7 +204,7 @@ Every term in this book, and the forum jargon around it, defined in a few senten
 
 **Stock-bond correlation**: the unstable parameter at the center of the allocation. Negative in a disinflationary regime (the cushion), positive in an inflationary one (2022). [[bonds-in-retirement]]
 
-**Student-t (df)**: the fat-tailed distribution the central model draws from. df sets how often extreme years occur (at df 5, about 10 times more catastrophic years than under a normal distribution). [[fat-tails]]
+**Student-t (distribution)**: the family of symmetric fat-tailed distributions used by the central model, fixing a normal bell curve that is too blind to crashes. Controlled by μ, σ and df (at df 5, about 3 times more catastrophic −30% real years than under a normal distribution). [[fat-tails]], [[under-the-hood]]
 
 **SWR (safe withdrawal rate)**: the "safe" withdrawal rate. Never a constant. A function of the frame around it: horizon, sample, valuations, margins. [[the-4-percent-rule]]
 

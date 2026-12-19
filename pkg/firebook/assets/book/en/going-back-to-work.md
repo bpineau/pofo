@@ -1,7 +1,7 @@
 # Barista, Coast, side income: work you choose
-<!-- source: retour-au-travail @ 7168f6d4955f -->
+<!-- source: retour-au-travail @ 563aff86e533 -->
 
-FIRE's founding taboo died of ridicule. It held that if you still work, you are not really retired. But the corpus shows that almost every FIRE retiree keeps producing, and that many of them make money without going looking for it ([[voices-from-real-retirees]]). The research shows that work in **small doses** is one of the best predictors of well-being after a career: retirees in "bridge employment", the chosen halfway house between career and full retirement, show better physical and mental health than comparable full stops (Zhan, Wang, Liu and Shultz, 2009; [[meaning-and-identity]]). And the arithmetic shows that a few thousand dollars of income in the early years buy more plan safety than hundreds of thousands of dollars of extra capital ([[sequence-of-returns]]). This chapter builds the case for **work you choose**. It lays out the forms it takes (Barista, Coast, organic side income, the targeted temporary return, and the forced return, which deserves a straight look). It puts numbers on the power of it, including everything that rides along with a small earned income: health coverage, Social Security credits, and a softened sequence. It also tells the unpleasant truth about **decay**, because employability melts, and the option is worth most when you need it least. It is an asset, and it has to be maintained. It closes with the toolbox for work in small doses.
+FIRE's founding taboo died of ridicule. It held that if you still work, you are not really retired. But the corpus shows that almost every FIRE retiree keeps producing, and that many of them make money without going looking for it ([[voices-from-real-retirees]]). The research shows that work in **small doses** is one of the best predictors of well-being after a career: retirees in "bridge employment", the chosen halfway house between career and full retirement, show better physical and mental health than comparable full stops (Zhan, Wang, Liu and Shultz, 2009; [[meaning-and-identity]]). And the arithmetic shows that a few thousand dollars of income in the early years buy more plan safety than hundreds of thousands of dollars of extra capital ([[sequence-of-returns]]). This chapter builds the case for **work you choose**. It lays out the forms it takes (Barista, Coast, organic side income, the targeted temporary return, and the forced return, which deserves a straight look). It puts numbers on the power of it, including everything that rides along with a small earned income: the cash itself, the health-coverage trade-off, Social Security credits, and a softened sequence. It also tells the unpleasant truth about **decay**, because employability melts, and the option is worth most when you need it least. It is an asset, and it has to be maintained. It closes with the toolbox for work in small doses.
 
 The chapter's thesis fits in one sentence. The ability to earn a little, for a long time, whenever you choose, is the best defensive asset in this book, better than gold, better than TIPS. It is also the only one that makes your life richer at the same time as your plan.
 
@@ -45,7 +45,7 @@ The planning consequence is clean. The "go back to work" option is worth **a gre
 
 - A practice that keeps the skill visible: the one gig a year, the open source contribution, the course, the article.
 - A network you feed: the two lunches a quarter that keep you present in a profession.
-- The paperwork **ready**: the entity opened, even dormant, the invoicing set up, so you can bill inside a week.
+- The paperwork **ready**: an entity opened in time (checking any moonlighting, conflict-of-interest or IP clauses in your employment agreement while you are still on payroll), invoicing set up so you can bill inside a week, and any required annual reports or zero-activity filings kept current so a dormant entity does not get administratively dissolved or rack up state fees.
 
 Two to four full-time-equivalent weeks a year. That is the insurance premium on the best defensive asset in the book, to be paid knowingly, or let lapse knowingly. Just not by default.
 :::
@@ -62,7 +62,7 @@ The American market is unusually well equipped for work in small doses, largely 
 
 **Seasonal and project work** suits people who want the year concentrated: a busy season, then months genuinely off. Tax season, the parks, the harvest, events, a term of teaching. The tradeoff is that the busy season stops being negotiable once you say yes.
 
-**And volunteering with a real role** serves the retirees whose usefulness does not need an invoice ([[meaning-and-identity]]).
+**And unpaid volunteering with a real role** (strictly uncompensated, with at most reimbursement of documented out-of-pocket expenses, since a flat stipend can cross the line into taxable wages or worker misclassification) serves the retirees whose usefulness does not need an invoice ([[meaning-and-identity]]).
 
 | Vehicle | Best at | Health coverage | Friction to start |
 |---|---|---|---|
@@ -87,7 +87,7 @@ Three stances hold together. Pick one on purpose ([[building-your-plan]]).
 The consistency test is simple. Your withdrawal rate, your floor and your employability upkeep have to tell the **same** story. The 4.2% plan justified by "I can always go back to work", run by someone who has let their employability rot, is the most common inconsistency in the movement.
 
 ::: exemple Sam's bridge, the work-you-choose version
-Sam leaves at 47, with a plan that stands alone at 3.7%. He makes one design decision, FIRE with the option maintained, and gives it a real base. He targets about $15,000 a year of consulting, billed through an entity he opened **before** he quit (six weeks a year, on his terms), which nets out to roughly $10,000 in the household budget once self-employment tax and costs are paid.
+Sam leaves at 47, with a plan that stands alone at 3.7%. He makes one design decision, FIRE with the option maintained, and gives it a real base. He targets about $15,000 a year of consulting, billed through an entity he opened **before** he quit (after checking his employment agreement for any moonlighting or exclusivity clauses, six weeks a year on his own terms), which nets out to roughly $10,000 in the household budget once self-employment tax and costs are paid.
 
 Every year of the bridge, the ledger reads the same.
 
@@ -101,10 +101,10 @@ He keeps the option of going to $30,000 a year if a bad decade demanded it, sequ
 
 ## The essentials
 
-- Work you choose is the best defensive asset in this book. The hour you work inside the fragile window is the best-paid hour of your financial life (the sequence effect). And the pay does not stop at the cash: health coverage, Social Security credits and a softened sequence ride along with it.
+- Work you choose is the best defensive asset in this book. The hour you work inside the fragile window is the best-paid hour of your financial life (the sequence effect). And the payoff does not stop at the cash: the health-coverage trade-off (employer benefits if eligible, or ACA subsidy effects to watch), Social Security credits and a softened sequence ride along with it.
 - The forms are a choice. Barista (powerful, demanding on the work itself), Coast (gentle, slow), organic side income (the majority case, welcomed, never counted), the targeted return (pure anti-sequence). And the forced return, rare, which looks like a temporary Barista rather than like starting over.
-- The option **melts**, through skills, network and age. It is a first-decade margin. It is maintained (two to four weeks a year, a visible practice, a fed network, the paperwork ready) or it lapses, but knowingly, never by default.
-- The toolbox has five pieces: negotiated part-time where you already work (the one that carries benefits), W-2 part-time elsewhere, 1099 contracting (the highest rate, minus your own coverage and your own payroll tax), seasonal work, and volunteering. Open the entity **before** you leave.
+- The option **melts**, through skills, network and age. It is a first-decade margin. It is maintained (two to four weeks a year, a visible practice, a fed network, the paperwork ready and kept compliant) or it lapses, but knowingly, never by default.
+- The toolbox has five pieces: negotiated part-time where you already work (the one that carries benefits), W-2 part-time elsewhere, 1099 contracting (the highest rate, minus your own coverage and your own payroll tax), seasonal work, and unpaid volunteering. Open the entity **before** you leave (after checking any employer moonlighting clauses) and keep its filings current.
 - Three stances hold together. Full FIRE (prudent rate, full margins), structural semi-FIRE (income sized and simulated), the maintained option (the recommended default, nothing counted, everything cultivated). And one test, where rate, floor and employability have to tell the same story.
 
 ---

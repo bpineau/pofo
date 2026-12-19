@@ -1,14 +1,14 @@
 # Real estate in a FIRE plan (your home, and rentals)
-<!-- source: immobilier-en-retrait @ b314e84b17e9 -->
+<!-- source: immobilier-en-retrait @ 73012f6c6be1 -->
 
 You cannot write a book about decumulation without a chapter on real estate. For most households it is the largest thing they own, and often the only asset that ever felt solid. But the word covers two objects with almost nothing in common inside a withdrawal plan. The first is **the home you live in**. It is not an asset of the plan. It is a cost reducer, and the source of the most common double-counting error in the field. The second is **rental property**, a stream of supplementary income. It has qualities nothing else offers at that price, starting with rents that follow prices, a rare and valuable thing ([[inflation-and-withdrawal-rates]]). Its drawbacks are just as distinctive: concentration, illiquidity, management, and a tax treatment with a sting in the tail.
 
 This article takes both, plus the forms in between. It shows how to count each one without lying to yourself. It sets up the sell-or-keep call at the switch, then the question of carrying a mortgage into retirement. It ends with the modeling: a plan that holds real estate simulates perfectly well, as long as you translate it properly.
 
 ::: cle The two counting rules
-Rule one: your home never gets multiplied by 25. It produces no withdrawal. It lowers your spending (no rent), and that lower number is already in your budget ([[how-much-you-need]]). Counting it in the capital as well counts its service twice. It stays a **reserve** of last resort, so a margin, not an asset of the plan.
+Rule one: your home is **never** added to the 25 × spending capital target (and never divided by 25 to invent a withdrawal). It produces no financial cash flow. It lowers your spending (no rent), and that lower number is already in your budget ([[how-much-you-need]]). Counting it in your withdrawal capital as well counts its service twice. It stays a **reserve** of last resort, so a margin, not an asset of the plan.
 
-Rule two: a rental does not get counted as capital times 25 either. It gets counted as a **flow**. The net-net rent (after costs, vacancy, repairs and tax) enters the plan as discounted supplementary income ([[pensions-and-other-income]]). Its market value stays a reserve you can reach by selling.
+Rule two: a rental is not added to withdrawal capital either (dividing its market value by 25 to read a 4% income stream is wrong). It gets counted as a **flow**. The net-net rent (after costs, vacancy, repairs and tax) enters the plan as discounted supplementary income ([[pensions-and-other-income]]). Its market value stays a reserve you can reach by selling.
 :::
 
 ## Your home: a service, a reserve, and a mortgage decision
@@ -27,8 +27,10 @@ Rule two: a rental does not get counted as capital times 25 either. It gets coun
 
 **The honest number.** Between the listed gross yield (5 to 7%) and the net-net you actually live on, a cascade removes the owner's costs, the property tax, upkeep, vacancy, management and tax. Run it on a $200,000 unit renting at $1,000 a month, bought with cash. Annual rent is $12,000, a 6.0% gross. The owner's share of the association dues and the insurance takes $1,150, property tax $900, routine upkeep $600, 5% vacancy another $600, management plus a rent guarantee $1,490. That leaves $7,260, or 3.6% before tax. Now call the friction on the flow 45%, roughly what a middle-bracket owner hands over once federal and state are counted: tax takes $3,279 and the net-net falls to 2.0%. While depreciation still shelters the income, the same property yields 3.6%, and it goes on doing so until the schedule runs out.
 
+Two realism checks belong right under that cascade. First, the $600 of routine upkeep (0.3% a year) excludes major long-run capital expenditures (roof, HVAC, plumbing, exterior work, closer to 1% to 2% of the structure's value a year, just as on your own home), which are handled through the 15% to 25% haircut below. Second, any furnished or actively managed setup adds extra recurring friction (furniture replacement, specialized bookkeeping or CPA fees, and local occupancy or business taxes) that narrows the gap between the two columns.
+
 ::: figure immobilier-net-net
-The cascade above, step by step, from the listed gross yield down to the net-net: taxed on the flow on one side, sheltered by depreciation on the other. Every step is an assumption, the tax rate first among them. Replace them with yours and read your own net-net.
+The cascade above, step by step, from the listed gross yield down to the net-net: taxed on the flow on one side, sheltered by depreciation on the other (excluding long-run CapEx / major repairs and extra furnishing, local tax or bookkeeping costs). Every step is an assumption, the tax rate first among them. Replace them with yours and read your own net-net.
 :::
 
 The honest net-net on a rental therefore lands around **2 to 4% of the property's value**, a range the tax treatment alone is enough to sweep. That is comparable to a portfolio's withdrawal rate, without the liquidity and without the diversification, with indexation and leverage as the offsets. Rental property is neither the goldmine the course sellers describe nor the blunder the index crowd mocks. It is a decent income asset, expensive in work and in tax, whose place in a plan gets calculated.
@@ -69,7 +71,7 @@ The gap in the numbers is small, so the decisive terms turn qualitative. Yann ha
 
 ## The essentials
 
-- Two objects, two ways of counting. Your home is a service (phantom rent, already in the budget) plus a reserve of last resort (downsizing, a reverse mortgage), never an asset times 25. A rental is a **flow**, net-net and marked down 15 to 25%, entered as supplementary income, and its market value stays a listed margin.
+- Two objects, two ways of counting. Your home is a service (phantom rent, already in the budget) plus a reserve of last resort (downsizing, a reverse mortgage), never capital to add to 25 × spending or divide by 25. A rental is a **flow**, net-net and marked down 15 to 25%, entered as supplementary income, and its market value stays a listed margin.
 - A mortgage carried into retirement is leverage on the sequence, and ERN is right about that. A low fixed rate softens it (inflation eats the balance, and you can refinance down but never up) **if** the payment fits inside a floor with slack and the remaining balance is covered several times over.
 - A rental nets 2 to 4% after everything. It is a precious indexed flow, the floor's living linker, paid for in concentration, illiquidity, work and tax. Keep the excellent one at a moderate size (under 25 to 30% of wealth), sell the mediocre or the invasive one, in the year that costs the least.
 - Non-traded property funds: real estate without the work, at a heavy cost of entry and with fair-weather liquidity. Moderate dose, long hold, never as a bond substitute.
