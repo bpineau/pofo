@@ -1,12 +1,13 @@
 # The FIRE book, English edition: design
 
 Status: M1 (wiring) DONE 2026-08-01; campaign signals DONE 2026-08-16;
-M2, the translation campaign, DONE 2026-08-19 (82 articles under
-assets/book/en, 0 stale, 0 untranslated, 9 fr-only; ledger below);
+M2, the translation campaign, DONE 2026-08-19 and synced 2026-12-19;
+M3, the three US-framework articles, DONE;
 M4, the publication wiring, DONE 2026-08-19 (hreflang cross-links,
 -export-epub -book-lang, epubcheck clean on both files, the hard
 completeness guard), except on-device KOReader validation, still owed.
-Next: M3, the three US-framework articles.
+Current count: 86 articles under assets/book/en (83 paired + 3 US
+originals), 0 stale, 0 untranslated, 10 fr-only; ledger below.
 This document is the implementation brief for the
 English edition of the embedded FIRE book ("Le FIRE tranquille",
 `pkg/firebook`). Read `docs/specs/fire-book-design.md` first: everything there
@@ -191,7 +192,7 @@ session needs and says it once, in the report itself.
   "fr-only" and never as "untranslated", and `articleBody` strips the marker
   before rendering, exactly as it strips the source stamp. The marker carries
   the same argument as the stamp: it travels with the article, so moving,
-  renaming or copying a file cannot separate the two. The seven articles of
+  renaming or copying a file cannot separate the two. The eight articles of
   the tax part carry it. The old hardcoded skip list left the library, since
   the files now answer the question; the list survives as a test-only
   expectation, checked both ways against the markers, so neither a lost nor a
