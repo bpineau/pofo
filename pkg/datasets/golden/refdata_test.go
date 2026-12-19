@@ -235,6 +235,41 @@ func TestGoldenMSCIWorldYearly(t *testing.T) {
 	}
 }
 
+// TestGoldenMSCIWorldDailyShape guards the 1994-06..2005-03 daily shape repair
+// in msciWorldShape against Yahoo's corrupted ^990100-USD-STRD prints:
+// 1994-06..2001-08 was shifted +1 trading day late, 2001-09 carried stale
+// 2001-09-10 closes (+13.1% / -7.1% ghost round trip), and 2004-04..2005-02
+// was shifted +2 trading days late.
+func TestGoldenMSCIWorldDailyShape(t *testing.T) {
+	world := loadSimdata(t, "MSCIWORLD")
+	sp500 := loadSimdata(t, "SP500")
+
+	// 1997-10-27 Asian mini-crash (S&P 500 -6.87%): must land on Oct 27, not
+	// Oct 28 (raw ^990100-USD-STRD printed -0.35% on Oct 27 and -4.38% on Oct 28).
+	if r := 100 * dayReturnOn(t, world, "1997-10-27"); r > -2.5 {
+		t.Errorf("MSCIWORLD 1997-10-27 = %+.2f%%, want < -2.5%% (unshifted crash day)", r)
+	}
+	// 2001-09-24 post-9/11 session: must not carry Yahoo's stale +13.1% spike.
+	if r := 100 * dayReturnOn(t, world, "2001-09-24"); r > 6.0 || r < 0.0 {
+		t.Errorf("MSCIWORLD 2001-09-24 = %+.2f%%, want within [0%%, +6%%] (no Yahoo stale print)", r)
+	}
+	// 2004-05..2004-12 same-day correlation vs SP500: raw ^990100 was shifted
+	// +2 trading days late (lag0 corr -0.06); repaired NY-close shape >= 0.70.
+	p, err := marketdata.NewPanel(marketdata.Daily,
+		world.Trim(mustDate(t, "2004-05-01"), mustDate(t, "2004-12-31")),
+		sp500.Trim(mustDate(t, "2004-05-01"), mustDate(t, "2004-12-31")))
+	if err != nil {
+		t.Fatalf("2004 daily panel: %v", err)
+	}
+	tr, err := p.Track(world.Symbol, sp500.Symbol)
+	if err != nil {
+		t.Fatalf("2004 track: %v", err)
+	}
+	if tr.Corr < 0.70 {
+		t.Errorf("MSCIWORLD vs SP500 2004-05..12 same-day corr = %.3f, want >= 0.70", tr.Corr)
+	}
+}
+
 // TestGoldenMSCIWorld validates MSCIWORLD-USD as the MSCI World NET total-return
 // index (see refFinding): 2013-2024 net 10.82 %/yr and 2015-2024 net 9.95 %/yr
 // (gross was 11.41 % and 10.52 %); the 2000s net was ~-0.2 %/yr.

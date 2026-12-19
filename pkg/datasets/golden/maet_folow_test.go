@@ -49,9 +49,9 @@ func TestGoldenFOLOWEmbeddedInvariants(t *testing.T) {
 	if vol < 0.11 || vol > 0.16 {
 		t.Errorf("FOLOW 2000-2026 annualized vol = %.2f%%, want 11..16%%", 100*vol)
 	}
-	// Over 2000-2026 EUR short rates were above USD in 2001-2004 and
-	// 2008-2014, so the net EUR-vs-USD hedge carry drag is ~0.19%/yr while the
-	// fee uplift adds +1.40%/yr, leaving FOLOW ~+1.2 pts/yr above USD SG Trend.
+	// Over 2000-2026 overnight EUR-vs-USD hedge carry (ESTR/EONIA minus
+	// SOFR/FedFunds) drags ~0.54%/yr while the fee uplift adds +1.40%/yr,
+	// leaving FOLOW ~+0.86 pts/yr above USD SG Trend.
 	if cagrGap < -1.5 || cagrGap > 2.0 {
 		t.Errorf("FOLOW CAGR gap vs USD TREND-PURE-NET-USD = %+.2f pts/yr, want -1.5..+2.0", cagrGap)
 	}
@@ -119,8 +119,9 @@ func TestGoldenManActiveTrendEmbeddedInvariants(t *testing.T) {
 	// Share-class hedge coherence over the full simulated span: USD and
 	// EUR-hedged UCITS classes carry the exact same underlying exposure, so
 	// monthly returns must correlate >= 0.99 and EUR-hedged must trail USD by
-	// the historical USD-EUR short-rate carry (+0.34 pts/yr measured over
-	// 1996-2026, muted by EUR > USD rates in 2001-2004 and 2008-2014).
+	// the historical USD-EUR overnight carry (+0.69 pts/yr measured over
+	// 1996-2026 with SOFR/FedFunds vs ESTR/EONIA, free of 2007-2012 3M
+	// EURIBOR bank credit-spread distortion and pre-2009 month-end jumps).
 	u := between(t, maetUSD, "1996-03-26", "2026-11-03")
 	e := between(t, maetEUR, "1996-03-26", "2026-11-03")
 	corrHedge := monthlyCorrelation(u, e)
@@ -130,8 +131,28 @@ func TestGoldenManActiveTrendEmbeddedInvariants(t *testing.T) {
 	if corrHedge < 0.99 {
 		t.Errorf("IE000GZJ7UA4 vs IE000BS31R00 monthly correlation = %.4f, want >= 0.99", corrHedge)
 	}
-	if carryGap < 0.1 || carryGap > 2.5 {
-		t.Errorf("IE000GZJ7UA4 minus IE000BS31R00 CAGR = %+.2f pts/yr, want +0.1..+2.5 (USD-EUR carry)", carryGap)
+	if carryGap < 0.3 || carryGap > 2.5 {
+		t.Errorf("IE000GZJ7UA4 minus IE000BS31R00 CAGR = %+.2f pts/yr, want +0.3..+2.5 (USD-EUR overnight carry)", carryGap)
+	}
+	// Overnight hedge carry guard for 2007: US overnight rates (~5.0%) sat
+	// well above EONIA (~3.9%), so EUR-hedged MUST trail USD in 2007
+	// (3M EURIBOR vs 3M T-bill inverted this to +0.32% due to bank credit risk).
+	carry2007 := calendarYear(t, maetEUR, 2007) - calendarYear(t, maetUSD, 2007)
+	if carry2007 > -0.3 {
+		t.Errorf("2007 MAET-EUR minus MAET-USD = %+.2f pts, want < -0.3 (overnight EONIA - FedFunds)", carry2007)
+	}
+	// Smooth daily hedge guard: no pre-2009 month-end stair-step jumps.
+	u00 := between(t, maetUSD, "2000-01-03", "2026-11-03")
+	e00 := between(t, maetEUR, "2000-01-03", "2026-11-03")
+	ru00, re00 := logReturns(u00), logReturns(e00)
+	if len(ru00) == len(re00) && len(ru00) > 100 {
+		diffs := make([]float64, len(ru00))
+		for i := range ru00 {
+			diffs[i] = re00[i] - ru00[i]
+		}
+		if dTE := 100 * annualized(diffs, 252); dTE > 0.30 {
+			t.Errorf("MAET-EUR vs MAET-USD daily carry TE = %.2f%%/yr, want <= 0.30%% (no month-end jumps)", dTE)
+		}
 	}
 
 	// Equity/overlay clock synchronization guard: both UCITS classes must use
