@@ -2,8 +2,8 @@
 # id: MTH
 # name: Amundi Euro Govt Bond 25+Y: observed long euro-gov donor
 # method: observed DBXG EUR accumulating closes from 2007-08 (iBoxx Eurozone 25+, donor costs retained, sparse through 2009), behind them EUROGOV-LONG-EUR (~1970, ECB 25y daily shape from 2004) less 0.07%/yr; different index and country weights; real MTH grafted from 2018-09
-# validation: corr=0.974 (weekly 0.994) beta=0.95 TE=3.7%/yr CAGR sim -3.90% vs real -4.10% (overlap 2091 d from 2018-09-11 to 2026-12-04) vs MTH
-# generated: 2026-12-04
+# validation: corr=0.974 (weekly 0.994) beta=0.95 TE=3.7%/yr CAGR sim -4.03% vs real -4.19% (overlap 2101 d from 2018-09-11 to 2026-12-18) vs MTH
+# generated: 2026-12-19
 # simulated-before: 2018-09-11
 # warnings: ["proxy MTH: Before its own quotes, MTH uses DBXG with a different index and country mix, retaining the donor's costs; DBXG quotes are sparse in 2007-2009."]
 date,close
@@ -5605,4 +5605,14 @@ date,close
 2026-12-01,69.640000
 2026-12-02,70.320000
 2026-12-03,70.610000
-2026-12-04,71.580000
+2026-12-04,71.360000
+2026-12-07,71.600000
+2026-12-08,71.970000
+2026-12-09,71.570000
+2026-12-10,71.860000
+2026-12-11,71.990000
+2026-12-14,72.210000
+2026-12-15,72.020000
+2026-12-16,71.420000
+2026-12-17,71.000000
+2026-12-18,70.870000

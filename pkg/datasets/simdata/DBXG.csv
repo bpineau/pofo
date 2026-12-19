@@ -2,8 +2,8 @@
 # id: DBXG
 # name: Xtrackers Eurozone Govt 25+: long euro-gov bond
 # method: long euro-area government bond TR (EUROGOV-LONG-EUR, 24y constant maturity, modified duration ~17, ~1970; the real ECB 25y curve point sets level and shape from 2004 via EUROGOV-LONG-DAILY) less 0.15%/yr TER; euro-native, real DBXG grafted from 2007
-# validation: corr=0.766 (weekly 0.858) beta=0.78 TE=9.8%/yr CAGR sim 2.45% vs real 2.33% (overlap 4412 d from 2007-08-08 to 2026-12-02) vs DBXG
-# generated: 2026-12-04
+# validation: corr=0.766 (weekly 0.858) beta=0.78 TE=9.8%/yr CAGR sim 2.55% vs real 2.44% (overlap 4418 d from 2007-08-08 to 2026-12-10) vs DBXG
+# generated: 2026-12-19
 # simulated-before: 2007-08-08
 date,close
 1970-01-31,4.016467
@@ -5587,4 +5587,14 @@ date,close
 2026-12-01,237.340000
 2026-12-02,239.870000
 2026-12-03,240.270000
-2026-12-04,243.990000
+2026-12-04,243.340000
+2026-12-07,243.890000
+2026-12-08,245.260000
+2026-12-09,244.130000
+2026-12-10,244.640000
+2026-12-11,244.980000
+2026-12-14,246.320000
+2026-12-15,244.720000
+2026-12-16,243.340000
+2026-12-17,241.790000
+2026-12-18,241.000000

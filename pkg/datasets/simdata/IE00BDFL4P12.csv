@@ -2,8 +2,8 @@
 # id: IE00BDFL4P12
 # name: iShares Diversified Commodity: Bloomberg Commodity TR
 # method: BCOM-ER-USD (Bloomberg Commodity excess-return index, daily from 1991, refdata) + ^IRX T-bill collateral = total return, less the fund's 0.19%/yr ongoing charge, real ICOM grafted from 2017-07
-# validation: corr=0.866 (weekly 0.970) beta=0.87 TE=7.8%/yr CAGR sim 7.26% vs real 7.21% (overlap 2318 d from 2017-07-18 to 2026-12-04) vs IE00BDFL4P12
-# generated: 2026-12-04
+# validation: corr=0.867 (weekly 0.970) beta=0.87 TE=7.8%/yr CAGR sim 7.11% vs real 7.00% (overlap 2327 d from 2017-07-18 to 2026-12-17) vs IE00BDFL4P12
+# generated: 2026-12-19
 # simulated-before: 2017-07-18
 date,close
 1991-01-02,3.178573
@@ -9056,4 +9056,13 @@ date,close
 2026-12-01,9.790000
 2026-12-02,9.782500
 2026-12-03,9.780000
-2026-12-04,9.607500
+2026-12-04,9.657500
+2026-12-07,9.570000
+2026-12-08,9.577500
+2026-12-09,9.632500
+2026-12-10,9.600000
+2026-12-11,9.415000
+2026-12-14,9.332500
+2026-12-15,9.252500
+2026-12-16,9.290000
+2026-12-17,9.455000

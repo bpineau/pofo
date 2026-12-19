@@ -2,8 +2,8 @@
 # id: XAUUSD
 # name: Gold (XAU/USD spot)
 # method: real gold spot (XAU/USD daily, ~2000→) extended back with the daily London/LBMA PM gold fix (bundled refdata XAUUSD-LBMA, 1968→)
-# validation: corr=1.000 (weekly 1.000) beta=1.00 TE=0.0%/yr CAGR sim 8.16% vs real 8.16% (overlap 14745 d from 1968-04-01 to 2026-12-04) vs XAUUSD
-# generated: 2026-12-04
+# validation: corr=1.000 (weekly 1.000) beta=1.00 TE=0.0%/yr CAGR sim 10.38% vs real 10.38% (overlap 6601 d from 2000-08-30 to 2026-12-18) vs XAUUSD
+# generated: 2026-12-19
 # simulated-before: 2000-08-30
 date,close
 1968-04-01,37.782765
@@ -14751,4 +14751,14 @@ date,close
 2026-12-01,3627.699951
 2026-12-02,3679.500000
 2026-12-03,3770.899902
-2026-12-04,3761.500000
+2026-12-04,3783.300049
+2026-12-07,3784.800049
+2026-12-08,3797.100098
+2026-12-09,3801.800049
+2026-12-10,3745.800049
+2026-12-11,3743.699951
+2026-12-14,3689.600098
+2026-12-15,3738.100098
+2026-12-16,3638.800049
+2026-12-17,3734.600098
+2026-12-18,3677.899902

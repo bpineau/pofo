@@ -2,8 +2,8 @@
 # id: ERESMONDEM-NAV
 # name: ERES Xtrackers Actions Monde M (FCPE, PEE/PER) (official daily NAV, EUR)
 # method: official NAV history from the airfund.io delivery API (share code 990000135629, widget 41481ca4-919c-46c0-9ca1-41a880ff4e8e), as published by the management company; offline fallback of the live source and real segment of the ERESMONDEM recipe
-# validation: 685 NAVs, 2024-03-05 → 2026-12-02, checked against the catalog inception and a 45% per-NAV move bound
-# generated: 2026-12-04
+# validation: 695 NAVs, 2024-03-05 → 2026-12-16, checked against the catalog inception and a 45% per-NAV move bound
+# generated: 2026-12-19
 date,close
 2024-03-05,50.000000
 2024-03-06,49.990000
@@ -690,3 +690,13 @@ date,close
 2026-11-30,72.430000
 2026-12-01,73.020000
 2026-12-02,73.280000
+2026-12-03,73.630000
+2026-12-04,72.680000
+2026-12-07,71.920000
+2026-12-08,72.110000
+2026-12-09,72.080000
+2026-12-10,70.850000
+2026-12-11,70.740000
+2026-12-14,70.350000
+2026-12-15,69.470000
+2026-12-16,70.250000

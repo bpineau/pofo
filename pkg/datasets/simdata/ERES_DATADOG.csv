@@ -2,8 +2,8 @@
 # id: ERES_DATADOG
 # name: Actions Datadog C (FCPE): the DDOG share in EUR, wrapper charge 0.61 %/yr
 # method: DDOG (NASDAQ, no dividend) converted USD->EUR at the EURUSD spot from the 2019-09-19 IPO, less the FCPE's 0.61 %/yr charge; real weekly NAVs grafted from 2021-07-22; nothing before the IPO
-# validation: corr=0.847 (weekly 0.974) beta=0.86 TE=27.2%/yr CAGR sim 11.34% vs real 11.45% (overlap 364 d from 2021-07-22 to 2026-12-04) vs ERES_DATADOG
-# generated: 2026-12-04
+# validation: corr=0.835 (weekly 0.970) beta=0.85 TE=28.1%/yr CAGR sim 13.27% vs real 13.37% (overlap 374 d from 2021-07-22 to 2026-12-18) vs ERES_DATADOG
+# generated: 2026-12-19
 # simulated-before: 2021-07-22
 date,close
 2019-09-19,36.719050
@@ -833,3 +833,13 @@ date,close
 2026-11-30,161.530000
 2026-12-01,163.210000
 2026-12-02,175.130000
+2026-12-03,185.150000
+2026-12-04,179.580000
+2026-12-07,176.130000
+2026-12-08,167.370000
+2026-12-09,178.410000
+2026-12-10,177.390000
+2026-12-11,167.830000
+2026-12-14,160.080000
+2026-12-15,172.520000
+2026-12-16,185.520000

@@ -2,7 +2,7 @@
 # id: EUROGOV-LONG-DAILY
 # name: Long euro-area government bond total return (25+ segment, EUR, daily)
 # source: ECB daily euro-area 25y yield-curve point B.U2.EUR.4F.G_N_A.SV_C_YM.SR_25Y (~2004) run through TreasuryTR (24y par, modified duration ~17, vol-matched to DBXG); via DBnomics. Daily shape for EUROGOV-LONG-EUR.
-# generated: 2026-12-04
+# generated: 2026-12-19
 date,close
 2004-09-06,100.000000
 2004-09-07,100.181819
@@ -5691,3 +5691,9 @@ date,close
 2026-11-30,195.515670
 2026-12-01,194.547394
 2026-12-02,194.435996
+2026-12-03,195.638238
+2026-12-04,197.315936
+2026-12-07,197.401329
+2026-12-08,198.454647
+2026-12-09,197.485543
+2026-12-10,198.300411

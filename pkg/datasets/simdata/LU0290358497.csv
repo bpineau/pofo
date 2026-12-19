@@ -2,8 +2,8 @@
 # id: LU0290358497
 # name: Xtrackers EUR Overnight Rate Swap: EUR overnight cash
 # method: euro overnight rate compounded ACT/360 (ESTR from 2019-10, EONIA 1999-01 before it) less 0.10%/yr TER, extended by the 3-month EURCASH-EUR money-market index before the euro (1994->) and by the German money-market accrual DECASH-EUR before that (~1960); real XEON grafted from 2007
-# validation: corr=0.248 (weekly 0.931) beta=0.09 TE=0.3%/yr CAGR sim 0.77% vs real 0.78% (overlap 4929 d from 2007-06-28 to 2026-12-02) vs LU0290358497
-# generated: 2026-12-04
+# validation: corr=0.248 (weekly 0.931) beta=0.09 TE=0.3%/yr CAGR sim 0.77% vs real 0.78% (overlap 4935 d from 2007-06-28 to 2026-12-10) vs LU0290358497
+# generated: 2026-12-19
 # simulated-before: 2007-06-28
 date,close
 1959-12-31,9.209226
@@ -8824,4 +8824,14 @@ date,close
 2026-12-01,150.940000
 2026-12-02,150.967000
 2026-12-03,150.990000
-2026-12-04,151.022000
+2026-12-04,151.015000
+2026-12-07,151.013000
+2026-12-08,151.029000
+2026-12-09,151.045000
+2026-12-10,151.063000
+2026-12-11,151.102000
+2026-12-14,151.098000
+2026-12-15,151.119000
+2026-12-16,151.132000
+2026-12-17,151.160000
+2026-12-18,151.179000

@@ -2,7 +2,7 @@
 # id: EUROGOV-DAILY
 # name: Euro-area government bond total return (10-year benchmark, EUR, daily)
 # source: ECB daily euro-area 10y yield-curve point B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y (~2004) run through TreasuryTR (10y); via DBnomics. Daily shape for EUROGOV-EUR.
-# generated: 2026-12-04
+# generated: 2026-12-19
 date,close
 2004-09-06,100.000000
 2004-09-07,100.008266
@@ -5691,3 +5691,9 @@ date,close
 2026-11-30,166.510435
 2026-12-01,166.017285
 2026-12-02,165.999937
+2026-12-03,166.556424
+2026-12-04,167.187190
+2026-12-07,167.360751
+2026-12-08,167.751631
+2026-12-09,167.752377
+2026-12-10,168.185449
