@@ -144,7 +144,7 @@ var auditGroups = []struct {
 	{
 		Title: "Bonds and cash",
 		IDs: []string{"TLT", "IEF", "SHY", "IE00BSKRJZ44", "DTLA", "DTLETR", "DBXG", "MTH",
-			"LU1645380442", "LU1459801780", "IE00BGCSB447", "IE000RHYOR04", "LU0290358497"},
+			"MTI", "LU1645380442", "LU1459801780", "IE00BGCSB447", "IE000RHYOR04", "LU0290358497"},
 	},
 	{
 		Title: "Commodities",
@@ -180,6 +180,9 @@ var auditCaveats = map[string]string{
 	"MTH": "The observed DBXG donor follows a different index and country mix, with its own costs retained. " +
 		"Its sparse 2007-2009 closes limit daily statistics. The deep curve was calibrated to DBXG, so their " +
 		"junction is descriptive, not an independent validation; assess the donor against MTH and stress subperiods.",
+	"MTI": "Same-index, same-TER donor (IBCI, IE00B0M62X26) from 2005-11: -0.03 pt/yr level gap over 9.2 years " +
+		"and 0.982 weekly / 0.993 monthly correlation; the daily warn reflects Amsterdam vs Paris closing-quote noise " +
+		"on stressed sessions (e.g. March 2020) rather than tracking drift.",
 	"DTLETR": "The positive gap is expected: DTLE is a distributing share class whose NAV is a price return, " +
 		"missing its coupon (~3.1 %/yr measured), while the engine is a total return.",
 	"LU1662501532": "The engine already contains the sister class and the real quotes, so the live window holds " +

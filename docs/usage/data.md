@@ -127,6 +127,7 @@ first real quote, or else keeps its real quotes.
 |---|---|---|
 | World and US equity | `IWDASIM`, `URTHSIM`, `VTSIM`, `VTISIM` | 1969 (MSCI World), 1987 (all-world), 1962 (US total market) |
 | Treasuries | `TLTSIM`, `IEFSIM`, `ZROZSIM`, `SHYSIM` | 1953 to 1991 |
+| Inflation-linked bonds | `MTISIM`, `CHSNSIM`, `TIP1ESIM` | 2000 to 2005 |
 | Gold | `GOLDSIM` | 1968 |
 | Capital-efficient (stacked) funds | `NTSGSIM`, `NTSZSIM`, `GDESIM`, `RSSBSIM`, `RSSTSIM`, `MATESIM`, `MAETSIM`, `MAET-EURSIM` | 1968 to 2000 |
 | Small-cap value | `ZPRVSIM`, `AVWSSIM` | 1963, 1994 |

@@ -38,6 +38,7 @@ func All() []Recipe {
 		zrozRecipe(),
 		dbxgRecipe(),
 		mthRecipe(),
+		mtiRecipe(),
 		dbmfRecipe(),
 		dbmfpaRecipe(),
 		dbmfeRecipe(),
@@ -2762,6 +2763,66 @@ func mthBuild(f Fetcher, from time.Time) (*marketdata.Series, error) {
 	out.FullySimulated = true
 	out.Warnings = append(out.Warnings, "Before its own quotes, MTH uses DBXG with a different index and country mix, retaining the donor's costs; DBXG quotes are sparse in 2007-2009.")
 	return out, nil
+}
+
+const mtiDonor = "IE00B0M62X26"
+
+// mtiRecipe rebuilds the Amundi Euro Government Inflation-Linked Bond UCITS ETF
+// Acc (MTI, LU1650491282, EUR): its FT listing (MTI:PAR:EUR) starts in 2017-09
+// around the Luxembourg migration of the 2005-04 French FCP. Observed IBCI
+// (IE00B0M62X26) EUR accumulating FT closes extend it cleanly back to 2005-11.
+// Both ETFs track the identical Bloomberg Euro Government Inflation-Linked Bond
+// Index physically at the same 0.09 %/yr TER; over their 9.1-year live overlap
+// (2017-11..2026-12) they correlate 0.901 daily / 0.993 monthly with 0.72 %/yr
+// monthly tracking error, +0.03 pt/yr CAGR gap, and -16.16 % vs -16.20 % max
+// drawdown. Observed donor costs are retained with no fee adjustment.
+//
+// Considered and rejected: extending before 2005-11 via EUR-hedged US TIPS
+// (VIPSX, 2000-06->). Measured over 2005-11..2026-11 (252 months), EUR-hedged
+// VIPSX correlates only 0.584 monthly with IBCI (5.18 %/yr tracking error,
+// +0.80 pt/yr CAGR gap) because US TIPS miss euro-area sovereign spreads and
+// ECB inflation dynamics. Stopping at 2005-11-23 matches the euro 1-10 linker
+// sibling CHSN (LU1645380442) and respects the reliability bound.
+func mtiRecipe() Recipe {
+	return Recipe{
+		ID:              "MTI",
+		Name:            "Amundi Euro Govt Inflation-Linked Bond: same-index IBCI donor",
+		Method:          "observed IBCI (IE00B0M62X26) EUR accumulating FT closes from 2005-11 (same Bloomberg Euro Government Inflation-Linked Bond Index and 0.09%/yr TER, donor costs retained); real MTI (MTI:PAR:EUR) grafted from 2017-09",
+		Build:           mtiBuild,
+		ValidateAgainst: "MTI",
+		SpliceReal:      "MTI",
+		Donors:          []string{mtiDonor},
+	}
+}
+
+// mtiBuild preserves IBCI's observed EUR accumulating returns and costs verbatim.
+// A missing or reconstructed donor is an error rather than a silent fallback.
+func mtiBuild(f Fetcher, from time.Time) (*marketdata.Series, error) {
+	donor, err := f.Fetch(mtiDonor, from)
+	if err != nil {
+		return nil, fmt.Errorf("MTI donor %s: %w", mtiDonor, err)
+	}
+	if donor == nil || len(donor.Points) == 0 {
+		return nil, fmt.Errorf("MTI donor %s: empty history", mtiDonor)
+	}
+	if len(donor.Points) < 2 {
+		return nil, fmt.Errorf("MTI donor %s: need at least two observed quotes", mtiDonor)
+	}
+	if !donor.SimulatedBefore.IsZero() {
+		return nil, fmt.Errorf("MTI donor %s: observed quotes required, got reconstructed history", mtiDonor)
+	}
+	if donor.Currency != "EUR" {
+		return nil, fmt.Errorf("MTI donor %s: currency %q, want EUR", mtiDonor, donor.Currency)
+	}
+	pts := make([]marketdata.Point, len(donor.Points))
+	copy(pts, donor.Points)
+	return &marketdata.Series{
+		Symbol:   "MTI",
+		Name:     "MTI (IBCI same-index euro linker donor)",
+		Currency: "EUR",
+		Source:   "simdata",
+		Points:   pts,
+	}, nil
 }
 
 // indepEuropeRecipe backcasts Independance AM Europe Small (LU1832174962,

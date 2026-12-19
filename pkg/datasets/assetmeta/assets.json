@@ -10328,6 +10328,44 @@
     "as_of": "2026-10"
   },
   {
+    "id": "MTI",
+    "isin": "LU1650491282",
+    "aliases": [
+      "LYQ7"
+    ],
+    "name": "Amundi Euro Government Inflation-Linked Bond UCITS ETF Acc",
+    "ucits": true,
+    "eu_retail": true,
+    "source": "ft",
+    "xid": "1738751",
+    "currency": "EUR",
+    "fees": 0.09,
+    "since": "2017-11-23",
+    "asset_class": "inflation-linked-bond",
+    "underlying": "Euro-area government inflation-linked bonds (OATi, BTPei, Bonos-i, Bundei)",
+    "benchmark_index": "Bloomberg Euro Government Inflation-Linked Bond Index",
+    "strategy": "physical-replication",
+    "geography": {
+      "France": 40,
+      "Germany": 9,
+      "Italy": 34,
+      "Other eurozone": 1,
+      "Spain": 16
+    },
+    "sectors": null,
+    "distribution": "accumulating",
+    "leverage": 1,
+    "duration": 7.18,
+    "notes": "Accumulating euro-native all-maturity sovereign inflation-linked bond ETF (Bloomberg Euro Government Inflation-Linked All CPI Index, physical replication, 0.09%/yr TER, EUR 1.45bn AUM). Modified duration 7.18 years, yield 4.24%, 39 holdings, and issuer breakdown (France 40.37, Italy 34.31, Spain 15.81, Germany 9.04, cash/other 0.48) from the Amundi monthly factsheet (see as_of). Share class created 2017-11-23 upon Luxembourg migration of the 2005-04-14 French FCP; FT xid 1738751 (MTI:PAR:EUR) provides seamless daily EUR closes from 2017-09-25. Tracks the same index at the same 0.09% TER as IBCI (IE00B0M62X26), which backcasts it cleanly to 2005-11.",
+    "confidence": "high",
+    "sources": [
+      "https://www.amundietf.fr/pdfDocuments/monthly-factsheet/LU1650491282/FRA/FRA/RETAIL/ETF",
+      "https://www.justetf.com/en/etf-profile.html?isin=LU1650491282",
+      "https://markets.ft.com/data/etfs/tearsheet/summary?s=MTI:PAR:EUR"
+    ],
+    "as_of": "2026-11"
+  },
+  {
     "id": "VFINX",
     "isin": "US9229081081",
     "name": "Vanguard 500 Index Fund Investor Shares",

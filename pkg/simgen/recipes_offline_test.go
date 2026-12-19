@@ -186,6 +186,8 @@ func TestAllRecipesBuildOffline(t *testing.T) {
 		"DDOG": from(mkWave("DDOG", n, 6e-4, 0.030, 1.1, 0.4), n/2),
 		// Observed EUR donor required by the MTH recipe.
 		"DBXG": {Symbol: "DBXG", Source: "ft", Currency: "EUR", Points: mkWave("DBXG", n, 1e-4, 0.01, 0.7, 0.2).Points},
+		// Observed EUR donor required by the MTI recipe.
+		mtiDonor: {Symbol: mtiDonor, Source: "ft", Currency: "EUR", Points: ibci.Points},
 	}
 	fetcher := WithRefData(datasets.Refdata(), f)
 
