@@ -2,6 +2,8 @@ package main
 
 import (
 	"math"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -31,5 +33,27 @@ func TestAccruePaysTheLastMonthOnceClosed(t *testing.T) {
 		if last := got[len(got)-1].Date; len(got) == 3 && !last.Equal(mar) {
 			t.Errorf("last level dated %v, want %v", last, mar)
 		}
+	}
+}
+
+func TestReadAndParseBundesbankLocalFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "buba.csv")
+	body := "unit,percent\n" +
+		"1997-08-07,5.71,\n" +
+		"1997-08-08,.,\n" +
+		"2026-12-18,3.12,\n"
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := readBundesbank(path)
+	if err != nil {
+		t.Fatalf("readBundesbank: %v", err)
+	}
+	got, err := parseBundesbank(raw)
+	if err != nil {
+		t.Fatalf("parseBundesbank: %v", err)
+	}
+	if len(got) != 2 || got[0].val != 5.71 || got[1].val != 3.12 {
+		t.Fatalf("unexpected obs: %+v", got)
 	}
 }

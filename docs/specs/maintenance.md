@@ -121,9 +121,13 @@ clients with an Akamai HTTP 403 block, so the generators and rate client moved
 to the underlying primary sources: the Federal Reserve Board's own Data
 Download Program for `^FEDFUNDS` (H.15 `RIFSPFF_N.D`, 1954->) and the four
 daily FX snapshots (H.10), DBnomics `FED/H15/RIFSGFSM03_N.M` for `TBILL-3M`
-(1934->), EIA's `PET.zip` (`PET.RWTC.M`, 1986-> over the settled 1946-1985
+(`1934->`), EIA's `PET.zip` (`PET.RWTC.M`, 1986-> over the settled 1946-1985
 head) for `WTI-USD`, and the key-less BLS Public Data API v2 (`CUUR0000SA0`)
 for `cpi-us.csv`.
+Likewise, `api.statistiken.bundesbank.de` began redirecting non-browser clients
+to an Enodia anti-bot challenge (`/.enodia/challenge`) in late 2026; `cmd/gen-gbond-refdata`'s
+`-buba` flag therefore accepts a browser-downloaded CSV as a local path, matching
+`cmd/gen-gold-refdata`'s `-src`.
 
 `make cape` appends, after the mirror's last computed PE10, the ordinary CAPE
 column of the Data sheet of the `ie_data.xls` workbook linked from

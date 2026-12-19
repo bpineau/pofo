@@ -76,7 +76,7 @@
 // spreads were thin, and the daily German curve's freshness. Nothing here is
 // trusted on the strength of having downloaded cleanly.
 //
-// Usage: gen-gbond-refdata [-oecd URL] [-jgb URL] [-buba URL] [-dir path] [-dry] [-check=false]
+// Usage: gen-gbond-refdata [-oecd URL] [-jgb URL] [-buba URL|path] [-dir path] [-dry] [-check=false]
 package main
 
 import (
@@ -142,7 +142,7 @@ const jgbTenor = "10Y"
 func main() {
 	oecdBase := flag.String("oecd", refgen.OECDBase, "OECD SDMX API base URL")
 	jgbURL := flag.String("jgb", defaultJGB, "Ministry of Finance historical JGB rates CSV")
-	bubaURL := flag.String("buba", defaultBuba, "Bundesbank SDMX CSV of the daily 10-year federal securities yield")
+	bubaURL := flag.String("buba", defaultBuba, "Bundesbank SDMX CSV of the daily 10-year federal securities yield (URL or local path)")
 	dir := flag.String("dir", "pkg/datasets/refdata", "output refdata directory")
 	dry := flag.Bool("dry", false, "print coverage and checks without writing")
 	check := flag.Bool("check", true, "run the sanity checks before writing")
@@ -233,27 +233,49 @@ func fetchOECD(base string, keys ...string) map[string][]obs {
 	return out
 }
 
-// fetchBundesbank downloads one daily series from the Bundesbank's SDMX web
-// service as CSV and returns its observations in date order. The file opens
-// with a few metadata rows (title, unit, last update), then one row per
-// CALENDAR day, date first; a day without a value (a weekend, a holiday) reads
-// "." and is skipped.
-func fetchBundesbank(url string) []obs {
-	raw, err := refgen.Get(url)
+// fetchBundesbank reads one daily series from the Bundesbank's SDMX web
+// service (or a local CSV downloaded from it) and returns its observations in
+// date order. The file opens with a few metadata rows (title, unit, last
+// update), then one row per CALENDAR day, date first; a day without a value
+// (a weekend, a holiday) reads "." and is skipped.
+func fetchBundesbank(src string) []obs {
+	raw, err := readBundesbank(src)
 	if err != nil {
 		log.Fatalf("Bundesbank: %v", err)
 	}
+	out, err := parseBundesbank(raw)
+	if err != nil {
+		log.Fatalf("Bundesbank: %v", err)
+	}
+	return out
+}
+
+func readBundesbank(src string) ([]byte, error) {
+	if strings.HasPrefix(src, "http://") || strings.HasPrefix(src, "https://") {
+		return refgen.Get(src)
+	}
+	return os.ReadFile(src)
+}
+
+func parseBundesbank(raw []byte) ([]obs, error) {
 	var out []obs
 	for _, line := range strings.Split(string(raw), "\n") {
-		day, rest, ok := strings.Cut(strings.TrimSpace(line), ",")
+		line = strings.TrimSpace(line)
+		sep := ","
+		if !strings.Contains(line, ",") && strings.Contains(line, ";") {
+			sep = ";"
+		}
+		day, rest, ok := strings.Cut(line, sep)
 		if !ok {
 			continue
 		}
+		day = strings.Trim(strings.TrimSpace(day), `"`)
 		t, err := time.Parse(time.DateOnly, day)
 		if err != nil {
 			continue // a metadata row
 		}
-		value, _, _ := strings.Cut(rest, ",")
+		value, _, _ := strings.Cut(rest, sep)
+		value = strings.Trim(strings.TrimSpace(value), `"`)
 		v, err := strconv.ParseFloat(value, 64)
 		if err != nil {
 			continue // ".": no value that day
@@ -261,10 +283,10 @@ func fetchBundesbank(url string) []obs {
 		out = append(out, obs{date: t, val: v})
 	}
 	if len(out) < 2 {
-		log.Fatalf("Bundesbank: only %d usable observations", len(out))
+		return nil, fmt.Errorf("only %d usable observations", len(out))
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].date.Before(out[j].date) })
-	return out
+	return out, nil
 }
 
 // fetchJGB downloads the Ministry of Finance's historical JGB rate table and
