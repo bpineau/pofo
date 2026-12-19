@@ -118,7 +118,7 @@ func TestHedgeUSDToEUROvernightAndFallback(t *testing.T) {
 }
 
 func TestAHLOverlayBuildSplicesAHLTAndScalesTargets(t *testing.T) {
-	// Synthetic 3-year daily calendar: AHLPX runs 2021..2025, AHLT starts 2023-09.
+	// Synthetic 6-year daily calendar: AHLPX runs 2019..2025, AHLT starts 2023-09.
 	// With zero cash rate, AHLT has +0.3%/day returns (distinct from AHLPX's +0.1%/day)
 	// so we can verify both the splice date and the exact target-vol scaling ratios
 	// (0.80x AHLT / 1.20x AHLPX for MATE 12%; 0.67x AHLT / 1.00x AHLPX for MAET 10%).
