@@ -2,7 +2,7 @@
 # id: TREASURY-INT-DAILY
 # name: US intermediate-term Treasury total return (5-year CMT, daily), DAILY SHAPE series
 # source: Federal Reserve H.15 5-year constant maturity, nominal, business-daily (FED/H15/RIFLGFCY05_N.B), via DBnomics, run through simgen.TreasuryTR (5-year par bond, no fee), 1962-01-02 onwards. LEVELS ARE NOT AUTHORITATIVE: used as the intra-month daily shape behind the TREASURY-INT-USD monthly anchors (simgen dailyShape/anchorShape) and as the same-index reference the Vanguard intermediate-Treasury donor is graded against (simgen trackIndex), which is why it runs to the present rather than stopping at that donor's inception.
-# generated: 2026-12-04
+# generated: 2026-12-19
 date,close
 1962-01-02,100.000000
 1962-01-03,100.055282
@@ -16203,3 +16203,24 @@ date,close
 2026-11-05,3312.919525
 2026-11-06,3306.095847
 2026-11-09,3303.028612
+2026-11-10,3283.334578
+2026-11-12,3264.289939
+2026-11-13,3260.492234
+2026-11-16,3268.887403
+2026-11-17,3273.584095
+2026-11-18,3275.444183
+2026-11-19,3280.151432
+2026-11-20,3302.051294
+2026-11-23,3299.015181
+2026-11-24,3306.642917
+2026-11-25,3312.846931
+2026-11-27,3300.701193
+2026-11-30,3299.113306
+2026-12-01,3280.927220
+2026-12-02,3278.519832
+2026-12-03,3277.538676
+2026-12-04,3287.949668
+2026-12-07,3290.687193
+2026-12-08,3289.693320
+2026-12-09,3300.156048
+2026-12-10,3300.587937

@@ -1,7 +1,7 @@
 # pofo simdata v1
 # id: WTI-ER-USD
 # name: WTI crude oil, rolled futures EXCESS return (USD, daily, base 100)
-# source: long first-nearby NYMEX WTI, rolled into the second nearby over the fifth to ninth business day of each month (the S&P GSCI schedule), from EIA daily settlement prices RCLC1/RCLC2 (https://api.eia.gov/bulk/PET.zip). EXCESS return: the futures position alone, NO collateral interest; fund it with TBILL-3M for a total return. EIA discontinued both contract series after 2024-04-05, which is where this file ends. Regenerate with cmd/gen-wti-refdata.
+# source: long first-nearby NYMEX WTI, rolled into the second nearby over the fifth to ninth business day of each month (the S&P GSCI schedule), from EIA daily settlement prices RCLC1/RCLC2 (https://www.eia.gov/opendata/bulk/PET.zip). EXCESS return: the futures position alone, NO collateral interest; fund it with TBILL-3M for a total return. EIA discontinued both contract series after 2024-04-05, which is where this file ends. Regenerate with cmd/gen-wti-refdata.
 # ends: 2024-04-05 (EIA discontinued its NYMEX contract series RCLC1/RCLC2 there)
 date,close
 1985-01-02,100.000000
