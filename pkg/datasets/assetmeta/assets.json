@@ -10960,7 +10960,7 @@
     "name": "iMGP DBi Managed Futures R EUR HP ETF (EUR-hedged)",
     "ucits": true,
     "eu_retail": true,
-    "source": "yahoo",
+    "source": "imgp",
     "xid": "",
     "currency": "EUR",
     "fees": 0.75,
@@ -10973,14 +10973,14 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "notes": "EUR-HEDGED share class of the same iMGP DBi managed-futures sub-fund as DBMFE (LU2951555403, unhedged EUR) and LU2951555585 (USD): one portfolio, three classes, all at 0.75%/yr. The hedge costs the USD-EUR carry gap (SOFR minus ESTR: 1.46%/yr at 2026-08, 1.50%/yr averaged over 2019-10..2026-08, near zero over 2000-2014) plus forward-roll frictions, and removes ~3 points of volatility and the drawdowns EURUSD added (backcast 1996-2026: vol 12.7% vs 15.6%, MaxDD -21.6% vs -25.2%, CAGR 8.96% vs 9.52%). TWO THINGS THE 0.75% PIN DOES NOT COVER, both verified on the issuer documents 2026-08: prospectus section 10.3 lets an 'HP' hedged class carry up to a further 0.10%/yr of currency risk management fee, and the 0.75% itself is an estimate carried over from the unhedged class because this one was born 2026-05-13 and has never closed a financial year. REGISTERED FOR SALE IN FRANCE SINCE 2026-09: the issuer's per-class Registered Locations widget, which gave DE, DK, FI, IT, LU, SE in 2026-08 (KID languages DA/DE/FI/IT/SV then), now lists DE, DK, FI, FR, IT, LU, SE; check that a French broker actually lists the line before relying on it. Class AUM EUR 18m on justETF (2026-09), Xetra only. justETF files this class and DBMFE as 'Synthetic (Swap-based)'; the audited portfolio is PHYSICAL (US Treasury bills, listed futures, two delta-one commodity notes). The fund-class alternative into the identical hedged book is LU2604697206 at 1.12%/yr: 37bp/yr more, for one closed financial year of real costs.",
+    "notes": "EUR-HEDGED share class of the same iMGP DBi managed-futures sub-fund as DBMFE (LU2951555403, unhedged EUR) and LU2951555585 (USD): one portfolio, three classes, all at 0.75%/yr. The hedge costs the USD-EUR carry gap (SOFR minus ESTR: 1.46%/yr at 2026-08, 1.50%/yr averaged over 2019-10..2026-08, near zero over 2000-2014) plus forward-roll frictions, and removes ~3 points of volatility and the drawdowns EURUSD added (backcast 1996-2026: vol 12.7% vs 15.6%, MaxDD -21.6% vs -25.2%, CAGR 8.96% vs 9.52%). QUOTED FROM ISSUER OFFICIAL NAV (imgp): the Xetra listing (MFEH.DE) trades on thin volume (35 zero-volume sessions out of 158 between May and December 2026) and suffers severe secondary-market premiums over NAV (+2% to +8.2%, e.g. 114.94 vs 106.26 NAV on 2026-10-07), inflating exchange volatility to ~20.7% vs ~11.0% on the official EUR NAV. TWO THINGS THE 0.75% PIN DOES NOT COVER, both verified on the issuer documents 2026-08: prospectus section 10.3 lets an 'HP' hedged class carry up to a further 0.10%/yr of currency risk management fee, and the 0.75% itself is an estimate carried over from the unhedged class because this one was born 2026-05-13 and has never closed a financial year. REGISTERED FOR SALE IN FRANCE SINCE 2026-09: the issuer's per-class Registered Locations widget, which gave DE, DK, FI, IT, LU, SE in 2026-08 (KID languages DA/DE/FI/IT/SV then), now lists DE, DK, FI, FR, IT, LU, SE; check that a French broker actually lists the line before relying on it. Class AUM EUR 18m on justETF (2026-09), Xetra only. justETF files this class and DBMFE as 'Synthetic (Swap-based)'; the audited portfolio is PHYSICAL (US Treasury bills, listed futures, two delta-one commodity notes). The fund-class alternative into the identical hedged book is LU2604697206 at 1.12%/yr: 37bp/yr more, for one closed financial year of real costs.",
     "confidence": "high",
     "sources": [
       "https://www.imgp.com/fund/LU3359622902/",
       "https://www.justetf.com/en/etf-profile.html?isin=LU3359622902"
     ],
-    "as_of": "2026-09",
-    "symbol": "MFEH.DE",
+    "as_of": "2026-12",
+    "symbol": "",
     "currency_hedged": true,
     "hedged_to": "EUR",
     "currency_exposure": {

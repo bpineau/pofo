@@ -167,7 +167,11 @@ func TestWarmupIDsAllPinned(t *testing.T) {
 				t.Errorf("%s: missing FT xid", id)
 			}
 		case "imgp":
-			if !IsISIN(id) || res.Currency == "" {
+			isin := id
+			if !IsISIN(isin) {
+				isin = catalogByID()[id].ISIN
+			}
+			if !IsISIN(isin) || res.Currency == "" {
 				t.Errorf("%s: iMGP requires the share class ISIN and currency", id)
 			}
 		case "airfund":

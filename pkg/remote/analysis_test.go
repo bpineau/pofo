@@ -3,7 +3,13 @@ package remote
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"math"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -108,5 +114,69 @@ func TestComparisonRejectsDisjointQuotedCalendars(t *testing.T) {
 	_, err := s.Execute(context.Background(), "analyze_portfolio", []byte(`{"portfolios":[{"holdings":[{"id":"AAA","weight_pct":100}]},{"holdings":[{"id":"BBB","weight_pct":100}]}]}`))
 	if err == nil || publicError(err).Code != "no_common_period" {
 		t.Fatalf("compared different calendars: %v", err)
+	}
+}
+
+// Remote tools set ExactOnly on every fetch; catalog-pinned FT assets (MTH,
+// DBMFE) must still use their curated FT pin in both cached_or_fetch and
+// cache_only, never falling through to bare Yahoo tickers or stale legacy
+// unprefixed cache files.
+func TestRemoteCatalogPinsHonorFTAndIgnoreLegacyCache(t *testing.T) {
+	dir := t.TempDir()
+	// Seed a stale legacy DBMFE.json (pre-source-prefix) and a stray MTH.json.
+	staleBody := `{"v":3,"symbol":"DBMFE","name":"Old","currency":"EUR","source":"ft","requested_from":"2000-01-01","fetched_at":"2025-01-01T00:00:00Z","dates":["2025-06-01","2025-06-02"],"closes":[100,101]}`
+	if err := os.WriteFile(filepath.Join(dir, "DBMFE.json"), []byte(staleBody), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "MTH.json"), []byte(strings.ReplaceAll(staleBody, "DBMFE", "MTH")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var dates, vals []string
+	start := time.Date(2025, 1, 2, 0, 0, 0, 0, time.UTC)
+	for i := 0; i < 80; i++ {
+		d := start.AddDate(0, 0, i)
+		dates = append(dates, fmt.Sprintf("%q", d.Format("2006-01-02T15:04:05")))
+		vals = append(vals, fmt.Sprintf("%.2f", 100+float64(i)*0.2))
+	}
+	ftPayload := fmt.Sprintf(`{"Dates":[%s],"Elements":[{"Currency":"EUR","ComponentSeries":[{"Type":"Close","Values":[%s]}]}]}`,
+		strings.Join(dates, ","), strings.Join(vals, ","))
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/data/chartapi/series", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(ftPayload))
+	})
+	mux.HandleFunc("/v8/finance/chart/MTH", func(w http.ResponseWriter, r *http.Request) {
+		t.Error("remote analyze_assets must never query bare Yahoo MTH")
+		http.Error(w, "unexpected", http.StatusInternalServerError)
+	})
+	mux.HandleFunc("/v8/finance/chart/DBMFE", func(w http.ResponseWriter, r *http.Request) {
+		t.Error("remote analyze_assets must never query bare Yahoo DBMFE")
+		http.Error(w, "unexpected", http.StatusNotFound)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	c := marketdata.NewClient(dir)
+	c.ChartBase, c.SearchBase, c.StooqBase = srv.URL, srv.URL, srv.URL
+	c.FTBase, c.BoursoramaBase, c.MorningstarBase = srv.URL, srv.URL, srv.URL
+	c.JustETFBase, c.AirfundBase, c.IMGPBase = srv.URL, srv.URL, srv.URL
+
+	svc := New(c, "test")
+	for _, policy := range []string{"cached_or_fetch", "cache_only"} {
+		body := fmt.Sprintf(`{"ids":["MTH","DBMFE"],"sections":["statistics"],"data_policy":%q}`, policy)
+		res, err := svc.Execute(context.Background(), "analyze_assets", []byte(body))
+		if err != nil {
+			t.Fatalf("policy=%s: %v", policy, err)
+		}
+		assets := res.Data.(AssetsData).Assets
+		for _, a := range assets {
+			if a.Provenance == nil || a.Provenance.Source != "ft" || a.Provenance.Currency != "EUR" {
+				t.Fatalf("policy=%s %s: provenance=%+v, want ft EUR", policy, a.RequestedID, a.Provenance)
+			}
+			if a.Provenance.Window.To != "2025-03-22" {
+				t.Fatalf("policy=%s %s: window=%+v, want fresh FT end 2025-03-22", policy, a.RequestedID, a.Provenance.Window)
+			}
+		}
 	}
 }

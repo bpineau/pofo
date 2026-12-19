@@ -3600,11 +3600,10 @@ func mfehRecipe() Recipe {
 			"hedged to EUR via the FX-hedge identity (- USD overnight SOFR/FedFunds + EUR overnight ESTR/EONIA, ^IRX/EURCASH-EUR before); real MFEH grafted from its 2026-05 inception",
 		Donors: append([]string{"DBMF"}, dbiDonors...),
 		Build:  mfehBuild,
-		// ValidateAgainst deliberately empty at 2026-08: the class is weeks
-		// old and its real NAVs fall 3 points short of the 60-point overlap
-		// the grader requires. Re-add `ValidateAgainst: "MFEH"` at the next
-		// regeneration; the real quotes are already grafted meanwhile.
-		SpliceReal: "MFEH",
+		// Real series is iMGP's official daily EUR NAV (LU3359622902) rather
+		// than the thin Xetra listing, which suffers multi-percent premiums.
+		ValidateAgainst: "MFEH",
+		SpliceReal:      "MFEH",
 	}
 }
 

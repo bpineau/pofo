@@ -271,22 +271,22 @@ func (c *Client) Cached(id string) bool {
 	base, _ := SplitSim(id)
 	canonical := CanonicalID(base)
 	from := resolveFrom()
-	if _, ok := c.loadCache(canonical, from); ok {
-		return true
-	}
-	res, ok := c.loadResolution(canonical)
-	if !ok {
+	if res, ok := c.loadResolution(canonical); ok {
+		// A fund source caches under the source AND the caller's identifier
+		// (sourceCacheID); only Yahoo caches under the resolved symbol. Check
+		// the resolution before any bare canonical file so a stray unprefixed
+		// file (e.g. legacy DBMFE.json or colliding MTH.json) cannot mask a
+		// missing pinned cache entry.
+		if res.Source != "" && res.Source != "yahoo" {
+			_, ok := c.loadCache(sourceCacheID(res.Source, canonical, false), from)
+			return ok
+		}
+		if res.Symbol != "" {
+			_, ok := c.loadCache(res.Symbol, from)
+			return ok
+		}
 		return false
 	}
-	// A fund source caches under the source AND the caller's identifier
-	// (sourceCacheID); only Yahoo caches under the resolved symbol.
-	if res.Source != "" && res.Source != "yahoo" {
-		_, ok := c.loadCache(sourceCacheID(res.Source, canonical, false), from)
-		return ok
-	}
-	if res.Symbol != "" {
-		_, ok := c.loadCache(res.Symbol, from)
-		return ok
-	}
-	return false
+	_, ok := c.loadCache(canonical, from)
+	return ok
 }

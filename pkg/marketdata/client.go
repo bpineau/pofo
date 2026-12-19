@@ -372,9 +372,17 @@ func replacesShort(short, s *Series, from time.Time, spec fetchSpec) bool {
 // is never resolved by name: the fallback keeps only listings of the symbol
 // itself, and a cached resolution to anything else is ignored (see
 // withdrawnIndexSymbols for why).
+//
+// Curated catalog pins are authoritative and are never discarded by exactOnly.
+// When a catalog-pinned ticker's source fails, it never falls through to a bare
+// Yahoo quote of the same ticker (which can collide with an unrelated US equity
+// such as MTH or MTI); online re-resolution searches by the catalog ISIN alone.
 func (c *Client) fetchTicker(ctx context.Context, ticker string, from time.Time, spec fetchSpec) (*Series, error) {
 	if isIndexSymbol(ticker) {
 		spec.exactOnly = true
+	}
+	if _, pinned := catalogResolution(ticker); pinned {
+		return c.fetchPinnedTicker(ctx, ticker, from, spec)
 	}
 	// Under exactOnly a cached resolution obeys the rule a fresh search does
 	// (exactMiss in resolveBest): a listing of the ticker itself, or nothing.
@@ -430,6 +438,63 @@ func (c *Client) fetchTicker(ctx context.Context, ticker string, from time.Time,
 	return resolved, nil
 }
 
+// fetchPinnedTicker fetches a non-ISIN catalogued asset through its curated
+// catalog pin. Unlike an uncatalogued ticker, exactOnly never rejects the pin,
+// and a failed pin never falls through to a bare Yahoo lookup of ticker (which
+// would resolve colliding EU tickers like MTH or MTI to unrelated US equities,
+// or serve stale pre-prefix cache files). When online and the catalog record
+// carries an ISIN, fallback re-resolution searches by that ISIN alone.
+func (c *Client) fetchPinnedTicker(ctx context.Context, ticker string, from time.Time, spec fetchSpec) (*Series, error) {
+	short, ok, offCurrency, pinErr := c.cachedResolutionHistoryResult(ctx, ticker, from, spec)
+	if ok {
+		return short, nil
+	}
+	if c.Offline || cacheOnly(ctx) {
+		if short != nil {
+			return short, nil
+		}
+		if offCurrency {
+			return nil, fmt.Errorf("ticker %s: %w (%v)", ticker, ErrWrongCurrency, pinErr)
+		}
+		if pinErr != nil {
+			return nil, pinErr
+		}
+		return nil, fmt.Errorf("%s: %w", ticker, ErrOffline)
+	}
+	e := catalogByID()[ticker]
+	if e.ISIN == "" {
+		if short != nil {
+			return short, nil
+		}
+		if offCurrency {
+			return nil, fmt.Errorf("ticker %s: %w (%v)", ticker, ErrWrongCurrency, pinErr)
+		}
+		if pinErr != nil {
+			return nil, pinErr
+		}
+		return nil, noUsableSource("ticker", ticker, nil, false)
+	}
+	resolved, _, failures, verdict := c.resolveBest(ctx, e.ISIN, from, "", spec)
+	verdict.offCurrency = verdict.offCurrency || offCurrency
+	if pinErr != nil {
+		failures = append([]string{pinErr.Error()}, failures...)
+		if !offCurrency {
+			verdict.note(pinErr)
+		}
+	}
+	if !replacesShort(short, resolved, from, spec) {
+		if short != nil {
+			return short, nil
+		}
+		if verdict.offCurrency {
+			return nil, fmt.Errorf("ticker %s: %w (%s)",
+				ticker, ErrWrongCurrency, strings.Join(failures, "; "))
+		}
+		return nil, noUsableSource("ticker", ticker, failures, verdict.absentOnly)
+	}
+	return resolved, nil
+}
+
 // isIndexAsset reports whether a canonical id is a catalog "index" asset: a
 // non-investable benchmark (MSCIWORLD, SP500) whose series is served straight
 // from its embedded total-return reconstruction rather than any live source.
@@ -467,21 +532,30 @@ func (c *Client) fetchIndexAsset(canonical string, from time.Time, spec fetchSpe
 // cachedResolutionHistory serves an identifier from its cached resolution,
 // reporting false when it must be re-resolved.
 func (c *Client) cachedResolutionHistory(ctx context.Context, id string, from time.Time, spec fetchSpec) (*Series, bool) {
-	res, ok := c.loadResolution(id)
-	if !ok {
-		return nil, false
+	s, ok, _, _ := c.cachedResolutionHistoryResult(ctx, id, from, spec)
+	return s, ok
+}
+
+// cachedResolutionHistoryResult is cachedResolutionHistory with the reason a
+// pinned/cached resolution was not accepted (currency refusal vs fetch error),
+// so fetchPinnedTicker can preserve ErrWrongCurrency and source errors without
+// falling through to a colliding bare ticker.
+func (c *Client) cachedResolutionHistoryResult(ctx context.Context, id string, from time.Time, spec fetchSpec) (s *Series, ok, offCurrency bool, err error) {
+	res, found := c.loadResolution(id)
+	if !found {
+		return nil, false, false, nil
 	}
 	if !spec.currencyOK(res.Currency) {
-		c.Logf("cached resolution for %s is quoted in %s, want %s: resolving again…",
+		c.Logf("cached resolution for %s is quoted in %s, want %s: resolving again...",
 			id, res.Currency, spec.wantCurrency)
-		return nil, false
+		return nil, false, true, fmt.Errorf("%s: quotes in %s, want %s", id, res.Currency, spec.wantCurrency)
 	}
-	s, err := c.historyForResolution(ctx, id, res, from, spec.raw)
-	if err == nil && res.Source == "airfund" && len(s.Points) > 0 && spec.currencyOK(s.Currency) {
-		// A NAV feed is as long as the fund is old and has no other source:
-		// re-resolving a short one would only search for a listing that does
-		// not exist.
-		return s, true
+	s, err = c.historyForResolution(ctx, id, res, from, spec.raw)
+	if err == nil && (res.Source == "airfund" || res.Source == "imgp") && len(s.Points) > 0 && spec.currencyOK(s.Currency) {
+		// An issuer NAV feed is as long as the share class is old and is pinned
+		// specifically to avoid illiquid or nonexistent exchange listings:
+		// re-resolving a short one would only search for a worse source.
+		return s, true, false, nil
 	}
 	if err == nil && len(s.Points) > 0 && spec.currencyOK(s.Currency) &&
 		(youngCatalogPin(id) || c.Offline || cacheOnly(ctx)) {
@@ -489,31 +563,31 @@ func (c *Client) cachedResolutionHistory(ctx context.Context, id string, from ti
 		// under minGoodPoints trading days; offline lookups cannot search
 		// anyway. Accept the cached/pinned series without triggering a full
 		// network re-resolution on every call.
-		return s, true
+		return s, true, false, nil
 	}
 	if err == nil && goodFor(s, from) && !spec.currencyOK(s.Currency) {
 		// A legacy resolution file may lack the currency; the series knows.
-		c.Logf("cached history for %s is quoted in %s, want %s: resolving again…",
+		c.Logf("cached history for %s is quoted in %s, want %s: resolving again...",
 			id, s.Currency, spec.wantCurrency)
-		return nil, false
+		return nil, false, true, fmt.Errorf("%s: quotes in %s, want %s", id, s.Currency, spec.wantCurrency)
 	}
 	if err == nil && goodFor(s, from) {
-		return s, true
+		return s, true, false, nil
 	}
 	if err != nil {
-		c.Logf("warning: cached source for %s no longer responds (%v), resolving again…", id, err)
-		return nil, false
+		c.Logf("warning: cached source for %s no longer responds (%v), resolving again...", id, err)
+		return nil, false, false, err
 	}
 	if !spec.currencyOK(s.Currency) {
-		c.Logf("cached history for %s is quoted in %s, want %s: resolving again…",
+		c.Logf("cached history for %s is quoted in %s, want %s: resolving again...",
 			id, s.Currency, spec.wantCurrency)
-		return nil, false
+		return nil, false, true, fmt.Errorf("%s: quotes in %s, want %s", id, s.Currency, spec.wantCurrency)
 	}
-	c.Logf("warning: cached history for %s is too short (%d quotes), resolving again…", id, len(s.Points))
+	c.Logf("warning: cached history for %s is too short (%d quotes), resolving again...", id, len(s.Points))
 	if len(s.Points) > 0 {
-		return s, false // keep as fallback if re-resolution finds nothing deeper
+		return s, false, false, nil // keep as fallback if re-resolution finds nothing deeper
 	}
-	return nil, false
+	return nil, false, false, nil
 }
 
 // adoptResolution persists a freshly won resolution and logs it.
@@ -590,8 +664,10 @@ func (c *Client) resolveBest(ctx context.Context, query string, from time.Time, 
 		}
 		i := slotOther
 		switch {
-		case preferBase == "": // ISIN: only depth matters
+		case preferBase == "" && fund: // ISIN: funds beat namesake equities if a search mixes types
 			i = slotSameFund
+		case preferBase == "":
+			i = slotSame
 		case sameBase && fund:
 			i = slotSameFund
 		case sameBase:

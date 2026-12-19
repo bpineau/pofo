@@ -9,9 +9,16 @@ import (
 )
 
 // fetchIMGP reads the unrebased share-class NAV in the issuer's fund chart.
-// The exchange listing can carry the last trade forward for weeks.
+// The exchange listing can carry the last trade forward for weeks or trade at
+// wide premiums to NAV on thin volume.
 func (c *Client) fetchIMGP(ctx context.Context, id string, res resolution, from time.Time) (*Series, error) {
-	body, err := c.get(ctx, c.IMGPBase+"/fund/"+id+"/")
+	isin := id
+	if !IsISIN(isin) {
+		if e, ok := catalogByID()[id]; ok && IsISIN(e.ISIN) {
+			isin = e.ISIN
+		}
+	}
+	body, err := c.get(ctx, c.IMGPBase+"/fund/"+isin+"/")
 	if err != nil {
 		return nil, err
 	}
@@ -32,7 +39,7 @@ func (c *Client) fetchIMGP(ctx context.Context, id string, res resolution, from 
 	if err := read("fund", &fund); err != nil {
 		return nil, err
 	}
-	if fund.ISIN != id || fund.Currency == "" || fund.Currency != res.Currency {
+	if fund.ISIN != isin || fund.Currency == "" || fund.Currency != res.Currency {
 		return nil, fmt.Errorf("iMGP %s: unexpected share class %q (%q)", id, fund.ISIN, fund.Currency)
 	}
 	inception, err := time.Parse(time.DateOnly, fund.Inception)

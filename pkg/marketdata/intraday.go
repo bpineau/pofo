@@ -89,10 +89,16 @@ func (c *Client) yahooSymbol(ctx context.Context, id string) (string, bool) {
 		}
 		return "", false
 	}
-	// A catalog entry pinned to a source Yahoo knows nothing about (an FCPE
-	// NAV feed, an embedded reconstruction) is not a Yahoo symbol either.
-	if e, ok := catalogByID()[canonical]; ok && e.Source != "yahoo" && e.Source != "stooq" && e.Source != "" {
-		return "", false
+	// A catalog entry pinned to Yahoo uses its pinned Yahoo symbol (e.g.
+	// FOLOW -> EEAU.DE, XAUUSD -> GC=F); one pinned to a source Yahoo knows
+	// nothing about (FT, iMGP, Airfund, embedded index) is never a Yahoo symbol.
+	if e, ok := catalogByID()[canonical]; ok {
+		if e.Source == "yahoo" && e.Symbol != "" {
+			return e.Symbol, true
+		}
+		if e.Source != "yahoo" && e.Source != "stooq" && e.Source != "" {
+			return "", false
+		}
 	}
 	return canonical, true
 }
