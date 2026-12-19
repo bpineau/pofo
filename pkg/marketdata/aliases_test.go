@@ -41,14 +41,23 @@ func TestCanonicalIndexNoConflicts(t *testing.T) {
 	}
 	// Per-entry catalog aliases work.
 	for alias, want := range map[string]string{
-		"GOLD":  "XAUUSD",
-		"WTI":   "CL=F",
-		"BHMG":  "GG00BQBFY362",
-		"DJXXF": "DE0002635307",
-		"CRRY":  "XS3022291473",
-		"CW8":   "LU1681043599",
-		"IWDA":  "IE00B4L5Y983", // ticker from the embedded list
-		"NTSG":  "IE00077IIPQ8",
+		"GOLD":     "XAUUSD",
+		"WTI":      "CL=F",
+		"BHMG":     "GG00BQBFY362",
+		"DJXXF":    "DE0002635307",
+		"CRRY":     "XS3022291473",
+		"CW8":      "LU1681043599",
+		"IWDA":     "IE00B4L5Y983", // ticker from the embedded list
+		"NTSG":     "IE00077IIPQ8",
+		"FOLOW":    "FOLOW",
+		"EEAU":     "FOLOW",
+		"EEAU.DE":  "FOLOW",
+		"FOLOW.PA": "FOLOW",
+		"MAET":     "IE000GZJ7UA4",
+		"MAET-USD": "IE000GZJ7UA4",
+		"MAET-EUR": "IE000BS31R00",
+		"MATE.MI":  "IE000BS31R00",
+		"MATE":     "MATE",
 	} {
 		if got := CanonicalID(alias); got != want {
 			t.Errorf("CanonicalID(%q) = %q, want %q", alias, got, want)
@@ -102,6 +111,10 @@ func TestSplitSim(t *testing.T) {
 		"VOOSIM":                 {"VOO", true},
 		"WINTON-TREND-EQUITYSIM": {"WINTON-TREND-EQUITY", true},
 		"IE000O1VI174SIM":        {"IE000O1VI174", true},
+		"FOLOWSIM":               {"FOLOW", true},
+		"MAETSIM":                {"MAET", true},
+		"MAET-EURSIM":            {"MAET-EUR", true},
+		"MATESIM":                {"MATE", true},
 		"NTSG":                   {"NTSG", false},
 		"GOLD":                   {"GOLD", false}, // does not end in SIM
 		"SIM":                    {"SIM", false},  // empty base forbidden
@@ -124,6 +137,19 @@ func TestKnownLocal(t *testing.T) {
 		{"IE00B0M62X26", true}, // catalog ISIN (IBCI)
 		{"GOLDSIM", true},      // SIM suffix on a catalog alias
 		{"IWDA", true},         // embedded European ticker
+		{"FOLOW", true},        // catalog id
+		{"FOLOWSIM", true},     // SIM suffix on catalog id
+		{"EEAU", true},         // FOLOW Xetra alias
+		{"EEAUSIM", true},      // SIM suffix on FOLOW Xetra alias
+		{"LU3307218399", true}, // FOLOW ISIN
+		{"MAET", true},         // catalog alias (USD UCITS)
+		{"MAETSIM", true},      // SIM suffix on catalog alias
+		{"MAET-EUR", true},     // catalog alias (EUR-hedged UCITS)
+		{"MAET-EURSIM", true},  // SIM suffix on EUR-hedged alias
+		{"IE000GZJ7UA4", true}, // MAET USD ISIN
+		{"IE000BS31R00", true}, // MAET EUR-hedged ISIN
+		{"MATE", true},         // US twin catalog id
+		{"MATESIM", true},      // SIM suffix on US twin
 		{"ZZZNOTANID", false},  // unknown
 		{"^GSPC", false},       // quote symbols are deliberately not local
 		{"", false},

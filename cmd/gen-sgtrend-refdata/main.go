@@ -41,7 +41,7 @@
 // trend index is the one the Return Stacked funds name on their trend sleeve;
 // the CTA index is the one the DBi replication funds set out to reproduce.
 //
-// # Two channels, and why both are fetched
+// # Two channels, and what replaced the retired dashboard CSV
 //
 // The full-precision channel is the calculation agent's own daily dump, a
 // legacy BIFF8 workbook (Dstamp as an Excel serial, ROR and VAMI at six
@@ -51,18 +51,25 @@
 //	dump=excelDaily  prog_cod=FT90004127 (trend) or calyon (CTA)
 //	return_option=since_inception
 //
-// The second channel is the publisher's own dashboard file, plain CSV with the
-// daily levels of both indices rounded to two decimals:
+// Through 2026-09 the second channel was the publisher's own dashboard file,
+// plain CSV with the daily levels of both indices rounded to two decimals
+// (4.nav.csv). Societe Generale retired that CSV (HTTP 404) and moved full
+// daily downloads behind SG Markets, while keeping its live daily XML summary
+// feeds public:
 //
-//	https://wholesale.banking.societegenerale.com/fileadmin/indices_feeds/ti_screen/data/4.nav.csv
+//	https://cib.societegenerale.com/fileadmin/indices_feeds/CTAT.xml
+//	https://cib.societegenerale.com/fileadmin/indices_feeds/CTA.xml
 //
-// Neither is a copy of the other, and a silent layout change in either would
-// otherwise ship as data, so this generator downloads both and refuses to write
-// a series unless every SETTLED common daily return agrees to within that
-// series' own tolerance over at least minCommonDays days, AND the disagreement
-// compounded over that settled window stays under its drift gate. The two
-// tolerances are not the same, and the difference is a finding rather than a
-// convenience: see the series table.
+// When -check is not supplied, each refresh cross-checks the calculation
+// agent's workbook on two fronts:
+//   - history continuity: every settled day of the already-bundled file
+//     (previously cross-checked against 4.nav.csv over 2000-2026) must still
+//     agree within the series' daily-return and cumulative-drift gates;
+//   - live tail: the latest trade_date, MTD and YTD published in SG's XML feed
+//     must agree with the calculation agent's workbook within tailReturnGap.
+//
+// Passing -check with a dashboard CSV URL or file still runs the original
+// day-by-day CSV cross-check.
 //
 // # The live tail is provisional, and is graded as such
 //
@@ -105,12 +112,13 @@
 // bundles them as reference series for a research reconstruction of fund
 // histories, which is not that use.
 //
-// Usage: gen-sgtrend-refdata [-src URL] [-check URL] [-dir path] [-dry] [-only ID]
+// Usage: gen-sgtrend-refdata [-src URL] [-check URL] [-xml URL] [-dir path] [-dry] [-only ID]
 package main
 
 import (
 	"bytes"
 	"encoding/csv"
+	"encoding/xml"
 	"flag"
 	"fmt"
 	"io"
@@ -118,6 +126,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -133,8 +142,9 @@ import (
 const (
 	// defaultSrc answers the POST below with the legacy workbook.
 	defaultSrc = "https://portal.barclayhedge.com/cgi-bin/barclay_stats/bcndx.cgi"
-	// defaultCheck is the publisher's own dashboard copy, the second channel.
-	defaultCheck = "https://wholesale.banking.societegenerale.com/fileadmin/indices_feeds/ti_screen/data/4.nav.csv"
+	// defaultXML is the publisher's live summary XML directory (CTAT.xml,
+	// CTA.xml), which stayed public after 4.nav.csv returned HTTP 404.
+	defaultXML = "https://cib.societegenerale.com/fileadmin/indices_feeds"
 	// browserUA is what the calculation agent's gateway expects; a bare Go
 	// user agent is answered with an error page.
 	browserUA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
@@ -171,6 +181,7 @@ type series struct {
 	outID       string // the neutral bundled identifier
 	progCode    string // the index's code in the calculation agent's catalog
 	checkColumn string // the dashboard column holding the same index
+	xmlName     string // the publisher's live summary XML stem (CTAT, CTA)
 	name        string // the CSV's name header
 	source      string // the CSV's provenance header
 
@@ -202,6 +213,7 @@ var pureTrend = series{
 	outID:        "TREND-PURE-NET-USD",
 	progCode:     "FT90004127",
 	checkColumn:  "SG Trend Index",
+	xmlName:      "CTAT",
 	name:         "pure trend following, daily net composite index (USD)",
 	source:       pureSource,
 	maxReturnGap: 2e-4,
@@ -229,6 +241,7 @@ var allStyles = series{
 	outID:        "TREND-ALLSTYLES-NET-USD",
 	progCode:     "calyon",
 	checkColumn:  "SG CTA Index",
+	xmlName:      "CTA",
 	name:         "all-styles managed futures, daily net composite index (USD)",
 	source:       allStylesSource,
 	maxReturnGap: 2e-3,
@@ -241,15 +254,20 @@ var allStyles = series{
 
 func main() {
 	src := flag.String("src", defaultSrc, "daily index dump (POST endpoint)")
-	check := flag.String("check", defaultCheck, "second channel, cross-checked against the first")
+	check := flag.String("check", "", "optional full-history dashboard CSV URL (replaces bundled+XML check)")
+	xmlBase := flag.String("xml", defaultXML, "publisher live XML feed base URL (empty disables XML tail check)")
 	dir := flag.String("dir", "pkg/datasets/refdata", "output directory")
 	dry := flag.Bool("dry", false, "report without writing")
 	only := flag.String("only", "", "rebuild this bundled id only (default: all)")
 	flag.Parse()
 
-	other, err := download(*check)
-	if err != nil {
-		log.Fatalf("cross-check download: %v", err)
+	var other []byte
+	if *check != "" {
+		var err error
+		other, err = download(*check)
+		if err != nil {
+			log.Fatalf("cross-check download: %v", err)
+		}
 	}
 	cash, err := cashRates()
 	if err != nil {
@@ -259,7 +277,7 @@ func main() {
 		if *only != "" && *only != s.outID {
 			continue
 		}
-		if err := build(s, *src, other, cash, *dir, *dry); err != nil {
+		if err := build(s, *src, other, *xmlBase, cash, *dir, *dry); err != nil {
 			log.Fatalf("%s: %v", s.outID, err)
 		}
 	}
@@ -268,9 +286,10 @@ func main() {
 	}
 }
 
-// build fetches one index from the calculation agent, grades it against the
-// dashboard copy already downloaded, and writes it.
-func build(s series, src string, dashboard []byte, cash []point, dir string, dry bool) error {
+// build fetches one index from the calculation agent, grades it against either
+// the optional dashboard CSV or the bundled SG-verified history plus SG's live
+// XML summary feed, and writes it.
+func build(s series, src string, dashboard []byte, xmlBase string, cash []point, dir string, dry bool) error {
 	raw, err := post(src, url.Values{
 		"dump":          {"excelDaily"},
 		"prog_cod":      {s.progCode},
@@ -290,17 +309,44 @@ func build(s series, src string, dashboard []byte, cash []point, dir string, dry
 	log.Printf("%s: full-precision channel: %d days, %s to %s", s.outID, len(days),
 		days[0].date.Format("2006-01-02"), days[len(days)-1].date.Format("2006-01-02"))
 
-	second, err := parseDashboard(dashboard, s.checkColumn)
-	if err != nil {
-		return fmt.Errorf("cross-check parse: %w", err)
+	if len(dashboard) > 0 {
+		second, err := parseDashboard(dashboard, s.checkColumn)
+		if err != nil {
+			return fmt.Errorf("cross-check parse: %w", err)
+		}
+		log.Printf("%s: cross-check channel: %d days, %s to %s", s.outID, len(second),
+			second[0].date.Format("2006-01-02"), second[len(second)-1].date.Format("2006-01-02"))
+		agreement, err := crossCheck(s, days, second)
+		if err != nil {
+			return fmt.Errorf("the two channels disagree: %w", err)
+		}
+		log.Printf("%s: %s", s.outID, agreement)
+	} else {
+		bundled, err := bundledPoints(dir, s.outID)
+		if err != nil {
+			return fmt.Errorf("bundled history check: %w", err)
+		}
+		agreement, err := crossCheck(s, days, bundled)
+		if err != nil {
+			return fmt.Errorf("fresh download disagrees with bundled history: %w", err)
+		}
+		log.Printf("%s: history continuity: %s", s.outID, agreement)
+		if xmlBase != "" && s.xmlName != "" {
+			rawXML, err := download(strings.TrimRight(xmlBase, "/") + "/" + s.xmlName + ".xml")
+			if err != nil {
+				return fmt.Errorf("live XML cross-check download: %w", err)
+			}
+			feed, err := parseXMLFeed(rawXML, s.xmlName)
+			if err != nil {
+				return fmt.Errorf("live XML cross-check parse: %w", err)
+			}
+			msg, err := crossCheckXML(days, feed)
+			if err != nil {
+				return fmt.Errorf("live XML cross-check failed: %w", err)
+			}
+			log.Printf("%s: %s", s.outID, msg)
+		}
 	}
-	log.Printf("%s: cross-check channel: %d days, %s to %s", s.outID, len(second),
-		second[0].date.Format("2006-01-02"), second[len(second)-1].date.Format("2006-01-02"))
-	agreement, err := crossCheck(s, days, second)
-	if err != nil {
-		return fmt.Errorf("the two channels disagree: %w", err)
-	}
-	log.Printf("%s: %s", s.outID, agreement)
 
 	kept, dropped := trimPartialMonth(days)
 	if len(dropped) > 0 {
@@ -338,11 +384,10 @@ const pureSource = "daily levels of the SG Trend Index (NEIXCTAT, SG Prime Servi
 	"constituent NET of its own manager's fees and the index levying none; a funded total return, published as a " +
 	"VAMI with base 1000 on 1999-12-31 and shipped here as published. Fetched at full precision from the index's " +
 	"calculation agent (POST https://portal.barclayhedge.com/cgi-bin/barclay_stats/bcndx.cgi with dump=excelDaily, " +
-	"prog_cod=FT90004127, return_option=since_inception) and cross-checked day by day against the publisher's own " +
-	"dashboard copy (https://wholesale.banking.societegenerale.com/fileadmin/indices_feeds/ti_screen/data/4.nav.csv), " +
-	"which agrees on every SETTLED common daily return to within 2 bp; the newest prints of both publications are " +
-	"provisional and restated within a day or two, so the last ten trading days are cross-checked only against a " +
-	"broken row and graded properly at the next run. The calendar years were reconciled against six " +
+	"prog_cod=FT90004127, return_option=since_inception). Originally cross-checked day by day through 2026-09 against " +
+	"the publisher's own dashboard copy (4.nav.csv, retired with HTTP 404 in 2026-10), which agreed on every SETTLED " +
+	"common daily return to within 2 bp; subsequent refreshes verify history continuity against the bundled record " +
+	"and cross-check the live tail against SG's public XML feed (CTAT.xml). The calendar years were reconciled against six " +
 	"independent publications of them, the oldest an archived 2010 capture; the index has never been restated by " +
 	"more than 5 bp, on 2018 alone. The publisher's methodology carries an EU Benchmarks Regulation disclaimer (not " +
 	"to be used as a benchmark by financial products); it is bundled here as a reference series for a research " +
@@ -354,11 +399,10 @@ const allStylesSource = "daily levels of the SG CTA Index (NEIXCTA, SG Prime Ser
 	"return, published as a VAMI with base 1000 on 1999-12-31 and shipped here as published. Fetched at full " +
 	"precision from the index's calculation agent (POST " +
 	"https://portal.barclayhedge.com/cgi-bin/barclay_stats/bcndx.cgi with dump=excelDaily, prog_cod=calyon, " +
-	"return_option=since_inception) and cross-checked day by day against the publisher's own dashboard copy " +
-	"(https://wholesale.banking.societegenerale.com/fileadmin/indices_feeds/ti_screen/data/4.nav.csv). Both " +
-	"publications restate their newest prints, so the last ten trading days are cross-checked only against a " +
-	"broken row and graded properly at the next run; this index also revises SETTLED days where its pure-trend " +
-	"sibling does not, and its tolerances say so: measured 2026-08 over 6923 common days, five days differ by " +
+	"return_option=since_inception). Originally cross-checked day by day through 2026-09 against the publisher's own " +
+	"dashboard copy (4.nav.csv, retired with HTTP 404 in 2026-10); subsequent refreshes verify history continuity " +
+	"against the bundled record and cross-check the live tail against SG's public XML feed (CTA.xml). This index " +
+	"also revises SETTLED days where its pure-trend sibling does not, and its tolerances say so: measured 2026-08 over 6923 common days, five days differ by " +
 	"more than 2 bp (four of them in the live tail, worst 15.6 bp) and every month of calendar 2024 differs by " +
 	"1 to 6 bp, 25 bp compounded over that year. Over the whole window the two channels still compound to within " +
 	"23 bp of each other. The publisher's methodology carries an EU Benchmarks Regulation disclaimer (not to be " +
@@ -634,6 +678,149 @@ func sanity(s series, days []point, cash []point) error {
 		return fmt.Errorf("funded excess information ratio %.2f outside [%.2f, %.2f]", ir, s.minIR, s.maxIR)
 	}
 	return nil
+}
+
+// xmlSummary is the latest MTD/YTD snapshot published by SG's live XML feed.
+type xmlSummary struct {
+	date     time.Time
+	mtd, ytd float64
+}
+
+// parseXMLFeed reads SG's <Newedge_PB_Indices><CTAT>...</CTAT></Newedge_PB_Indices>
+// daily summary XML for tag (CTAT or CTA).
+func parseXMLFeed(raw []byte, tag string) (xmlSummary, error) {
+	dec := xml.NewDecoder(bytes.NewReader(raw))
+	inItem := false
+	var field string
+	var tradeStr, mtdStr, ytdStr string
+	for {
+		tok, err := dec.Token()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return xmlSummary{}, err
+		}
+		switch t := tok.(type) {
+		case xml.StartElement:
+			if t.Name.Local == tag {
+				inItem = true
+			} else if inItem {
+				field = strings.ToLower(t.Name.Local)
+			}
+		case xml.EndElement:
+			if t.Name.Local == tag {
+				inItem = false
+			}
+			field = ""
+		case xml.CharData:
+			if !inItem || field == "" {
+				continue
+			}
+			txt := strings.TrimSpace(string(t))
+			switch field {
+			case "trade_date":
+				tradeStr += txt
+			case "mtd":
+				mtdStr += txt
+			case "ytd":
+				ytdStr += txt
+			}
+		}
+	}
+	if tradeStr == "" || mtdStr == "" || ytdStr == "" {
+		return xmlSummary{}, fmt.Errorf("missing trade_date/mtd/ytd under <%s>", tag)
+	}
+	d, err := time.Parse("Jan _2, 2006", tradeStr)
+	if err != nil {
+		return xmlSummary{}, fmt.Errorf("bad trade_date %q: %w", tradeStr, err)
+	}
+	parsePct := func(s string) (float64, error) {
+		v, err := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSpace(s), "%"), 64)
+		return v / 100, err
+	}
+	mtd, err := parsePct(mtdStr)
+	if err != nil {
+		return xmlSummary{}, fmt.Errorf("bad mtd %q: %w", mtdStr, err)
+	}
+	ytd, err := parsePct(ytdStr)
+	if err != nil {
+		return xmlSummary{}, fmt.Errorf("bad ytd %q: %w", ytdStr, err)
+	}
+	return xmlSummary{date: d, mtd: mtd, ytd: ytd}, nil
+}
+
+// crossCheckXML verifies that the calculation agent's workbook matches SG's
+// official live MTD and YTD summary on the XML feed's trade_date. Because the
+// live tail is provisional and revised within a day or two, both figures are
+// held to tailReturnGap (1%), which catches a wrong index or base change while
+// tolerating normal provisional-day revisions.
+func crossCheckXML(days []point, feed xmlSummary) (string, error) {
+	idx := -1
+	for i, p := range days {
+		if p.date.Equal(feed.date) {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		return "", fmt.Errorf("trade_date %s not present in workbook (last %s)",
+			feed.date.Format("2006-01-02"), days[len(days)-1].date.Format("2006-01-02"))
+	}
+	var prevMonth, prevYear point
+	for i := idx - 1; i >= 0; i-- {
+		if prevMonth.level == 0 && !sameMonth(days[i].date, feed.date) {
+			prevMonth = days[i]
+		}
+		if prevYear.level == 0 && days[i].date.Year() < feed.date.Year() {
+			prevYear = days[i]
+			break
+		}
+	}
+	if prevMonth.level == 0 || prevYear.level == 0 {
+		return "", fmt.Errorf("insufficient history before %s to check MTD/YTD", feed.date.Format("2006-01-02"))
+	}
+	gotMTD := days[idx].level/prevMonth.level - 1
+	gotYTD := days[idx].level/prevYear.level - 1
+	if d := math.Abs(gotMTD - feed.mtd); d > tailReturnGap {
+		return "", fmt.Errorf("%s MTD %.2f%% differs from SG XML %.2f%% by %.2f pts",
+			feed.date.Format("2006-01-02"), gotMTD*100, feed.mtd*100, d*100)
+	}
+	if d := math.Abs(gotYTD - feed.ytd); d > tailReturnGap {
+		return "", fmt.Errorf("%s YTD %.2f%% differs from SG XML %.2f%% by %.2f pts",
+			feed.date.Format("2006-01-02"), gotYTD*100, feed.ytd*100, d*100)
+	}
+	return fmt.Sprintf("live XML cross-check on %s: MTD %.2f%% vs SG %.2f%%, YTD %.2f%% vs SG %.2f%%",
+		feed.date.Format("2006-01-02"), gotMTD*100, feed.mtd*100, gotYTD*100, feed.ytd*100), nil
+}
+
+// bundledPoints reads the currently shipped refdata CSV for id: from dir
+// first when present so -dir overrides and temp-dir tests are respected,
+// falling back to the embedded datasets.Refdata() bundle.
+func bundledPoints(dir, id string) ([]point, error) {
+	var s *marketdata.Series
+	var ok bool
+	var err error
+	if dir != "" {
+		s, ok, err = marketdata.ReadSimdataFS(os.DirFS(dir), id)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if !ok {
+		s, ok, err = marketdata.ReadSimdataFS(datasets.Refdata(), id)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if !ok || len(s.Points) == 0 {
+		return nil, fmt.Errorf("bundled %s not found", id)
+	}
+	out := make([]point, len(s.Points))
+	for i, p := range s.Points {
+		out[i] = point{p.Date, p.Close}
+	}
+	return out, nil
 }
 
 // cashRates reads the bundled T-bill rate (annualized percent levels, monthly)

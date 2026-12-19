@@ -416,6 +416,28 @@ func TestWintonOverlayCarriesTheCatalogNotional(t *testing.T) {
 	}
 }
 
+// Same invariant for the three Man Active Trend Enhanced recipes: their
+// 100% Man AHL Trend Core overlay notional must match the catalog exposures.
+func TestManActiveTrendOverlayCarriesTheCatalogNotional(t *testing.T) {
+	byID := map[string]datasets.Asset{}
+	for _, a := range datasets.Catalog() {
+		byID[a.ID] = a
+	}
+	for _, id := range []string{"MATE", "IE000GZJ7UA4", "IE000BS31R00"} {
+		rec, ok := byID[id]
+		if !ok {
+			t.Fatalf("%s: missing from catalog", id)
+		}
+		want, ok := rec.Exposures["managed-futures"]
+		if !ok {
+			t.Fatalf("%s: no managed-futures exposure in catalog", id)
+		}
+		if manTrendNotional != want {
+			t.Errorf("%s: overlay notional %v, catalog declares %v", id, manTrendNotional, want)
+		}
+	}
+}
+
 // A world-equity reconstruction owes its target's ongoing charge wherever its
 // donors' NAVs do not already carry one (feeGap). Every leg here is flat and
 // every rate zero, so the output moves by the charge alone: the whole of it
@@ -482,11 +504,16 @@ func TestRecipeTargetChargesAreTheCatalogFees(t *testing.T) {
 	}
 	for id, charge := range map[string]float64{
 		"IE000O1VI174": wintonTER,
+		"MATE":         mateTER,
+		"IE000GZJ7UA4": maetUSDTER,
+		"IE000BS31R00": maetEURTER,
 		"RSST":         rsstTER,
 		"RSBT":         rsbtTER,
 		"RSSB":         rssbTER,
 		"VT":           vtTER,
 		"IE00BK5BQT80": vwraTER,
+		"IE00B4L5Y983": iwdaTER,
+		"URTH":         urthTER,
 		"TLT":          tltTER,
 		"IEF":          iefTER,
 		"IE00BSKRJZ44": dtlaTER,
@@ -506,6 +533,7 @@ func TestRecipeTargetChargesAreTheCatalogFees(t *testing.T) {
 		"LU1662498721": aqrIAETOngoing,
 		"LU2622190622": aqrIAE1FTOngoing,
 		"DBMF":         trendFeeLoad["DBMF"],
+		"FOLOW":        trendFeeLoad["FOLOW"],
 		"KMLM":         trendFeeLoad["KMLM"],
 		"CTA":          trendFeeLoad["CTA"],
 		"LU1103257975": trendFeeLoad["LU1103257975"],

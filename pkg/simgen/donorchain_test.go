@@ -157,3 +157,58 @@ func TestDonorChainUpliftFollowsTheLeverage(t *testing.T) {
 	got := (1+cagr(Donor{ID: "DONOR", Load: 0.01, Owed: 0.005}))/(1+cagr(Donor{ID: "DONOR"})) - 1
 	near(t, "levered uplift", got, k*0.01-0.005, 1e-6)
 }
+
+// TestVolMatchMatchedHandlesMixedCadence: a donor that switches from weekly
+// to daily dealing mid-history (like Man AHL Diversified in 2017) must still
+// match the true volatility ratio against a daily reference, instead of letting
+// weekly donor steps collide with single-day reference returns.
+func TestVolMatchMatchedHandlesMixedCadence(t *testing.T) {
+	const n = 1200
+	ref := mkWave("REF", n, 2e-4, 0.010, 0.25, 0.1)
+	dailyDonor := mkWave("DONOR_FULL", n, 2e-4, 0.015, 0.25, 0.4)
+	mixed := &marketdata.Series{Symbol: "MIXED"}
+	for i := 0; i < n; i++ {
+		if i < n/2 && i%7 != 0 {
+			continue // weekly for the first half, daily for the second
+		}
+		mixed.Points = append(mixed.Points, dailyDonor.Points[i])
+	}
+	_, kDaily, ok1 := volMatchMatched(ref, dailyDonor, nil)
+	_, kMixed, ok2 := volMatchMatched(ref, mixed, nil)
+	if !ok1 || !ok2 {
+		t.Fatalf("volMatchMatched ok: daily=%v mixed=%v", ok1, ok2)
+	}
+	if math.Abs(kMixed-kDaily) > 0.08 {
+		t.Errorf("mixed-cadence k = %.4f, daily k = %.4f (drift > 0.08)", kMixed, kDaily)
+	}
+}
+
+// TestVolMatchMatchedSkipsLongHoles: a multi-month gap in a donor (such as an
+// emptied share class later re-seeded) must not contribute a single oversized
+// return that distorts stdev(a)/stdev(b).
+func TestVolMatchMatchedSkipsLongHoles(t *testing.T) {
+	const n = 800
+	ref := mkWave("REF", n, 2e-4, 0.010, 0.25, 0.1)
+	donor := mkWave("DONOR", n, 2e-4, 0.015, 0.25, 0.4)
+	_, kClean, ok1 := volMatchMatched(ref, donor, nil)
+
+	// Carve a 90-day hole in the middle and shift the resumption level by +80%
+	// so the single step across the hole would explode variance if kept.
+	holed := &marketdata.Series{Symbol: "HOLED"}
+	for i, p := range donor.Points {
+		if i >= 300 && i < 390 {
+			continue
+		}
+		if i >= 390 {
+			p.Close *= 1.8
+		}
+		holed.Points = append(holed.Points, p)
+	}
+	_, kHoled, ok2 := volMatchMatched(ref, holed, nil)
+	if !ok1 || !ok2 {
+		t.Fatalf("volMatchMatched ok: clean=%v holed=%v", ok1, ok2)
+	}
+	if math.Abs(kHoled-kClean) > 0.05 {
+		t.Errorf("holed k = %.4f, clean k = %.4f (hole distorted volatility match)", kHoled, kClean)
+	}
+}

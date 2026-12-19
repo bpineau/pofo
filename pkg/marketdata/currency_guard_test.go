@@ -161,3 +161,85 @@ func TestReResolutionServesOffCurrencyAsLastResort(t *testing.T) {
 		t.Fatalf("with no EUR candidate the CHF line must still serve: got %s in %s", s.Symbol, s.Currency)
 	}
 }
+
+// TestYoungCatalogPinSkipsSearch verifies that a newly launched ETF pinned in
+// assets.json (IE000GZJ7UA4, since 2026-10-22, 33 FT closes < minGoodPoints)
+// serves its pinned FT series directly without triggering a network search.
+func TestYoungCatalogPinSkipsSearch(t *testing.T) {
+	searched := false
+	mux := http.NewServeMux()
+	mux.HandleFunc("/data/chartapi/series", func(w http.ResponseWriter, r *http.Request) {
+		days := testDays(33)
+		dates := make([]string, len(days))
+		vals := make([]string, len(days))
+		for i, d := range days {
+			dates[i] = fmt.Sprintf("%q", d.Format("2006-01-02T15:04:05"))
+			vals[i] = fmt.Sprintf("%.2f", 25.0+float64(i)*0.1)
+		}
+		fmt.Fprintf(w, `{"Dates":[%s],"Elements":[{"Currency":"USD","ComponentSeries":[{"Type":"Close","Values":[%s]}]}]}`,
+			strings.Join(dates, ","), strings.Join(vals, ","))
+	})
+	mux.HandleFunc("/v1/finance/search", func(w http.ResponseWriter, r *http.Request) {
+		searched = true
+		fmt.Fprint(w, `{"quotes":[]}`)
+	})
+
+	c, srv := newTestClient(t, t.TempDir(), mux)
+	defer srv.Close()
+
+	s, err := c.Fetch(context.Background(), "IE000GZJ7UA4", time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Source != "ft" || len(s.Points) != 33 {
+		t.Fatalf("got %s with %d points, want pinned ft with 33 points", s.Source, len(s.Points))
+	}
+	if youngCatalogPin("IE000GZJ7UA4") && searched {
+		t.Error("young pinned catalog entry must not trigger a fallback search")
+	}
+}
+
+// TestReResolutionKeepsDeeperShortPinnedSource verifies that when a non-young
+// pinned FT source returns fewer than minGoodPoints (33 quotes), triggering
+// re-resolution, a shallower search hit (18 quotes) or an unknown-currency hit
+// must NOT displace the deeper pinned FT series.
+func TestReResolutionKeepsDeeperShortPinnedSource(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/data/chartapi/series", func(w http.ResponseWriter, r *http.Request) {
+		days := testDays(33)
+		dates := make([]string, len(days))
+		vals := make([]string, len(days))
+		for i, d := range days {
+			dates[i] = fmt.Sprintf("%q", d.Format("2006-01-02T15:04:05"))
+			vals[i] = fmt.Sprintf("%.2f", 25.0+float64(i)*0.1)
+		}
+		fmt.Fprintf(w, `{"Dates":[%s],"Elements":[{"Currency":"USD","ComponentSeries":[{"Type":"Close","Values":[%s]}]}]}`,
+			strings.Join(dates, ","), strings.Join(vals, ","))
+	})
+	mux.HandleFunc("/v1/finance/search", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"quotes":[{"symbol":"WINT.L","longname":"Winton Trend Enhanced","quoteType":"ETF"}]}`)
+	})
+	mux.HandleFunc("/v8/finance/chart/WINT.L", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, chartJSONCcy("WINT.L", "USD", testDays(18), linear(18, 25)))
+	})
+
+	c, srv := newTestClient(t, t.TempDir(), mux)
+	defer srv.Close()
+
+	// IE000O1VI174 is an older FT-pinned USD fund (since 2025-04), so <60
+	// points triggers re-resolution and tests replacesShort directly.
+	s, err := c.Fetch(context.Background(), "IE000O1VI174", time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Source != "ft" || len(s.Points) != 33 {
+		t.Fatalf("got %s with %d points, want pinned ft with 33 points", s.Source, len(s.Points))
+	}
+
+	// Unknown-currency candidate must never replace a preferred-currency short.
+	short := &Series{Currency: "USD", Points: []Point{{Date: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC), Close: 10}, {Date: time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC), Close: 11}}}
+	unknown := &Series{Currency: "", Points: []Point{{Date: time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC), Close: 10}, {Date: time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC), Close: 20}}}
+	if replacesShort(short, unknown, time.Time{}, fetchSpec{preferCurrency: "USD"}) {
+		t.Error("unknown-currency series must not displace a preferred-currency short")
+	}
+}

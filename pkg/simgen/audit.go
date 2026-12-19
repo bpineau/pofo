@@ -123,8 +123,9 @@ var auditGroups = []struct {
 		Title: "Trend / managed futures",
 		Note: "Donor chains behind a published trend index, the TSMOM engine supplying only the daily texture. " +
 			"The engine is a proxy for the strategy, never the fund: read the drift panel for an overlay that runs systematically hot or cold.",
-		IDs: []string{"DBMF", "LU2951555585", "DBMFE", "KMLM", "CTA", "LU1103257975",
-			"LU1662501532", "IE000O1VI174", "RSST", "RSBT"},
+		IDs: []string{"DBMF", "LU2951555585", "DBMFE", "MFEH", "FOLOW", "KMLM", "CTA",
+			"LU1103257975", "LU1662501532", "LU1662498721", "LU2622190622", "IE00BKYBHJ61",
+			"IE000O1VI174", "MATE", "IE000GZJ7UA4", "IE000BS31R00", "RSST", "RSBT"},
 	},
 	{
 		Title: "Capital-efficient / stacked",
@@ -171,6 +172,7 @@ var auditExtras = map[string][]string{
 	"SP500":        {"VOO", "IE00BFMXXD54"},
 	"ERESMONDEM":   {"WPEA", "XDWD.DE"},
 	"XAUUSD":       {"GLD"},
+	"IE000GZJ7UA4": {"MATE"},
 }
 
 // auditCaveats carry what the statistics alone would misread.
@@ -191,6 +193,22 @@ var auditCaveats = map[string]string{
 		"vehicle's shortfall rather than a price list, and applying it would overshoot the gap. Measured 2026-08.",
 	"RSSB": "The warn level is 1.4 standard errors from zero on whole months (+1.43 pt/yr over 30 of them), " +
 		"which is the largest of this family and still not a measurement. Measured 2026-08.",
+	"FOLOW": "The pure-trend reference runs through the last complete month (2026-11-30) while FOLOW (EEAU.DE) " +
+		"starts 2026-06-29, so the audit window covers five months: strong daily/weekly path agreement (0.76 daily, " +
+		"0.91 weekly, 7.7% tracking error), while the annualized level gap (-18.7 pt/yr, 1.6 standard errors) is " +
+		"dominated by one strong launch month (July 2026, +4.1% vs -1.1% for the composite) annualized over 0.42 " +
+		"years. Real EEAU.DE quotes are grafted from 2026-06-29, leaving no gap before live history.",
+	"IE000GZJ7UA4": "Launched 2026-11-04 (33 live FT closes at last refresh, under the 60-day audit threshold), " +
+		"so the audit temporarily compares this MSCI World + Man AHL UCITS class against its USD S&P 500 US twin " +
+		"MATE (0.87 daily / 0.90 weekly correlation); the equity benchmark difference explains the wider tracking " +
+		"error against MATE. On its own 31-day live FT LSE-close overlap (2026-11-04..2026-12-18), the NY-close " +
+		"engine tracks IE000GZJ7UA4 at 0.83 daily / 0.96 weekly correlation (-3.6% vs -2.8%), and real FT closes " +
+		"are spliced from 2026-11-04.",
+	"IE000BS31R00": "EUR-hedged UCITS share class launched 2026-11-04 (33 live FT closes at last refresh, under " +
+		"the 60-day audit threshold). Deliberately not graded against USD MATE because of the USD-EUR carry and " +
+		"S&P 500 vs MSCI World differences; once 60 EUR closes accumulate, it will grade against itself. The raw " +
+		"NY-close engine shares the exact USD build hedged to EUR (0.999 monthly correlation with IE000GZJ7UA4), " +
+		"and real FT closes are spliced from 2026-11-04.",
 	"IE00BGCSB447": "The bad path is two months out of 96, and they are real. The engine is a compounded bill " +
 		"rate, which has no credit spread and almost no daily variance; the fund is an investment-grade " +
 		"ultrashort book. Monthly correlation is 0.29 over the whole window and 0.81 once March 2020 (-3.46 %) " +

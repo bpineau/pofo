@@ -1,0 +1,214 @@
+package golden
+
+import (
+	"math"
+	"testing"
+
+	"github.com/bpineau/pofo/pkg/marketdata"
+)
+
+// TestGoldenFOLOWEmbeddedInvariants pins the bundled BNP Paribas Easy Managed
+// Futures UCITS ETF (FOLOW, LU3307218399) reconstruction to its structural
+// properties: inception splice date, pure-trend tracking against the published
+// SG Trend composite (TREND-PURE-NET-USD) and EUR-hedged managed-futures peer
+// MFEH, volatility band, and crisis-alpha years.
+func TestGoldenFOLOWEmbeddedInvariants(t *testing.T) {
+	folow := loadSimdata(t, "FOLOW")
+	sgTrend := mustRef(t, "TREND-PURE-NET-USD")
+	mfeh := loadSimdata(t, "MFEH")
+
+	if got := day(folow.First().Date); got != "1996-03-26" {
+		t.Errorf("FOLOW starts %s, want 1996-03-26", got)
+	}
+	if got := day(folow.SimulatedBefore); got != "2026-06-29" {
+		t.Errorf("FOLOW SimulatedBefore = %s, want 2026-06-29 (EEAU.DE first quote)", got)
+	}
+	if len(folow.Points) < 7900 {
+		t.Fatalf("FOLOW has %d points, expected full 1996-2026 daily series", len(folow.Points))
+	}
+
+	// Pre-inception composite era (2000-01-03..2026-06-26): FOLOW tracks
+	// TREND-PURE-NET-USD (EUR-hedged, +1.40%/yr fee uplift, 100% notional).
+	a := between(t, folow, "2000-01-03", "2026-06-26")
+	b := between(t, sgTrend, "2000-01-03", "2026-06-26")
+	c := between(t, mfeh, "2000-01-03", "2026-06-26")
+
+	corrSG := monthlyCorrelation(a, b)
+	corrMFEH := monthlyCorrelation(a, c)
+	vol := annualized(logReturns(a), 252)
+	cagrGap := 100 * (cagrOfPoints(a) - cagrOfPoints(b))
+	t.Logf("FOLOW 2000-2026: vol %.2f%%, monthly corr vs SG-Trend %.3f, vs MFEH %.3f, CAGR vs USD SG-Trend %+.2f pts/yr",
+		100*vol, corrSG, corrMFEH, cagrGap)
+
+	if corrSG < 0.98 {
+		t.Errorf("FOLOW monthly correlation vs TREND-PURE-NET-USD = %.3f, want >= 0.98", corrSG)
+	}
+	if corrMFEH < 0.85 {
+		t.Errorf("FOLOW monthly correlation vs EUR-hedged peer MFEH = %.3f, want >= 0.85", corrMFEH)
+	}
+	if vol < 0.11 || vol > 0.16 {
+		t.Errorf("FOLOW 2000-2026 annualized vol = %.2f%%, want 11..16%%", 100*vol)
+	}
+	// Over 2000-2026 EUR short rates were above USD in 2001-2004 and
+	// 2008-2014, so the net EUR-vs-USD hedge carry drag is ~0.19%/yr while the
+	// fee uplift adds +1.40%/yr, leaving FOLOW ~+1.2 pts/yr above USD SG Trend.
+	if cagrGap < -1.5 || cagrGap > 2.0 {
+		t.Errorf("FOLOW CAGR gap vs USD TREND-PURE-NET-USD = %+.2f pts/yr, want -1.5..+2.0", cagrGap)
+	}
+
+	// Canonical trend-following crisis-alpha years must stay strongly positive.
+	for _, tc := range []struct {
+		year int
+		min  float64
+	}{
+		{1998, 25.0},
+		{2002, 15.0},
+		{2008, 15.0},
+		{2022, 15.0},
+	} {
+		if got := calendarYear(t, folow, tc.year); got < tc.min {
+			t.Errorf("FOLOW %d return = %+.2f%%, want >= %+.1f%%", tc.year, got, tc.min)
+		}
+	}
+}
+
+// TestGoldenManActiveTrendEmbeddedInvariants pins the three Man Active Trend
+// Enhanced stacked ETFs (US MATE, UCITS USD IE000GZJ7UA4, UCITS EUR-hedged
+// IE000BS31R00): splice boundaries, crisis-year drawdown mitigation against
+// their unstacked equity benchmarks, USD-vs-EUR-hedged share-class coherence,
+// and US-vs-UCITS coherence.
+func TestGoldenManActiveTrendEmbeddedInvariants(t *testing.T) {
+	mate := loadSimdata(t, "MATE")
+	maetUSD := loadSimdata(t, "IE000GZJ7UA4")
+	maetEUR := loadSimdata(t, "IE000BS31R00")
+	sp500 := loadSimdata(t, "SP500")
+	msciWorld := loadSimdata(t, "MSCIWORLD")
+
+	for _, tc := range []struct {
+		id              string
+		s               *marketdata.Series
+		simulatedBefore string
+	}{
+		{"MATE", mate, "2025-12-17"},
+		{"IE000GZJ7UA4", maetUSD, "2026-11-04"},
+		{"IE000BS31R00", maetEUR, "2026-11-04"},
+	} {
+		if got := day(tc.s.First().Date); got != "1996-03-26" {
+			t.Errorf("%s starts %s, want 1996-03-26", tc.id, got)
+		}
+		if got := day(tc.s.SimulatedBefore); got != tc.simulatedBefore {
+			t.Errorf("%s SimulatedBefore = %s, want %s", tc.id, got, tc.simulatedBefore)
+		}
+	}
+
+	// Stacking 100% Man AHL trend excess on top of 100% equities must cushion
+	// the two canonical equity bear markets (2008 and 2022).
+	for _, year := range []int{2008, 2022} {
+		mateY := calendarYear(t, mate, year)
+		spY := calendarYear(t, sp500, year)
+		if mateY <= spY+8.0 {
+			t.Errorf("%d: MATE (%+.2f%%) should cushion SP500 (%+.2f%%) by > 8 pts", year, mateY, spY)
+		}
+		maetY := calendarYear(t, maetUSD, year)
+		worldY := calendarYear(t, msciWorld, year)
+		if maetY <= worldY+8.0 {
+			t.Errorf("%d: IE000GZJ7UA4 (%+.2f%%) should cushion MSCIWORLD (%+.2f%%) by > 8 pts", year, maetY, worldY)
+		}
+	}
+
+	// Share-class hedge coherence over the full simulated span: USD and
+	// EUR-hedged UCITS classes carry the exact same underlying exposure, so
+	// monthly returns must correlate >= 0.99 and EUR-hedged must trail USD by
+	// the historical USD-EUR short-rate carry (+0.34 pts/yr measured over
+	// 1996-2026, muted by EUR > USD rates in 2001-2004 and 2008-2014).
+	u := between(t, maetUSD, "1996-03-26", "2026-11-03")
+	e := between(t, maetEUR, "1996-03-26", "2026-11-03")
+	corrHedge := monthlyCorrelation(u, e)
+	carryGap := 100 * (cagrOfPoints(u) - cagrOfPoints(e))
+	t.Logf("MAET USD vs EUR-hedged 1996-2026: monthly corr %.4f, CAGR gap %+.2f pts/yr", corrHedge, carryGap)
+
+	if corrHedge < 0.99 {
+		t.Errorf("IE000GZJ7UA4 vs IE000BS31R00 monthly correlation = %.4f, want >= 0.99", corrHedge)
+	}
+	if carryGap < 0.1 || carryGap > 2.5 {
+		t.Errorf("IE000GZJ7UA4 minus IE000BS31R00 CAGR = %+.2f pts/yr, want +0.1..+2.5 (USD-EUR carry)", carryGap)
+	}
+
+	// Equity/overlay clock synchronization guard: both UCITS classes must use
+	// a NY-close MSCI World core (URTH/MSCIWORLD) on the same 16:00 NY clock
+	// as AHLPX, never London-close IWDA.L (which carried dead 2009-2011 prints
+	// and split US afternoon crisis moves across two days).
+	for _, tc := range []struct {
+		date   string
+		lo, hi float64
+	}{
+		{"2010-08-06", -1.5, 1.5},   // IWDA.L had a stale +4.81% LSE jump
+		{"2011-08-08", -15.0, -3.0}, // US downgrade: IWDA.L gave phantom +2.75%
+		{"2020-03-16", -18.0, -7.0}, // COVID crash: IWDA.L gave phantom -0.88%
+		{"2025-04-09", 5.0, 15.0},   // tariff pause: IWDA.L gave phantom -3.57%
+	} {
+		for _, sc := range []struct {
+			id string
+			s  *marketdata.Series
+		}{{"IE000GZJ7UA4", maetUSD}, {"IE000BS31R00", maetEUR}} {
+			got := 100 * dayReturnOn(t, sc.s, tc.date)
+			if got < tc.lo || got > tc.hi {
+				t.Errorf("%s on %s: return %+.2f%% outside [%.1f%%, %.1f%%] (clock desync or stale equity feed)",
+					sc.id, tc.date, got, tc.lo, tc.hi)
+			}
+		}
+	}
+
+	// Cross-fund comparability over 2000-2026: using SG Trend pre-2014 and no
+	// overlay donor fee add-back keeps MATE aligned with RSST and IE000GZJ7UA4
+	// aligned with Winton (IE000O1VI174), preventing a multi-point survivorship
+	// or fee-asymmetry bias in portfolio comparisons and optimizations.
+	rsst := loadSimdata(t, "RSST")
+	winton := loadSimdata(t, "IE000O1VI174")
+	for _, pair := range []struct {
+		name string
+		a, b *marketdata.Series
+	}{
+		{"MATE vs RSST", mate, rsst},
+		{"IE000GZJ7UA4 vs Winton", maetUSD, winton},
+	} {
+		pa := between(t, pair.a, "2000-01-03", "2026-11-30")
+		pb := between(t, pair.b, "2000-01-03", "2026-11-30")
+		mc := monthlyCorrelation(pa, pb)
+		gap := 100 * (cagrOfPoints(pa) - cagrOfPoints(pb))
+		t.Logf("%s 2000-2026: monthly corr %.3f, CAGR gap %+.2f pts/yr", pair.name, mc, gap)
+		if mc < 0.95 {
+			t.Errorf("%s monthly correlation = %.3f, want >= 0.95", pair.name, mc)
+		}
+		if math.Abs(gap) > 1.5 {
+			t.Errorf("%s CAGR gap = %+.2f pts/yr, want within +-1.5", pair.name, gap)
+		}
+	}
+
+	// US twin (S&P 500 + Man AHL) vs UCITS USD (MSCI World + Man AHL): same
+	// overlay and closely correlated developed-equity base.
+	m := between(t, mate, "2000-01-03", "2026-12-15")
+	w := between(t, maetUSD, "2000-01-03", "2026-12-15")
+	corrUSUCITS := monthlyCorrelation(m, w)
+	volDiff := 100 * math.Abs(annualized(logReturns(m), 252)-annualized(logReturns(w), 252))
+	t.Logf("MATE vs IE000GZJ7UA4 2000-2026: monthly corr %.3f, vol diff %.2f pts", corrUSUCITS, volDiff)
+
+	if corrUSUCITS < 0.90 {
+		t.Errorf("MATE vs IE000GZJ7UA4 monthly correlation = %.3f, want >= 0.90", corrUSUCITS)
+	}
+	if volDiff > 3.0 {
+		t.Errorf("MATE vs IE000GZJ7UA4 annualized vol diff = %.2f pts, want <= 3.0", volDiff)
+	}
+}
+
+func dayReturnOn(t *testing.T, s *marketdata.Series, dateStr string) float64 {
+	t.Helper()
+	d := mustDate(t, dateStr)
+	for i := 1; i < len(s.Points); i++ {
+		if s.Points[i].Date.Equal(d) {
+			return s.Points[i].Close/s.Points[i-1].Close - 1
+		}
+	}
+	t.Fatalf("%s: no point on %s", s.Symbol, dateStr)
+	return 0
+}

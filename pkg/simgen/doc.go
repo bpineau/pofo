@@ -151,9 +151,10 @@
 //     the sleeves that quote so the notional is always full;
 //   - the bundled recipes (All, Find) assemble these building blocks for
 //     NTSX, NTSG, URTH, IWDA, VT, RSSB, GDE, XAUUSD, ZPRV, the Avantis Global
-//     Small Cap Value ETF, SHY, IEF, TLT, ZROZ, DBMF, DBMFE, KMLM, the AQR
-//     Managed Futures UCITS fund, CTA and the Winton Trend-Equity fund, among
-//     others.
+//     Small Cap Value ETF, SHY, IEF, TLT, ZROZ, DBMF, DBMFE, MFEH, FOLOW,
+//     KMLM, the AQR Managed Futures UCITS fund, CTA, the Winton Trend-Equity
+//     fund and the Man Active Trend Enhanced family (MATE, MAET, MAET-EUR),
+//     among others.
 //
 // # Units
 //

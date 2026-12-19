@@ -79,6 +79,21 @@ func (d Donor) Uplift(k float64) float64 {
 // Sparse donors therefore carry the level, and the engine carries the texture.
 // A nil texture leaves every donor as it stands.
 func DonorChain(f Fetcher, cashID, calibrate string, donors []Donor, from time.Time, texture *marketdata.Series) (*marketdata.Series, error) {
+	return donorChain(f, cashID, calibrate, donors, from, texture, false)
+}
+
+// donorChainMatched is DonorChain with consecutive shared-date volatility
+// matching (volMatchMatched): both sides are read over the exact same
+// calendar interval [prevDate, curDate], so a donor that switched cadence
+// mid-history (Man AHL Diversified was weekly until 2017-05 and daily after)
+// is not distorted when calibrated against a daily reference that predates
+// the switch (AHLPX 2014->, TREND-PURE-NET-USD 2000->). Existing chains keep
+// DonorChain so their published calibrations do not shift silently.
+func donorChainMatched(f Fetcher, cashID, calibrate string, donors []Donor, from time.Time, texture *marketdata.Series) (*marketdata.Series, error) {
+	return donorChain(f, cashID, calibrate, donors, from, texture, true)
+}
+
+func donorChain(f Fetcher, cashID, calibrate string, donors []Donor, from time.Time, texture *marketdata.Series, matchedClock bool) (*marketdata.Series, error) {
 	ref, err := f.Fetch(calibrate, from)
 	if err != nil {
 		return nil, fmt.Errorf("donor chain %s: %w", calibrate, err)
@@ -97,7 +112,16 @@ func DonorChain(f Fetcher, cashID, calibrate string, donors []Donor, from time.T
 		if err != nil || d == nil || len(d.Points) < 30 {
 			continue
 		}
-		scaled, k, ok := volMatch(ref, d, cash)
+		var (
+			scaled *marketdata.Series
+			k      float64
+			ok     bool
+		)
+		if matchedClock {
+			scaled, k, ok = volMatchMatched(ref, d, cash)
+		} else {
+			scaled, k, ok = volMatch(ref, d, cash)
+		}
 		if !ok {
 			continue
 		}
@@ -250,7 +274,62 @@ func volMatch(ref, donor, cash *marketdata.Series) (*marketdata.Series, float64,
 	if k < 0.5 || k > 2 { // too far apart to be the same trade
 		return nil, 0, false
 	}
+	return rescaleExcess(donor, cash, k)
+}
 
+// maxMatchedGapDays is the largest calendar interval between two consecutive
+// shared dates that volMatchMatched admits into its volatility ratio: weekly
+// dealing across a holiday runs up to 14 days, while a multi-month share-class
+// hole would otherwise dump one outsized return into stdev(a)/stdev(b).
+const maxMatchedGapDays = 21
+
+// volMatchMatched is volMatch read on consecutive SHARED observation dates of
+// ref and donor: every pair of returns (a[i], b[i]) spans the exact same
+// calendar interval [D_{i-1}, D_i] (at most maxMatchedGapDays calendar days).
+// Under a random walk, expected squared return scales linearly with interval
+// length, so weekly and daily eras each contribute equal variance weight per
+// calendar year instead of letting weekly donor steps collide with single-day
+// reference returns.
+func volMatchMatched(ref, donor, cash *marketdata.Series) (*marketdata.Series, float64, bool) {
+	refAt := make(map[time.Time]float64, len(ref.Points))
+	for _, p := range ref.Points {
+		if p.Close > 0 {
+			refAt[p.Date] = p.Close
+		}
+	}
+	var a, b []float64
+	var prevA, prevB float64
+	var prevDate time.Time
+	for _, p := range donor.Points {
+		if p.Close <= 0 {
+			continue
+		}
+		va, ok := refAt[p.Date]
+		if !ok {
+			continue
+		}
+		if prevA > 0 && prevB > 0 && p.Date.Sub(prevDate).Hours()/24 <= maxMatchedGapDays {
+			a = append(a, va/prevA-1)
+			b = append(b, p.Close/prevB-1)
+		}
+		prevA, prevB, prevDate = va, p.Close, p.Date
+	}
+	if len(a) < 120 { // under six months of shared steps, the ratio is noise
+		return nil, 0, false
+	}
+	sa, sb := stdev(a), stdev(b)
+	if sa <= 0 || sb <= 0 {
+		return nil, 0, false
+	}
+	k := sa / sb
+	if k < 0.5 || k > 2 {
+		return nil, 0, false
+	}
+	return rescaleExcess(donor, cash, k)
+}
+
+// rescaleExcess rebuilds donor with its excess-over-cash returns scaled by k.
+func rescaleExcess(donor, cash *marketdata.Series, k float64) (*marketdata.Series, float64, bool) {
 	out := &marketdata.Series{Symbol: donor.Symbol, Name: donor.Name, Source: donor.Source}
 	v := 100.0
 	out.Points = append(out.Points, marketdata.Point{Date: donor.First().Date, Close: v})

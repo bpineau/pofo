@@ -326,11 +326,15 @@ func deeper(a, b *Series, from time.Time) bool {
 }
 
 func (c *Client) fetchISIN(ctx context.Context, isin string, from time.Time, spec fetchSpec) (*Series, error) {
-	if s, ok := c.cachedResolutionHistory(ctx, isin, from, spec); ok {
-		return s, nil
+	short, ok := c.cachedResolutionHistory(ctx, isin, from, spec)
+	if ok {
+		return short, nil
 	}
 	s, res, failures, verdict := c.resolveBest(ctx, isin, from, "", spec)
-	if s == nil {
+	if !replacesShort(short, s, from, spec) {
+		if short != nil {
+			return short, nil
+		}
 		if verdict.offCurrency {
 			return nil, fmt.Errorf("ISIN %s: %w (%s)",
 				isin, ErrWrongCurrency, strings.Join(failures, "; "))
@@ -339,6 +343,25 @@ func (c *Client) fetchISIN(ctx context.Context, isin string, from time.Time, spe
 	}
 	c.adoptResolution(isin, res)
 	return s, nil
+}
+
+// replacesShort reports whether a freshly resolved series s should replace a
+// too-short cached/pinned series short: it must be strictly deeper, and an
+// off-preferred-currency or unknown-currency line must never displace a
+// preferred-currency one.
+func replacesShort(short, s *Series, from time.Time, spec fetchSpec) bool {
+	if s == nil {
+		return false
+	}
+	if short == nil {
+		return true
+	}
+	if spec.preferCurrency != "" &&
+		sameCurrency(short.Currency, spec.preferCurrency) &&
+		!sameCurrency(s.Currency, spec.preferCurrency) {
+		return false
+	}
+	return deeper(short, s, from)
 }
 
 // fetchTicker downloads a plain ticker, falling back to the search-based
@@ -356,11 +379,14 @@ func (c *Client) fetchTicker(ctx context.Context, ticker string, from time.Time,
 	// A permissive caller sharing the cache may have stored a name match, and
 	// trusting it here would serve that unrelated instrument to a caller that
 	// asked for exactly this ticker.
+	var short *Series
 	if res, ok := c.loadResolution(ticker); ok && spec.exactOnly && !isListingOf(res.Symbol, ticker) {
 		c.Logf("warning: ignoring the cached resolution of %s to %s (%s): an exact lookup takes listings of the ticker only",
 			ticker, res.Symbol, res.Name)
 	} else if s, ok := c.cachedResolutionHistory(ctx, ticker, from, spec); ok {
 		return s, nil
+	} else {
+		short = s
 	}
 	direct, directErr := c.historyView(ctx, ticker, from, spec.raw)
 	offCurrency := false
@@ -374,6 +400,9 @@ func (c *Client) fetchTicker(ctx context.Context, ticker string, from time.Time,
 	if directErr == nil && goodFor(direct, from) {
 		return direct, nil
 	}
+	if replacesShort(short, direct, from, spec) {
+		short = direct
+	}
 	resolved, res, failures, verdict := c.resolveBest(ctx, ticker, from, ticker, spec)
 	verdict.offCurrency = verdict.offCurrency || offCurrency
 	if directErr != nil {
@@ -385,9 +414,9 @@ func (c *Client) fetchTicker(ctx context.Context, ticker string, from time.Time,
 			verdict.note(directErr)
 		}
 	}
-	if !deeper(direct, resolved, from) {
-		if direct != nil {
-			return direct, nil
+	if !replacesShort(short, resolved, from, spec) {
+		if short != nil {
+			return short, nil
 		}
 		if verdict.offCurrency {
 			return nil, fmt.Errorf("ticker %s: %w (%s)",
@@ -452,6 +481,14 @@ func (c *Client) cachedResolutionHistory(ctx context.Context, id string, from ti
 		// not exist.
 		return s, true
 	}
+	if err == nil && len(s.Points) > 0 && spec.currencyOK(s.Currency) &&
+		(youngCatalogPin(id) || c.Offline || cacheOnly(ctx)) {
+		// A recently launched fund pinned in the catalog legitimately has
+		// under minGoodPoints trading days; offline lookups cannot search
+		// anyway. Accept the cached/pinned series without triggering a full
+		// network re-resolution on every call.
+		return s, true
+	}
 	if err == nil && goodFor(s, from) && !spec.currencyOK(s.Currency) {
 		// A legacy resolution file may lack the currency; the series knows.
 		c.Logf("cached history for %s is quoted in %s, want %s: resolving again…",
@@ -463,8 +500,16 @@ func (c *Client) cachedResolutionHistory(ctx context.Context, id string, from ti
 	}
 	if err != nil {
 		c.Logf("warning: cached source for %s no longer responds (%v), resolving again…", id, err)
-	} else {
-		c.Logf("warning: cached history for %s is too short (%d quotes), resolving again…", id, len(s.Points))
+		return nil, false
+	}
+	if !spec.currencyOK(s.Currency) {
+		c.Logf("cached history for %s is quoted in %s, want %s: resolving again…",
+			id, s.Currency, spec.wantCurrency)
+		return nil, false
+	}
+	c.Logf("warning: cached history for %s is too short (%d quotes), resolving again…", id, len(s.Points))
+	if len(s.Points) > 0 {
+		return s, false // keep as fallback if re-resolution finds nothing deeper
 	}
 	return nil, false
 }
@@ -847,6 +892,30 @@ func (c *Client) historyForResolution(ctx context.Context, isin string, res reso
 		s.Points = cleanQuotes(isin, s.Currency, s.Points)
 	}
 	return s, err
+}
+
+// youngPinWindow is the age below which a catalog-pinned asset legitimately
+// holds fewer than minGoodPoints (60) trading days (~150 calendar days covers
+// launch, listing lag and holidays).
+const youngPinWindow = 150 * 24 * time.Hour
+
+// youngCatalogPin reports whether id has an explicit catalog quote pin and a
+// documented inception date recent enough that fewer than minGoodPoints quotes
+// is expected rather than a broken listing.
+func youngCatalogPin(id string) bool {
+	if _, ok := catalogResolution(id); !ok {
+		return false
+	}
+	e, ok := catalogByID()[CanonicalID(id)]
+	if !ok || e.Since == "" {
+		return false
+	}
+	inception, err := time.Parse("2006-01-02", e.Since)
+	if err != nil {
+		return false
+	}
+	age := time.Since(inception)
+	return age >= 0 && age < youngPinWindow
 }
 
 func (c *Client) resolutionPath(isin string) string {

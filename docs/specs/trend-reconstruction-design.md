@@ -2228,3 +2228,112 @@ match stays.
   fund); the client now rejects FT hits whose symbol does not contain the
   queried ISIN. If a donor probe ever shows a delirious series, check the
   resolution line first and clear the cache entry.
+
+## 2026-12 additions: FOLOW and Man Active Trend Enhanced (MATE / MAET)
+
+Two new UCITS-era vehicles joined the managed-futures suite in 2026-12, both
+reaching 1996-03-26 through real donor NAVs and matched-clock volatility
+calibration (`donorChainMatched` / `volMatchMatched`):
+
+### Matched-clock calibration for mixed weekly/daily donors
+
+Man AHL Diversified (`IE0000360275`) dealt weekly until 2017-05-08 and daily
+afterward. The older `volMatch` matches each donor return against the
+reference's single-day return on the same date, which works whenever the
+reference starts after 2017 (DBMF, KMLM, CTA, RAEF) but collides weekly donor
+steps against single-day reference returns when the reference predates 2017:
+against `TREND-PURE-NET-USD` (2000->) it measured `k = 0.502` instead of the
+true 2000-2026 monthly volatility ratio `0.845`, and against `AHLPX` (2014->)
+it measured `0.580` instead of `0.655`. `volMatchMatched` computes both sides'
+returns over consecutive SHARED observation dates `[D_{i-1}, D_i]` so weekly
+and daily eras carry equal variance weight per calendar year: it measures
+`k = 0.861` (`TREND-PURE-NET-USD` vs `IE0000360275`), `k = 0.645` (`AHLPX` vs
+`IE0000360275`), and `k = 0.686` (`AHLPX` vs `LU0503879685`). Existing chains
+keep `DonorChain` untouched so published goldens do not shift silently.
+
+### FOLOW (`LU3307218399`, BNP Paribas Easy Managed Futures UCITS ETF EUR Acc)
+
+- **Quote feed**: pinned to Yahoo Xetra `EEAU.DE` (primary EUR listing, 124
+  quotes from 2026-06-29, 2 flat days, matching FT `EEAU:GER:EUR` to four
+  decimals) instead of Yahoo Paris `FOLOW.PA` (starts 15 days later at
+  2026-07-13 and carries 11 flat closes including a 7-session freeze at
+  10.0860 in July 2026). Aliases `EEAU`, `EEAU.DE` and `FOLOW.PA` resolve to
+  `FOLOW`.
+- **Currency mechanics**: FOLOW is a EUR-base synthetic total return swap on
+  BNPP's systematic multi-asset trend strategy targeting 10-15% annualized
+  volatility (realized 12.1% daily / 13.0% weekly over 2026-06-29..2026-12-17).
+  Its collateral earns EUR cash rather than carrying passive long-USD exposure:
+  over those 24 weeks `EEAU.DE` correlates HIGHER with every USD peer and index
+  in native/hedged terms than when converted at EURUSD spot (`TREND-PURE-NET-USD`
+  0.862 vs 0.822, `TREND-ALLSTYLES-NET-USD` 0.847 vs 0.806, `DBMF` 0.838 vs
+  0.764, `LU0503879685` 0.842 vs 0.820). The USD donor chain is therefore
+  hedged to EUR (`hedgeUSDOnCalendar`, `- ^IRX + EURCASH-EUR`).
+- **Donor selection**: `TREND-PURE-NET-USD` leads every public candidate on
+  weekly correlation (0.862; all-styles 0.847, AHLPX 0.845, Man Trend 0.842,
+  DBMF 0.838, RAEF 0.814; BNPP's older THEAM Quant Multi Asset Diversified
+  `LU1353185074` reads only 0.733 and 1.00% CAGR over 2008-2026 and is
+  rejected). Its long-term volatility (12.7% daily, 13.3% monthly) sits at the
+  center of FOLOW's stated 10-15% target, so calibrating on `TREND-PURE-NET-USD`
+  gives `k = 1.00` without fitting a noisy 6-month volatility ratio, lifted
+  `+1.40%/yr` (2.00% estimated constituents' management load less FOLOW's 0.60%
+  TER). Behind 2000-01, Man AHL Diversified (1996-03..2000-01) scales at
+  `k = 0.86` (+1.76%/yr uplift) onto the 12.5% TSMOM texture. Real `EEAU.DE`
+  quotes graft from 2026-06-29, five months before the bundled pure-trend
+  reference's 2026-11-30 close (live BarclayHedge + SG XML refresh).
+- **Full-period stats (1996-03-26..2026-12-17, EUR)**: CAGR +9.37%, vol 13.5%,
+  MaxDD -22.5%, Sharpe 0.71, 1996-1999 daily/weekly cadence ratio 0.992;
+  crisis years 1998 +38.8%, 2002 +30.2%, 2008 +26.7%, 2020 +6.9%, 2022 +26.9%
+  (compare `MFEH`: +9.53% CAGR, 12.5% vol, -21.4% MaxDD).
+
+### Man Active Trend Enhanced (`MATE`, `IE000GZJ7UA4` MAET, `IE000BS31R00` MAET-EUR)
+
+- **Structure**: return-stacked 100% equity core + 100% Man AHL Trend Core
+  overlay (200% gross notional): S&P 500 for US `MATE` (0.97% TER, launched
+  2025-12-16, 253 live quotes), MSCI World for UCITS `IE000GZJ7UA4` (MAET USD,
+  0.97% TER) and `IE000BS31R00` (MAET-EUR, EUR-hedged, 0.95% KID ongoing
+  charge, both launched 2026-10-22). The two UCITS classes pin FT
+  (`MAET:LSE:USD` / `MAET:GER:EUR`, 33 zero-flat-day closes from 2026-11-04 vs
+  18 on Yahoo from 2026-11-23), and `marketdata.Client.fetchISIN` now preserves
+  a deeper short pinned series when re-resolution finds only a shallower hit.
+- **Equity core clock alignment (`urthUSD`)**: both UCITS classes (`IE000GZJ7UA4`,
+  `IE000BS31R00`) stack NY-close `URTH` (2012-01->, 0.24% TER) extended back
+  to 1969 by `msciWorld(urthTER)` (`MSCIWORLD-USD` + `^990100-USD-STRD`
+  NY-close daily shape), sharing the exact 16:00 NY clock with `AHLPX`. Using
+  London-close `IWDA.L` instead was rejected because its 16:30 GMT close splits
+  US afternoon crisis sessions across two days (producing wrong-sign prints on
+  2011-08-08 and 2025-04-09 and a muted -0.88% on 2020-03-16) and carries dead
+  LSE quotes in 2009-2011.
+- **Overlay chain (`ahlOverlayBuild`)**: from 2014-08 onward all three stack
+  Man AHL's own live daily 10%-vol US mutual fund `AHLPX` (NY 16:00 close,
+  `k = 1.00`, zero monthly-trim lag); over 2000-01..2014-08 they splice daily
+  `TREND-PURE-NET-USD` (`k ~ 0.85`, avoiding both `LU0503879685`'s undensified
+  2010-2011 weekly era + 21-day gap and `IE0000360275`'s 2000-2014 +3.7 pt/yr
+  single-manager survivorship windfall); behind 2000-01 (1996-03..2000-01) they
+  fall back to `IE0000360275` (`k ~ 0.65`, weekly NAVs projected onto the 10%
+  TSMOM daily texture), matching every other managed-futures chain in `pofo`.
+- **Overlay fee convention (homogeneous with `RSST`, `RSBT`, `Winton`)**:
+  overlay donors carry no fee add-back (`Load: 0, Owed: 0`), while the target
+  ETF's ongoing fee less the equity core donor's load (VFINX 0.14% for `MATE`,
+  URTH 0.24% for `MAET`/`MAET-EUR`) is charged once in `manActiveTrendStack`,
+  financed at `usdOvernight`. Adding back `AHLPX`'s 1.91% ER was tested and
+  rejected: it pushed `MATE` hot on its own live record (+1.46% to +3.92% vs
+  -0.89% without add-back) and gave `MATE`/`MAET` an artificial +2.0..+3.3
+  pt/yr edge over `RSST`/`Winton` in cross-fund comparisons and optimizations.
+- **Validation**:
+  - `MATE` over its full first year (2025-12-17..2026-12-18, 252 trading days,
+    11 complete months): `Level: ok`, `Score: 1.63` (lowest in the managed-
+    futures group), daily corr 0.891, weekly 0.937, monthly 0.978, tracking
+    error 10.9%/yr, CAGR +21.83% sim vs +22.72% real (`Delta = -0.89 pt/yr`).
+  - `IE000GZJ7UA4` / `IE000BS31R00` over 31 live FT sessions
+    (2026-11-04..2026-12-18): the NY-close engine tracks LSE-close FT quotes at
+    0.83 daily / 0.96 weekly (-3.6% vs -2.8%); the USD and EUR-hedged classes
+    correlate 0.992 daily live and 0.999 monthly over 1996-2026.
+- **Full-period and 2000-2026 stats (native currency)**:
+  - `MATE` (USD): 1996-2026 CAGR +14.05%, vol 21.7%, MaxDD -49.3%, Sharpe 0.70,
+    1996-1999 cadence ratio 0.996 (2000-2026: +10.47% vs `RSST` +9.92%, mCorr
+    0.979).
+  - `IE000GZJ7UA4` (USD): 1996-2026 CAGR +11.91%, vol 20.4%, MaxDD -52.0%,
+    Sharpe 0.64 (2000-2026: +8.92% vs `Winton` +8.46%, mCorr 0.975).
+  - `IE000BS31R00` (EUR-hedged): 1996-2026 CAGR +11.57%, vol 20.4%, MaxDD
+    -49.8%, Sharpe 0.63 (2000-2026: +8.65%).
+

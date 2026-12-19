@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"math"
 	"math/rand"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -401,6 +403,7 @@ func TestShippedSeriesAreDistinct(t *testing.T) {
 		func(s series) string { return s.outID },
 		func(s series) string { return s.progCode },
 		func(s series) string { return s.checkColumn },
+		func(s series) string { return s.xmlName },
 		func(s series) string { return s.name },
 		func(s series) string { return s.source },
 	} {
@@ -412,5 +415,68 @@ func TestShippedSeriesAreDistinct(t *testing.T) {
 		if s.maxReturnGap <= 0 || s.maxDrift <= 0 || s.minVol >= s.maxVol || s.minIR >= s.maxIR {
 			t.Errorf("%s: unusable gates %+v", s.outID, s)
 		}
+	}
+}
+
+func TestParseAndCrossCheckXMLFeed(t *testing.T) {
+	raw := `<?xml version='1.0' encoding='utf-8'?>
+<Newedge_PB_Indices><CTAT><trade_date>Dec 16, 2026</trade_date><mtd>1.57%</mtd><ytd>12.9%</ytd></CTAT></Newedge_PB_Indices>`
+	feed, err := parseXMLFeed([]byte(raw), "CTAT")
+	if err != nil {
+		t.Fatalf("parseXMLFeed: %v", err)
+	}
+	if !feed.date.Equal(day("2026-12-16")) || math.Abs(feed.mtd-0.0157) > 1e-9 || math.Abs(feed.ytd-0.129) > 1e-9 {
+		t.Fatalf("unexpected feed: %+v", feed)
+	}
+	if _, err := parseXMLFeed([]byte(raw), "CTA"); err == nil {
+		t.Fatal("accepted missing XML tag")
+	}
+
+	days := []point{
+		{day("2025-12-31"), 3900.0},
+		{day("2026-11-30"), 4345.0},
+		{day("2026-12-16"), 4413.0}, // MTD +1.565%, YTD +13.154% (within 1% tail tolerance)
+	}
+	msg, err := crossCheckXML(days, feed)
+	if err != nil {
+		t.Fatalf("crossCheckXML: %v", err)
+	}
+	if !strings.Contains(msg, "2026-12-16") {
+		t.Errorf("report %q missing trade date", msg)
+	}
+
+	// Single-digit day with padded space ("Dec  2, 2026") must also parse.
+	padded := `<Newedge_PB_Indices><CTA><trade_date>Dec  2, 2026</trade_date><mtd>0.50%</mtd><ytd>11.20%</ytd></CTA></Newedge_PB_Indices>`
+	if f2, err := parseXMLFeed([]byte(padded), "CTA"); err != nil || !f2.date.Equal(day("2026-12-02")) {
+		t.Fatalf("padded date parse failed: %+v err=%v", f2, err)
+	}
+
+	wrong := []point{
+		{day("2025-12-31"), 3900.0},
+		{day("2026-11-30"), 4345.0},
+		{day("2026-12-16"), 4100.0}, // way off SG MTD/YTD
+	}
+	if _, err := crossCheckXML(wrong, feed); err == nil {
+		t.Fatal("accepted workbook disagreeing with SG XML")
+	}
+}
+
+func TestBundledPointsRespectsDirOverride(t *testing.T) {
+	dir := t.TempDir()
+	csv := "# pofo simdata v1\n# id: TEST-INDEX\ndate,close\n2020-01-02,100.0\n2020-01-03,101.5\n"
+	if err := os.WriteFile(filepath.Join(dir, "TEST-INDEX.csv"), []byte(csv), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	pts, err := bundledPoints(dir, "TEST-INDEX")
+	if err != nil {
+		t.Fatalf("bundledPoints(dir): %v", err)
+	}
+	if len(pts) != 2 || pts[1].level != 101.5 {
+		t.Fatalf("unexpected points from dir override: %+v", pts)
+	}
+	// Missing in dir falls back to the embedded refdata bundle.
+	embedded, err := bundledPoints(dir, pureTrend.outID)
+	if err != nil || len(embedded) < minCommonDays {
+		t.Fatalf("bundledPoints fallback: len=%d err=%v", len(embedded), err)
 	}
 }

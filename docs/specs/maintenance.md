@@ -106,10 +106,16 @@ staleness sweep stays quiet, and `xauusdBuild` fails rather than serve the fix
 alone when the live quote cannot be read. No key-less mirror of the
 daily PM fix since 1968 was found; the godoc of `cmd/gen-gold-refdata` lists
 what was tried, and its `-src` takes a browser download as a local path.
-The SG dashboard
-CSV returned HTTP 404 and the [publisher](https://wholesale.banking.societegenerale.com/en/prime-services-indices/)
-now directs full daily data requests to SG Markets. The two SG references
-therefore end at their last cross-checked close, 2026-09-30.
+The SG dashboard CSV (`4.nav.csv`) returned HTTP 404 in late 2026 and the
+[publisher](https://wholesale.banking.societegenerale.com/en/prime-services-indices/)
+now directs full historical downloads to SG Markets. The calculation agent's
+full-precision daily workbook (`portal.barclayhedge.com/cgi-bin/barclay_stats/bcndx.cgi`)
+and SG's live summary XML feeds (`CTAT.xml`, `CTA.xml`) remain public, so
+`cmd/gen-sgtrend-refdata` now cross-checks each fresh BarclayHedge refresh for
+history continuity against the already-bundled, previously SG-verified record
+plus SG's live MTD/YTD XML summary (while keeping `-check` for a full CSV if
+one is supplied). Both SG references and `TREND-ALLSTYLES-DBI-USD` therefore
+stay live in `make refresh`.
 
 `make cape` appends, after the mirror's last computed PE10, the ordinary CAPE
 column of the Data sheet of the `ie_data.xls` workbook linked from

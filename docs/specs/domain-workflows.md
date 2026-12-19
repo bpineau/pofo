@@ -139,7 +139,20 @@ Read the relevant subsection before modifying its feature. General contribution 
   Touching the CTA or overlay donor era or the texture breaks two FIRE-book
   plates (their tests recompute from `pkg/datasets` and say so), because the
   weekly donor is projected onto that texture; those plates read `CTA` and
-  `SP500`, so a DBi-only change leaves them alone.
+  `SP500`, so a DBi-only change leaves them alone. Since 2026-12 the family
+  also covers `FOLOW` (`LU3307218399`, BNPP Easy Managed Futures, EUR-native
+  TRS: `TREND-PURE-NET-USD` at k=1.00 matching its 10-15% volatility target +
+  Man AHL Diversified 1996-03..2000-01 via matched-clock calibration
+  `donorChainMatched`, fee-aligned to 0.60%/yr and hedged to EUR; pinned to
+  Xetra `EEAU.DE` over stale Paris `FOLOW.PA`) and the Man Active Trend
+  Enhanced family (`MATE` US S&P 500 + 100% Man AHL Trend Core; `IE000GZJ7UA4`
+  `MAET` UCITS USD and `IE000BS31R00` `MAET-EUR` UCITS EUR-hedged on NY-close
+  MSCI World `URTH`/`MSCIWORLD` + 100% Man AHL Trend Core): their overlay pairs
+  Man AHL's live `AHLPX` (2014-08->) with `TREND-PURE-NET-USD` (2000-01..2014-08)
+  and `IE0000360275` (1996-03..2000-01) with no overlay donor fee add-back
+  (homogeneous with `RSST`/`RSBT`/`Winton`), financed at `usdOvernight` and
+  validating over `MATE`'s full live year (`Level: ok`, -0.89 pt/yr gap, 0.89
+  daily / 0.94 weekly / 0.98 monthly correlation).
 - Long / zero-coupon Treasury work (`ZROZ`, STRIPS, `EDV`-shaped funds): read
   `docs/specs/long-treasury-zero-coupon-design.md` first. TWO DATA TRAPS live there
   besides the engine: H.15's 20-year point changed DEFINITION on 1973-01-04

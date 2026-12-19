@@ -38,9 +38,13 @@ func TestGoldenTrendDonorEraCadence(t *testing.T) {
 		lo   = 0.90
 		hi   = 1.10
 	)
+	// MATE shares ahlOverlayBuild with IE000GZJ7UA4 and IE000BS31R00 and pins
+	// the Man AHL 1996-1999 densified texture directly (0.996); the two UCITS
+	// MAET classes carry MSCIWORLD's multi-timezone daily autocorrelation
+	// (0.904 on MSCIWORLD itself, 0.881 stacked) and are not pure trend files.
 	for _, id := range []string{
-		"DBMF", "LU2951555585", "DBMFE", "MFEH", "KMLM", "CTA",
-		"LU1103257975", "LU1662501532", "LU1662498721", "LU2622190622",
+		"DBMF", "LU2951555585", "DBMFE", "MFEH", "FOLOW", "KMLM", "CTA",
+		"LU1103257975", "LU1662501532", "LU1662498721", "LU2622190622", "MATE",
 	} {
 		t.Run(id, func(t *testing.T) {
 			s, ok, err := marketdata.ReadSimdataFS(datasets.Simdata(), id)

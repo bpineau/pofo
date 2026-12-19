@@ -9864,30 +9864,37 @@
   {
     "id": "FOLOW",
     "isin": "LU3307218399",
-    "aliases": [],
+    "aliases": [
+      "EEAU",
+      "EEAU.DE",
+      "FOLOW.PA"
+    ],
     "name": "BNP Paribas Easy Managed Futures UCITS ETF EUR Acc",
     "ucits": true,
     "eu_retail": true,
     "source": "yahoo",
-    "symbol": "FOLOW.PA",
+    "symbol": "EEAU.DE",
     "currency": "EUR",
     "fees": 0.6,
     "since": "2026-05-29",
     "asset_class": "managed-futures",
-    "underlying": "Long/short global futures across asset classes via a systematic in-house BNPP index, swap-replicated",
-    "benchmark_index": "BNP Paribas Easy Managed Futures index (in-house systematic)",
+    "underlying": "Long/short global futures across equities, bonds, currencies and commodities via a systematic BNPP trend strategy (10-15% target volatility), swap-replicated in EUR",
+    "benchmark_index": "active (systematic BNPP multi-asset trend)",
     "strategy": "trend-following",
     "geography": null,
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "notes": "Managed-futures UCITS ETF from the BNPP Easy range (Euronext Paris FOLOW, Xetra EEAU, SIX FOLOW/FOLOWCHF): synthetic swap on an in-house systematic multi-asset long/short index, EUR-denominated, unhedged. Launched 2026-05-29 and still small (EUR 29m on justETF, 2026-09); an ETF-format access fallback for the trend sleeve when the AQR fund classes are unreachable, to size with care until it has assets and a live record. No backcast: NAV history starts at launch.",
+    "notes": "Actively managed UCITS trend-following ETF from BNP Paribas AM (Xetra primary EEAU.DE, Euronext Paris FOLOW.PA, SIX FOLOW/FOLOWCHF): synthetic total return swap on a daily systematic multi-asset trend strategy targeting 10-15% annualized volatility (realized 12.1% daily / 13.0% weekly over 2026-06..2026-12), EUR-denominated with EUR collateral (no passive long-USD exposure: correlates higher with every USD CTA peer in native/hedged terms than converted at EURUSD spot; 0.86 weekly with the pure-trend composite). Pinned to Xetra EEAU.DE rather than Paris FOLOW.PA because Paris starts 15 days later and carries 11 flat closes including a 7-day freeze in July 2026. Launched 2026-05-29, still small (EUR 32m on justETF, 2026-12); an ETF-format EUR-native trend sleeve alongside MFEH and AQR.",
     "confidence": "medium",
     "sources": [
       "https://www.justetf.com/en/etf-profile.html?isin=LU3307218399",
-      "https://www.bnpparibas-am.com/de-de/fundsheet/other/bnp-paribas-easy-managed-futures-ucits-etf-c-lu3307218399"
+      "https://www.bnpparibas-am.com/en-lu/intermediary/fundsheet/other/bnp-paribas-easy-managed-futures-ucits-etf-c-lu3307218399/"
     ],
-    "as_of": "2026-09"
+    "currency_exposure": {
+      "EUR": 100
+    },
+    "as_of": "2026-12"
   },
   {
     "id": "LU1662501532",
@@ -11092,12 +11099,12 @@
     "name": "Man Active Trend Enhanced UCITS ETF I H USD Acc",
     "ucits": true,
     "eu_retail": true,
-    "source": "yahoo",
-    "symbol": "MAET.L",
+    "source": "ft",
+    "xid": "1124840700",
     "currency": "USD",
     "fees": 0.97,
     "asset_class": "multi-asset",
-    "underlying": "Approximately 100% developed-market equity plus 100% systematic trend following",
+    "underlying": "Approximately 100% developed-market equity (MSCI World reference) plus 100% Man AHL systematic trend following",
     "benchmark_index": "active (MSCI World equity reference)",
     "strategy": "futures-overlay",
     "geography": {
@@ -11129,15 +11136,19 @@
     },
     "distribution": "accumulating",
     "leverage": 2,
-    "notes": "Country and sector weights approximate the equity sleeve using its benchmark. The class and fund base currency are both USD. Look-through equity currency hedges are unquantified.",
+    "notes": "Return-stacked UCITS ETF sub-advised by Man AHL: ~100% MSCI World equity plus ~100% Man AHL Trend Core overlay (200% gross notional). Country and sector weights approximate the equity sleeve using its benchmark. Share class I H USD is denominated in and currency-hedged to USD (hedging non-USD developed-market equity exposures into USD); look-through hedge ratios are unquantified in the backcast, which models the equity leg with NY-close USD MSCI World (URTH/MSCIWORLD). Pinned to FT MAET:LSE:USD (quotes from 2026-11-04, 0 flat days; Yahoo MAET.L starts later at 2026-11-23). EUR-hedged sister class: IE000BS31R00 (MAET-EUR); US S&P 500 sibling: MATE.",
     "confidence": "medium",
     "sources": [
       "https://www.man.com/products/man-active-trend-enhanced-ucits-etf-i-h-usd",
       "https://www.man.com/documents/download/1d637-56fd1-87cae-44b39/Man_Active_Trend_Enhanced_UCITS_ETF_I_H_USD_Key_Information_Document_Fran%C3%A7ais_%28France%29_20-10-2026.pdf",
+      "https://markets.ft.com/data/etfs/tearsheet/summary?s=MAET:LSE:USD",
+      "https://www.justetf.com/en/etf-profile.html?isin=IE000GZJ7UA4",
       "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
     ],
     "as_of": "2026-12",
     "since": "2026-10-22",
+    "currency_hedged": true,
+    "hedged_to": "USD",
     "exposures": {
       "equity": 1,
       "managed-futures": 1
@@ -11152,17 +11163,18 @@
     "isin": "IE000BS31R00",
     "aliases": [
       "MAET-EUR",
-      "MAET.DE"
+      "MAET.DE",
+      "MATE.MI"
     ],
     "name": "Man Active Trend Enhanced UCITS ETF I H EUR Acc",
     "ucits": true,
     "eu_retail": true,
-    "source": "yahoo",
-    "symbol": "MAET.DE",
+    "source": "ft",
+    "xid": "1124811285",
     "currency": "EUR",
     "fees": 0.95,
     "asset_class": "multi-asset",
-    "underlying": "Approximately 100% developed-market equity plus 100% systematic trend following",
+    "underlying": "Approximately 100% developed-market equity (MSCI World reference) plus 100% Man AHL systematic trend following, EUR-hedged",
     "benchmark_index": "active (MSCI World equity reference)",
     "strategy": "futures-overlay",
     "geography": {
@@ -11194,11 +11206,13 @@
     },
     "distribution": "accumulating",
     "leverage": 2,
-    "notes": "Country and sector weights approximate the equity sleeve using its benchmark. The share class hedges the USD fund NAV into EUR. Its KID estimates ongoing charges of 0.95%; the I H class TER cap is 0.97%. Look-through equity currency hedges are unquantified.",
+    "notes": "EUR-hedged share class of Man Active Trend Enhanced UCITS ETF (~100% MSCI World equity plus ~100% Man AHL Trend Core overlay, 200% gross notional). Country and sector weights approximate the equity sleeve using its benchmark. The share class hedges the USD fund NAV into EUR (0.992 daily correlation with IE000GZJ7UA4 over 2026-11..2026-12). Its KID estimates ongoing charges of 0.95%; the I H class TER cap is 0.97%. Look-through equity currency hedges are unquantified. Pinned to FT MAET:GER:EUR (quotes from 2026-11-04, 0 flat days; Yahoo MAET.DE starts later at 2026-11-23).",
     "confidence": "medium",
     "sources": [
       "https://www.man.com/products/man-active-trend-enhanced-ucits-etf-i-h-eur",
       "https://www.man.com/documents/download/f581b-c5a1a-0113a-b5add/Man_Active_Trend_Enhanced_UCITS_ETF_I_H_EUR_Key_Information_Document_Fran%C3%A7ais_%28France%29_20-10-2026.pdf",
+      "https://markets.ft.com/data/etfs/tearsheet/summary?s=MAET:GER:EUR",
+      "https://www.justetf.com/en/etf-profile.html?isin=IE000BS31R00",
       "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
     ],
     "as_of": "2026-12",
