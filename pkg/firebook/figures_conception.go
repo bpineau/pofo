@@ -108,7 +108,7 @@ var cbBricks = []cbNode{
 	{key: "trend", label: "Suivi de tendance (trend)", probe: "le trend", y: 260},
 	{key: "value", label: "Tilt value", probe: "un tilt value", y: 288},
 	{key: "or", label: "Or", probe: "l'or", y: 316},
-	{key: "devise", label: "Devise refuge (le dollar)", probe: "une devise refuge", y: 344},
+	{key: "devise", label: "Devises hors euro", probe: "une devise refuge", y: 344},
 }
 
 // The map itself. Each line is one answer the article writes down, with the
@@ -124,7 +124,7 @@ var cbLinks = []cbLink{
 	{"deflation", "duration", cbMain, "Déflation ou krach désinflationniste : la duration d'État de qualité"},
 	{"monetaire", "or", cbMain, "Crise monétaire : l'or"},
 	{"monetaire", "devise", cbPartial, "et une devise refuge"},
-	{"moteur", "actions", cbMain, "Le moteur (croissance de long terme, longévité) : les actions mondiales"},
+	{"moteur", "actions", cbMain, "Le moteur (croissance de long terme, financement d'un horizon long) : les actions mondiales"},
 }
 
 // cbCurve draws one link as a flat cubic with horizontal ends, so links leave

@@ -30,6 +30,7 @@ const (
 	voyantYears  = 30
 	voyantRule   = 4.0 // percent of the starting capital, held in real terms
 	voyantEquity = 0.60
+	voyantWarn   = 5.0
 	voyantBandLo = 8.0
 	voyantBandHi = 10.0
 )
@@ -155,14 +156,18 @@ func figVoyants19291966() string {
 		{figBad, "millésime 1966"},
 	})
 
-	// The band a plan does not come back from, marked before the curves.
+	// The band a plan does not come back from, plus the 5 % vigilance guide so
+	// the reader sees immediately why 1929 triggers a brief warning without ever
+	// approaching 8 %.
 	by0, by1 := rate.Map(voyantBandHi), rate.Map(voyantBandLo)
 	fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>`,
 		voyX0, by0, voyX1-voyX0, by1-by0, mixHex("#fffdf9", figBad, 0.10))
 	b.WriteString(sTxt(voyX1-6, by0-6, 9.5, figBad, "end", "600",
-		"la zone dont on ne revient pas"))
+		"la zone dont on ne revient pas (8 à 10 %)"))
 
 	axisTicks(&b, rate, []float64{0, 4, 8, 12, 16, 20, 24}, 0, " %", voyX0, voyX1, false)
+	b.WriteString(dashLine(voyX0, rate.Map(voyantWarn), voyX1, rate.Map(voyantWarn), figAccent, 1, "3 4"))
+	b.WriteString(sTxt(voyX1-4, rate.Map(voyantWarn)-5, 9, figDeep, "end", "600", "vigilance : 5 %"))
 	for y := 0; y < voyantYears; y += 5 {
 		b.WriteString(mTxt(year.Map(float64(y)), voyBot+18, 10, figMuted, "middle", "400",
 			fmt.Sprint(y)))
@@ -194,8 +199,8 @@ func figVoyants19291966() string {
 	// Hung above the band, where neither curve runs, with a leader down to the
 	// reading it names: the space just over the 1929 peak is crossed by the
 	// 1966 curve a few years later.
-	b.WriteString(line(year.Map(3)+13, rate.Map(11.5)+4, year.Map(3)+5, rate.Map(crash)-6, figMuted, 1))
-	b.WriteString(sTxt(year.Map(3)+9, rate.Map(11.5), 10, figSoft, "start", "600",
+	b.WriteString(line(year.Map(3)+13, rate.Map(11.5)+4, year.Map(3)+5, rate.Map(crash)-6, figBlue, 1))
+	b.WriteString(sTxt(year.Map(3)+9, rate.Map(11.5), 10, figBlue, "start", "600",
 		fmt.Sprintf("le krach : %s %% en %d", frNum(crash, 1), crashYear)))
 
 	top, topYear := voyantVintages[0].peak()
@@ -218,8 +223,8 @@ func figVoyants19291966() string {
 			frNum(voyantVintages[0].rate[voyantYears-1], 1))))
 
 	b.WriteString(plateConclusion(380,
-		"Le krach de 1929 fait sonner le voyant trois ans puis le rend ; "+
-			"l'épisode de 1966 le fait sonner quinze ans et le garde."))
+		"En 1929, le voyant dépasse 5 % trois ans sans toucher les 8 % puis redescend ; "+
+			"en 1966, il franchit 8 % et vide le compte."))
 	b.WriteString(plateFoot(402, []string{
 		"Panel Jorda-Schularick-Taylor des États-Unis, rendements réels annuels, 60/40 actions et " +
 			"obligations d'État rééquilibré chaque année.",
@@ -227,12 +232,13 @@ func figVoyants19291966() string {
 			"voyant = retrait de l'année / capital restant.",
 		"Tout est en réel : la déflation des années trente n'apparaît donc pas au numérateur mais dans " +
 			"le capital lui-même, qui se refait,",
-		"pendant que le retrait indexé baissait en nominal avec les prix. Le millésime 1966, lui, " +
-			"épuise son capital en " + fmt.Sprint(voyantVintages[1].ruinYear()) + ".",
+		"pendant que le retrait indexé baissait en nominal.",
+		"En 1966, le taux effleure 7,8 % en 1977 sans retrouver la zone sûre, puis le compte se vide en " +
+			fmt.Sprint(voyantVintages[1].ruinYear()) + ".",
 		"Le maximum du millésime 1929 ne vient pas du krach mais de l'inflation d'après-guerre : " +
 			"c'est encore un épisode de prix, pas un krach.",
 	}))
-	return svg(640, 480, b.String())
+	return svg(640, 496, b.String())
 }
 
 // voyantDot marks one reading on a curve.

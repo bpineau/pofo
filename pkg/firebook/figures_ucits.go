@@ -99,16 +99,16 @@ var ucitsFR = ucitsLayout{
 	},
 	rows: []ucitsRow{
 		{ucitsBrickWorld, [3]ucitsCell{ucitsHold(19), ucitsNone, ucitsHold(38)}, ucitsRoleGrowth},
-		{ucitsBrickValue, [3]ucitsCell{ucitsNone, ucitsNone, ucitsHold(8)}, ucitsRoleValue},
+		{ucitsBrickValue, [3]ucitsCell{ucitsBarred, ucitsNone, ucitsHold(8)}, ucitsRoleValue},
 		{ucitsBrickBond, [3]ucitsCell{ucitsBarred, ucitsNone, ucitsHold(11)}, ucitsRoleCrash},
 		{ucitsBrickLinker, [3]ucitsCell{ucitsBarred, ucitsNone, ucitsHold(6)}, ucitsRoleInflation},
 		{ucitsBrickGold, [3]ucitsCell{ucitsBarred, ucitsNone, ucitsHold(5)}, ucitsRoleTrust},
 		{ucitsBrickTrend, [3]ucitsCell{ucitsBarred, ucitsNone, ucitsHold(5)}, ucitsRoleBear},
 		{ucitsBrickCash, [3]ucitsCell{ucitsBarred, ucitsHold(8), ucitsNone}, ucitsRoleCash},
 	},
-	subtitle: "La cible de Karim et Léa : 1,6 M€, sept lignes, trois enveloppes, environ 0,22 %/an tout compris",
-	note:     "Le point discret marque une case où la brique n'y loge pas : le PEA ne peut détenir ni obligations, ni linkers, ni or, ni trend, ni fonds euros.",
-	footnote: "Poids en % du portefeuille total. Le moteur monde se coupe en deux, le Monde synthétique du PEA et l'All-World physique du CTO.",
+	subtitle: "La cible de Karim et Léa : 1,6 M€, 7 briques (8 à 9 lignes), trois enveloppes, ~0,22 %/an tout compris",
+	note:     "Le point gris marque une brique hors PEA (aucun ETF SCV éligible, ni obligations, linkers, or, trend ou fonds euros).",
+	footnote: "Poids en % du portefeuille total. Le moteur monde se coupe entre PEA et CTO (8 lignes avec un ETF Global SCV, 9 avec US + Europe).",
 }
 
 // ucitsEN is the English grid: the US article's own example, the same seven
@@ -194,8 +194,8 @@ func ucitsPlate(l ucitsLayout) string {
 				b.WriteString(mTxt(colX(j)+valueDX, y+4, 10.5, figSoft, "end", "600",
 					fmt.Sprintf("%.0f %%", cell.weight)))
 			case cell.barred:
-				fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="2.2" fill="%s"/>`,
-					colX(j)+7, y, figRule)
+				fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="3.2" fill="%s"/>`,
+					colX(j)+7, y, figMuted)
 			}
 		}
 		b.WriteString(sTxt(roleX, y+4, 10, figMuted, "end", "400", r.role))

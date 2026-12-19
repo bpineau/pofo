@@ -9,6 +9,10 @@ This chapter is the gallery of the fakes. It goes through the best-sold false de
 A defensive asset is judged by how it behaves in the worst equity regimes, never by a statistic taken from calm markets. Low volatility, a generous dividend or a "real asset" label prove nothing. The only proof is the crisis report card. A false defensive looks good on the sales sheet and does badly in at least one of the two great tests, 2008 or 2022.
 :::
 
+::: figure faux-defensifs-bulletin
+The report card of false defensives (nominal USD total returns) across three major stress tests (2008, March 2020, 2022) and the 2023 rebound. Every candidate drops alongside stocks in 2008 and March 2020, and capped-upside strategies (covered calls BXM, +11.8% against +26.3% in 2023) miss the recovery as well.
+:::
+
 ## Low volatility is not a defense (low vol, minimum variance)
 
 Low volatility and minimum variance ETFs pick, or weight, the least agitated stocks. They look defensive: measured volatility is lower, historical drawdowns gentler, beta around 0.7. But they are still 100% stocks. In a bear market they fall too, only a little less. A beta of 0.7 gives roughly −28% when the market does −40%. That is not protection. It is a bit less exposure. The underlying anomaly is real and well documented, decent returns for a reduced beta (Baker, Bradley and Wurgler, 2011), but documented as a **return** anomaly, never as crisis protection.

@@ -99,10 +99,13 @@ func TestTrinityPlateRenders(t *testing.T) {
 	// U+2014 and U+2013 are the em- and en-dashes, banned from the book down to
 	// its figure labels; they stay escaped here so a repository-wide grep never
 	// trips on them.
-	for _, banned := range []string{"—", "–", "rgba(", "opacity", "rotate("} {
+	for _, banned := range []string{"\u2014", "\u2013", "rgba(", "opacity", "rotate("} {
 		if strings.Contains(svg, banned) {
 			t.Errorf("the plate uses %q, which the book's figures never do", banned)
 		}
+	}
+	if strings.Contains(svg, "en nominal pour partie") {
+		t.Error("regression: Trinity 1998 published separate real tables; difference is corporate vs government bonds")
 	}
 	for _, a := range trinityAllocs {
 		if !strings.Contains(svg, ">"+a.name+"<") {
@@ -112,7 +115,9 @@ func TestTrinityPlateRenders(t *testing.T) {
 	for _, want := range []string{
 		">la falaise<",
 		">à partir de 4,50 %, le 100 % actions<",
-		">repasse devant le 75/25<",
+		">se détache devant le 75/25<",
+		">(identiques jusqu'à 4,25 %, trait alterné)<",
+		"obligations d'entreprise",
 		"Un point de retrait en plus, de 4 à 5 %, coûte 20 points de succès au 75/25",
 		"Aucun chiffre publié par Trinity n'est repris ici",
 		"1872-2020), soit 120 fenêtres glissantes de trente ans",
@@ -121,8 +126,13 @@ func TestTrinityPlateRenders(t *testing.T) {
 			t.Errorf("the plate does not carry %q", want)
 		}
 	}
-	if n := strings.Count(svg, "<polyline"); n != len(trinityAllocs) {
-		t.Errorf("%d curves drawn, expected one per allocation", n)
+	// One polyline per curve, plus the dashed overlapping segment of 75/25 so
+	// both 100 % actions and 75/25 remain visible from 3,00 to 4,25 %.
+	if n := strings.Count(svg, "<polyline"); n != len(trinityAllocs)+1 {
+		t.Errorf("%d curves drawn, expected %d (four allocations, 75/25 split at 4,25 %%)", n, len(trinityAllocs)+1)
+	}
+	if !strings.Contains(svg, `stroke-dasharray="6 5"`) {
+		t.Error("the overlapping 75/25 segment is no longer dashed")
 	}
 	if n := strings.Count(svg, "<circle"); n != 1 {
 		t.Errorf("%d dots drawn, expected the crossing alone", n)

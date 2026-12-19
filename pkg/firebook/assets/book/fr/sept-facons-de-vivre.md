@@ -14,7 +14,7 @@ Le portefeuille est un 60/40 américain, 60 % de S&P 500 et 40 % de Treasuries �
 Chaque montant de cette page, revenu comme capital, est exprimé en pouvoir d'achat d'aujourd'hui. L'inflation a déjà été retirée. Une ligne plate ne signifie donc pas un chèque identique chaque année, mais un niveau de vie identique chaque année : le chèque nominal, lui, a été indexé au passage. C'est la convention de tout le livre et elle est indispensable ici, parce que la décennie 1973-1982 aurait été impossible à lire autrement ([[inflation-et-taux-de-retrait]]).
 :::
 
-L'horizon de plan est de **40 ans**, toujours. Ce détail compte plus qu'il n'en a l'air. Deux des sept règles raisonnent sur l'horizon qui reste, l'amortissement en étalant le capital sur les années restantes et les guardrails par risque en surveillant le taux encore tenable à cet horizon. Leur dire que la retraite s'arrête commodément là où s'arrêtent les données les rendrait bien plus généreuses qu'elles ne le sont. Le plan court donc sur quarante ans dans tous les cas, et la page n'affiche que les années effectivement couvertes par l'historique disponible. Ces deux règles ont aussi besoin d'une hypothèse de rendement pour coter leur versement ; elles reçoivent une hypothèse générique de 4,5 % réel arithmétique à 10 % de volatilité, jamais les rendements de l'époque rejouée. Aucun retraité de 1973 ne savait ce qui l'attendait, et une règle nourrie au rétroviseur n'est plus la règle que décrit la littérature.
+L'horizon de plan est de **40 ans**, toujours. Ce détail compte plus qu'il n'en a l'air. Deux des sept règles raisonnent sur l'horizon qui reste, l'amortissement en étalant le capital sur les années restantes et les guardrails par risque en surveillant le taux encore tenable à cet horizon. Leur dire que la retraite s'arrête commodément là où s'arrêtent les données les rendrait bien plus généreuses qu'elles ne le sont. Le plan court donc sur quarante ans dans tous les cas, et la page n'affiche que les années effectivement couvertes par l'historique disponible. Ces deux règles ont aussi besoin d'une hypothèse de rendement pour coter leur versement ; elles reçoivent une hypothèse générique de 4,5 % réel arithmétique à 10 % de volatilité (soit 4,0 % géométrique, sans décote de prudence sur g pour l'amortissement), jamais les rendements de l'époque rejouée. Aucun retraité de 1973 ne savait ce qui l'attendait, et une règle nourrie au rétroviseur n'est plus la règle que décrit la littérature.
 
 Les sept règles, de la plus rigide à la plus proportionnelle au capital :
 
@@ -28,10 +28,12 @@ Les sept règles, de la plus rigide à la plus proportionnelle au capital :
 | Amortissement (ABW) | Le versement qui épuise exactement le capital sur l'horizon restant | [[amortissement-abw]] |
 | % du portefeuille | Une part fixe de ce qui reste, chaque année | [[pourcentage-fixe]] (le [[vpw]] en est la version qui monte avec l'âge) |
 
+Trois précisions de protocole éclairent les tableaux qui suivent. D'abord, les deux règles à garde-fous tournent ici dans leur forme brute, sans plancher de coupe ni hystérésis sur deux revues (contrairement aux versions opérationnelles recommandées dans [[guyton-klinger]] et [[guardrails-morningstar]]), ce qui explique la profondeur de leurs baisses en 1973. Ensuite, sous l'hypothèse prudente retenue (4,5 % arithmétique, σ = 10 %, df = 5 sur 40 ans), le taux sûr de départ calculé par Guardrails par risque place son seuil haut sous 4,0 % : la règle coupe donc de 10 % dès la première année (21 600 €), avant même le premier rendement de marché, y compris dans le boom de 1985 (d'où ses sept années maigres malgré un marché euphorique). Enfin, deux règles du chapitre n'ont pas de ligne propre : le [[vpw]] se confond ici avec l'ABW à g fixe, et les [[regles-cape]] exigeraient d'embarquer la série historique du CAPE en parallèle.
+
 ## Janvier 1973 : la crise d'abord
 
 ::: figure replay-marche-1973
-Le portefeuille lui-même, sans un seul retrait. Le krach de 1973-1974 emporte 38 % en termes réels, puis l'inflation de la décennie ronge ce qui reste, si bien que le capital vaut encore un quart de moins neuf ans après le départ. Il faut attendre 1983 pour repasser durablement au-dessus de la valeur initiale. Sur les quarante ans, le portefeuille finit pourtant à 4,7 % réel par an.
+Le portefeuille lui-même, sans un seul retrait. Le krach de 1973-1974 emporte 34 % en termes réels (creux à 66 fin 1974 pour une base 100 au départ), puis l'inflation de la décennie ronge ce qui reste, si bien que le capital vaut encore un quart de moins neuf ans après le départ. Il faut attendre 1983 pour repasser durablement au-dessus de la valeur initiale. Sur les quarante ans, le portefeuille finit pourtant à 4,7 % réel par an.
 :::
 
 Voilà la séquence pour laquelle toutes ces règles ont été inventées ([[sequence-des-rendements]]). Le rendement moyen des quarante ans est correct. C'est l'ordre qui tue. Un retrait pris pendant un krach vend une part bien plus grosse du portefeuille, puisque celui-ci a fondu alors que le montant retiré, lui, n'a pas bougé. Ces parts-là partent au plus bas et ne participent jamais à la reprise. Le même krach quinze ans plus tard trouverait un capital qui a déjà encaissé ses meilleures années, et qui a beaucoup moins d'années à financer derrière lui.
@@ -55,6 +57,8 @@ Revenus en k€ par an, capital final en k€, le tout en euros constants. L'éc
 Le retrait fixe a tenu. Il a versé son dû quarante années de suite et il termine avec 20 000 € sur le compte, soit trois pour cent de ce qu'il avait au départ. Une année de marché de plus dans le mauvais sens et la colonne racontait une ruine. C'est la vraie nature de cette règle, et le mot juste est falaise plutôt que risque. Tout va bien jusqu'à la seconde où plus rien ne va.
 
 Les deux guardrails sont l'inverse exact. Ils ont sauvé le capital, plus de 750 000 € à l'arrivée, mais ils ont fait vivre le ménage à 14 200 € puis 12 800 € pendant l'essentiel des années 1970 et 1980. Ce sont des coupes de 40 à 47 %, tenues sur plus d'une décennie. Le taux de succès de ces colonnes est parfait et le train de vie qu'elles décrivent ne l'est pas du tout ([[guyton-klinger]]).
+
+Remarquez aussi la ligne Flex −10 % : 33 années maigres sur 40 en 1973 (et 23 sur 26 en 2000). Comme le déclencheur mesure la baisse sur le **capital** après retraits (et non sur l'indice hors flux), le krach initial combiné aux prélèvements maintient le portefeuille plus de 20 % sous son sommet de départ pendant presque toute la retraite, si bien que la coupe reste enclenchée en permanence.
 
 Entre les deux, deux réponses honnêtes et très différentes. Le % borné descend jusqu'à 16 000 €, mais il met seize ans pour y aller, par marches de 2,5 % par an. Une baisse de 2,5 % se vit plutôt comme une année un peu serrée que comme une crise, et c'est l'intérêt de la règle ([[plancher-plafond]]), même si, cumulée, elle finit ici par retirer un tiers du revenu. L'amortissement, lui, verse le plus gros revenu moyen des sept, 30 800 € par an, et il termine à zéro. Ce n'est pas un échec, c'est sa définition : il a coté chaque année le versement qui épuise le capital sur l'horizon restant, et l'horizon s'est terminé ([[amortissement-abw]]).
 
@@ -89,7 +93,7 @@ Deux nuances utiles. Les guardrails par risque restent nettement plus bas que le
 ## Janvier 2000 : celle qu'on vit
 
 ::: figure replay-marche-2000
-La décennie perdue, puis le rattrapage. Le départ se fait sur le sommet de la bulle internet, la première décennie fait exactement zéro pour cent réel par an, 2008 arrive sur un portefeuille qui n'avait jamais récupéré 2000, et 2022 tombe sur un coussin plus mince que prévu. Il aura fallu treize ans pour retrouver la valeur réelle du départ.
+La décennie perdue, puis le rattrapage. Le départ se fait sur le sommet de la bulle internet, la première décennie fait exactement zéro pour cent réel par an, 2008 arrive sur un portefeuille qui venait tout juste de repasser au-dessus de son niveau de départ en 2006-2007, et 2022 tombe sur un coussin plus mince que prévu. Il aura fallu onze ans, jusqu'à fin 2010, pour retrouver durablement la valeur réelle du départ sur ce 60/40 (contre treize ans sur le S&P 500 seul).
 :::
 
 Cette retraite n'est pas finie. Vingt-six des quarante années prévues sont écoulées, et c'est précisément ce qui la rend instructive : elle se lit comme la vôtre pourrait se lire aujourd'hui, à mi-parcours, sans savoir la fin.
@@ -120,7 +124,7 @@ Un capital final élevé n'est ni une victoire ni une défaite tant qu'on ne sai
 
 Trois dates de départ, ce sont trois tirages. Une règle qui a traversé 1973 et 2000 n'est pas prouvée sûre ; elle est simplement plausible sur trois parcours d'un seul pays, celui dont le siècle a été le plus favorable de tous ([[anarkulova-cederburg]]). C'est exactement pour cela que les simulateurs tirent des milliers d'avenirs au lieu de trois ([[historique-vs-parametrique]]).
 
-Ces trois-là ont d'ailleurs été choisies, ce qui est une forme de biais qu'il vaut mieux annoncer. L'historique américain disponible contient trente-trois fenêtres de quarante ans, et la fenêtre médiane rend 5,5 % réel par an. 1973 en rend 4,7 % et 1985 en rend 6,5 %, donc les deux périodes retenues encadrent ce cas médian au lieu de le flatter. Elles n'épuisent pas pour autant l'éventail des cas possibles. Il existe des séquences pires que 1973 ailleurs dans le monde, et le Japon d'après 1990 en est l'exemple le plus brutal ([[hyperinflation-et-extremes]]).
+Ces trois-là ont d'ailleurs été choisies, ce qui est une forme de biais qu'il vaut mieux annoncer. Nos séries de référence américaines depuis 1953 contiennent trente-trois fenêtres complètes de quarante ans, et la fenêtre médiane rend 5,5 % réel par an. 1973 en rend 4,7 % et 1985 en rend 6,5 %, donc les deux périodes retenues encadrent ce cas médian au lieu de le flatter. Elles n'épuisent pas pour autant l'éventail des cas possibles. Il existe des séquences pires que 1973 ailleurs dans le monde, et le Japon d'après 1990 en est l'exemple le plus brutal ([[hyperinflation-et-extremes]]).
 
 Lisez donc cette page pour le comportement des règles, pas pour leur classement. Ce comportement, lui, est stable et se retrouve d'une époque à l'autre : le fixe ne bouge jamais et casse d'un coup ou pas du tout ; les guardrails plongent tôt, fort et longtemps ; le % borné glisse au lieu de tomber ; l'amortissement suit le marché en montant avec l'âge et finit à zéro par construction ; le % du portefeuille encaisse tout, sans amortisseur et sans jamais s'épuiser.
 
@@ -133,3 +137,18 @@ La première, c'est que la stabilité du revenu et la sécurité du capital sont
 La deuxième, c'est que la forme d'une coupe compte autant que sa profondeur. Le % borné et les guardrails descendent tous deux vers 15 à 16 000 € en 1973. L'un met seize ans, par marches insensibles ; l'autre y arrive en sept ans, par sauts de 10 %. Le second est bien plus dur à vivre, et il est très mal payé par les indicateurs habituels ([[psychologie-du-retrait]]).
 
 La troisième, c'est qu'une règle qui ne monte jamais est un choix, pas une prudence. Choisir de ne jamais augmenter son train de vie revient à parier sur 1973, alors que la fenêtre médiane de l'histoire américaine ressemble davantage à 1985. Si ce pari est le vôtre, prenez-le en connaissance de cause. Si le vrai objectif est de ne pas manquer, il existe des façons moins coûteuses d'y arriver, à commencer par un plancher explicite sur la baisse ([[choisir-sa-strategie]]).
+
+## L'essentiel à retenir
+
+- Trois retraites réelles ne prouvent rien statistiquement, mais elles montrent le visage concret de chaque règle : comment elle coupe, combien de temps elle serre la ceinture, et ce qu'elle laisse sur le compte.
+- Stabilité du revenu et sécurité du capital sont la même ressource déplacée d'une colonne à l'autre : le fixe frôle la falaise en 1973 et thésaurise 3,8 M€ en 1985, les guardrails sans plancher sauvent le capital en amputant le revenu de 40 à 47 % pendant des années.
+- La forme de la coupe compte autant que sa profondeur : glisser de −2,5 % par an (% borné) se vit tout autrement que subir des marches de −10 % (guardrails) ou une coupe permanente déclenchée par le sommet du capital (Flex −10 %).
+- Les hypothèses de protocole pèsent lourd (ici sans pension, sans plancher de guardrails et sans décote sur g) : rejouez votre propre plan en simulation complète avant de trancher.
+
+---
+
+## Pour aller plus loin
+
+- Le détail de chacune des règles rejouées : [[retrait-fixe-bengen]], [[guyton-klinger]], [[guardrails-morningstar]], [[plancher-plafond]], [[amortissement-abw]] et [[pourcentage-fixe]].
+- La carte d'ensemble et la procédure de sélection : [[panorama-strategies-retrait]] et [[choisir-sa-strategie]].
+- Le moteur de rejeu et les séries 60/40 utilisées dans cette page : [[la-machine-pofo]].

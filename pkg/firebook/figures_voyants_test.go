@@ -142,14 +142,16 @@ func TestVoyantsPlateRenders(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		">le krach : 6,3 % en 1932<",
+		`fill="` + figBlue + `" text-anchor="start" font-weight="600" font-family="` + figSans + `">le krach : 6,3 % en 1932<`,
 		">son vrai maximum : 6,5 % en 1949<",
 		">franchit 8 % en 1975<",
 		">sort de l'échelle en 1988, compte vide en 1991<",
 		">revenu à 4,8 % trente ans plus tard<",
-		">la zone dont on ne revient pas<",
-		"Le krach de 1929 fait sonner le voyant trois ans puis le rend",
+		">vigilance : 5 %<",
+		">la zone dont on ne revient pas (8 à 10 %)<",
+		"En 1929, le voyant dépasse 5 % trois ans sans toucher les 8 %",
 		"la déflation des années trente n'apparaît donc pas au numérateur",
+		"effleure 7,8 % en 1977",
 		"ne vient pas du krach mais de l'inflation d'après-guerre",
 	} {
 		if !strings.Contains(svg, want) {

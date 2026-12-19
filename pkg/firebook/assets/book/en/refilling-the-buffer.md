@@ -37,6 +37,10 @@ Two refinements are worth adding. The first is hysteresis: switch back to the po
 The most underused option is also the most logical one. Sequence risk concentrates in the first decade ([[sequence-of-returns]]), so a buffer that melts lines the cost of the protection up with the years that protection is worth paying for. You draw on such a buffer when you need it, you never refill it past a set date, and the portfolio then absorbs what is left. It is the cash version of the glide path ([[glidepaths]]), and the two combine naturally, since a melting buffer is the first step of the climb back into equities. It takes one model parameter: the year the refill stops. Refills run normally through year N, typically 8 to 12, then stop. The overcoat becomes a jacket, then nothing at all. In simulation, a melting buffer usually does at least as well as a permanent buffer of the same size. Same protection while it counts, no opportunity cost once it stops counting. It is what this book recommends by default for the uncovered phase, the bridge years before your pensions start.
 :::
 
+::: figure buffer-cycle
+The full 14-year cycle of a melting buffer: armed below −15% on the flow-neutral real share price, held by hysteresis back to −10%, refilled gradually (+20%) only in calm markets, then stopped and actively absorbed after year 10.
+:::
+
 ## Fitting the pieces together: buffer, withdrawal rule, rebalancing
 
 All three mechanisms live in the same plan. Write down which one goes first, so they stop doing each other's work twice.

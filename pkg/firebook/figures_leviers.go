@@ -53,8 +53,12 @@ const cascadeBase = 4.0
 //     horizon-et-esperance-de-vie measures the same move at 4,05 % on 30 years
 //     against 3,37 % on 50, i.e. −0,68: the drawn −0,6 is its conservative
 //     twin, not a third number ;
-//   - 0,5 % de frais, "−0,5, presque un pour un" ;
-//   - règle flexible à plancher, "+0,3 à +0,5".
+//   - règle flexible à plancher, "+0,3 à +0,5" ;
+//   - 0,5 % de frais, "−0,3 à −0,35 point sur 30 ans": fees reduce stage 1
+//     one for one, but a lower return slightly raises the stage-2 amortization
+//     bonus on a finite 30-year horizon (amortRate(4 %, 30) - amortRate(3.5 %, 30)
+//     = 0.346 pt EOY, 0.307 pt BOY). At a midpoint weight of 0.325, fees rank
+//     below the flexible rule (midpoint 0.40).
 //
 // The sample lever also has a measured counterpart in the book: safemax-pays
 // ranks a 30-year SAFEMAX per country on the JST panel, where the United States
@@ -66,14 +70,19 @@ var cascadeLevers = []cascadeLever{
 	{"CAPE élevé au départ", "étage 1, le rendement", -1.0, -1.0},
 	{"Échantillon mondial", "étage 1, le rendement", -0.5, -1.0},
 	{"Horizon de 50 ans", "étage 2, le bonus", -0.6, -0.6},
-	{"Frais de 0,5 % par an", "étage 1, le rendement", -0.5, -0.5},
 	{"Règle flexible à plancher", "étage 3, la pénalité", 0.3, 0.5},
+	{"Frais de 0,5 % par an", "étage 1, amorti sur 30 ans", -0.3, -0.35},
 }
 
-// leverPoints formats a signed number of points the French way.
+// leverPoints formats a signed number of points the French way, keeping two
+// decimals when a hundredths digit is present (such as −0,35).
 func leverPoints(v float64) string {
-	s := strings.Replace(fmt.Sprintf("%+.1f", v), ".", ",", 1)
-	return strings.Replace(s, "-", "−", 1)
+	prec := 1
+	if math.Abs(v*10-math.Round(v*10)) > 1e-6 {
+		prec = 2
+	}
+	s := strings.Replace(fmt.Sprintf("%+.*f", prec, v), ".", ",", 1)
+	return strings.Replace(s, "-", figMinus, 1)
 }
 
 // leverLabel is the mono label printed at the far end of a bar.
@@ -123,9 +132,9 @@ func figClavierLeviers() string {
 	var b strings.Builder
 	b.WriteString(plateHead("les maths du 4 %", "Le clavier des leviers : ce que chaque hypothèse déplace"))
 	b.WriteString(sTxt(24, 64, 10.5, figMuted, "start", "400",
-		"chaque hypothèse déplacée seule, à partir du plan de référence : 60/40 historique, 30 ans, retrait fixe indexé"))
+		"chaque hypothèse déplacée seule, à partir du plan de référence : 60/40 américain historique, 30 ans, retrait fixe indexé"))
 	b.WriteString(sTxt(24, 80, 10, figMuted, "start", "400",
-		"fourchettes : le plein s'arrête à la borne basse, la teinte va jusqu'à la haute"))
+		"fourchettes : le plein marque la borne prudente (plus petit écart), la teinte va jusqu'à la borne extrême"))
 
 	// The two labels that straddle the reference rule (the rule itself is drawn
 	// last, over the bars that leave it).
@@ -178,5 +187,7 @@ func figClavierLeviers() string {
 		b.WriteString(mTxt(lx, y+11.5, 10.5, figInk, anchor, "600", l.label()))
 	}
 	b.WriteString(line(ruleX, 110, ruleX, yBot+14, figDeep, 2))
-	return svg(640, 384, b.String())
+	b.WriteString(sTxt(24, yBot+66, 9.5, figMuted, "start", "400",
+		"Attention : ces leviers ne s'additionnent pas ; ils interagissent et chacun est mesuré seul face à la référence."))
+	return svg(640, 398, b.String())
 }

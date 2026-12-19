@@ -63,7 +63,7 @@ func figBucketsAllocation() string {
 	b.WriteString(plateHead("les buckets",
 		"Le taux de retrait décide de l'allocation, pas les buckets"))
 	b.WriteString(sTxt(24, 64, 10.5, figMuted, "start", "400",
-		"recette canonique, 2 ans de dépenses en cash, 6 ans en obligations, le reste en actions"))
+		"recette canonique : 2 ans de prélèvements en cash, 6 ans en obligations (hors pensions), le reste en actions"))
 
 	// The three sleeves, at the two ends of the rate axis.
 	cLo, bLo, _ := bucketsSplit(bucketsRateMin)
@@ -103,8 +103,8 @@ func figBucketsAllocation() string {
 	}
 	for _, t := range []tag{
 		{(cHi + bHi + 100) / 2, figAccent, "actions", "le solde, jamais choisi"},
-		{cHi + bHi/2, figBlue, "obligations", "6 ans de dépenses"},
-		{cHi / 2, figGreen, "cash", "2 ans de dépenses"},
+		{cHi + bHi/2, figBlue, "obligations", "6 ans de prélèvements"},
+		{cHi / 2, figGreen, "cash", "2 ans de prélèvements"},
 	} {
 		my := y(t.mid)
 		b.WriteString(line(xR+4, my, xR+11, my, t.fill, 2))

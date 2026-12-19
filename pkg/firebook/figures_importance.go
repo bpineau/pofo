@@ -20,7 +20,7 @@ import (
 //
 // # Method
 //
-// The central model of the simulator draws twenty thousand independent
+// The central model of the simulator draws two hundred thousand independent
 // forty-year paths (Student-t fitted on the four bricks' common monthly
 // history, the same panel and the same fit as the basket plate, seed 7, each
 // path drawn from its own stream so the draw is reproducible anywhere). Each path is run through the
@@ -31,11 +31,11 @@ import (
 // indicator of whether the path ran out of money. For each retirement year k
 // the plate measures the univariate R² between that year's return alone and the
 // outcome across paths, then normalizes the forty of them to a hundred percent.
-// A year's bar is therefore the share of the decided outcome that this single
-// year's return accounts for.
+// A year's bar is therefore the relative share of linear influence that this
+// single year's return carries.
 //
 // Read on terminal WEALTH instead of on success, the same profile is flatter
-// (59 % for the first decade rather than 69 %); the legend carries that second
+// (59 % for the first decade rather than 71 %); the legend carries that second
 // reading, because the choice of outcome moves the number and hiding it would
 // make the plate look more certain than it is.
 //
@@ -48,7 +48,7 @@ const (
 	impYears   = 40
 	impCapital = 1e6
 	impRule    = 0.04
-	impPaths   = 20000
+	impPaths   = 200000
 	impWorkers = 1
 	impSeed    = 7
 	impDecade  = 10
@@ -59,18 +59,19 @@ const (
 var impWeights = []float64{0.60, 0.25, 0.075, 0.075}
 
 // The measured profile: the share of the outcome each retirement year accounts
-// for, in percent, year 1 first. Frozen, and recomputed by the guard test.
+// for, in percent, year 1 first. Frozen at 200 000 paths to eliminate sampling
+// jitter, and recomputed by the guard test.
 var impShares = [impYears]float64{
-	9.98, 9.17, 8.31, 8.84, 5.70, 6.55, 5.36, 5.20, 5.55, 4.33, 3.91,
-	3.75, 3.11, 3.26, 2.52, 1.87, 2.79, 2.31, 1.35, 0.98, 0.97, 0.96,
-	0.47, 0.49, 0.45, 0.51, 0.45, 0.12, 0.11, 0.09, 0.13, 0.13, 0.18,
-	0.01, 0.02, 0.00, 0.02, 0.01, 0.04, 0.02,
+	10.61, 9.46, 9.02, 8.36, 6.82, 6.49, 5.95, 5.24, 4.87, 4.12,
+	3.99, 3.45, 3.00, 2.92, 2.17, 1.91, 1.76, 1.64, 1.42, 1.23,
+	0.90, 0.82, 0.71, 0.62, 0.48, 0.45, 0.34, 0.24, 0.29, 0.19,
+	0.13, 0.14, 0.09, 0.02, 0.05, 0.02, 0.03, 0.01, 0.00, 0.00,
 }
 
 // impWealthDecade is the same first-decade share computed on the log of
 // terminal wealth rather than on success, the second reading the legend
 // carries. Frozen and recomputed alongside the profile.
-const impWealthDecade = 58.7
+const impWealthDecade = 59.4
 
 // impDecadeShare is what the first decade carries, in percent.
 func impDecadeShare() float64 {
@@ -109,7 +110,7 @@ func figImportanceAnnees() string {
 	b.WriteString(plateHead("le profil d'importance",
 		"Où se joue vraiment le sort d'une retraite"))
 	b.WriteString(plateDeck(
-		"Part de l'issue finale que le rendement de chaque année, à lui seul, explique"))
+		"Part relative de l'influence linéaire de chaque année sur l'issue finale"))
 
 	// The decade the article points at, marked before the bars are drawn over
 	// it, with what it carries written on it.
@@ -151,7 +152,7 @@ func figImportanceAnnees() string {
 	b.WriteString(plateFoot(386, []string{
 		"Modèle central du simulateur : Student-t indépendant ajusté sur l'historique commun des quatre briques " +
 			"(1987-2026),",
-		"20 000 trajectoires, graine fixe. Plan : 60 % actions mondiales, 25 % obligations longues, 7,5 % or, " +
+		"200 000 trajectoires, graine fixe. Plan : 60 % actions mondiales, 25 % obligations longues, 7,5 % or, " +
 			"7,5 % suivi de tendance,",
 		"retrait fixe de 4 % indexé, horizon 40 ans. Hauteur d'une barre : part de la variance de l'issue " +
 			"(le plan tient ou non)",

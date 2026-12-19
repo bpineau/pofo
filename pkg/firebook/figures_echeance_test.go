@@ -96,6 +96,9 @@ func TestTenirReadings(t *testing.T) {
 	if got := tenirRecoveryMonth(); got != 48 {
 		t.Errorf("the printed price is back to its pre-shock level at month %d, the plate says 48", got)
 	}
+	if got := tenirRecoveryDelayMonths(); got != 36 {
+		t.Errorf("recovery takes %d months after the month-12 shock, expected 36", got)
+	}
 	// The fall is close to the duration rule the article states (remaining
 	// maturity times the shift), and below it, which is convexity.
 	rule := (tenirHorizon - tenirShock) * (tenirYield1 - tenirYield0) * 100
@@ -161,7 +164,9 @@ func TestTenirPlateRenders(t *testing.T) {
 		">11,2 points<",
 		"même richesse finale : 114,87 pour 100 investis",
 		"le prix tombe de 11,0 % au choc",
-		"48 mois au prix affiché pour retrouver son niveau d'avant",
+		"zéro-coupon",
+		"115,80",
+		"36 mois après le choc (mois 48) au prix affiché pour retrouver son niveau d'avant",
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate does not carry %q", want)

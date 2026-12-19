@@ -205,10 +205,13 @@ func TestEcartPlateClaimsHold(t *testing.T) {
 // leave the reader with an unlabelled wash.
 func TestEcartFigureRenders(t *testing.T) {
 	svg := FigureSVG("tous-temps-ecart")
-	for _, want := range []string{"9 ans", "6 ans", "2008 : +32", "2013 : +5 % contre +30 %"} {
+	for _, want := range []string{"9 ans", "6 ans", "2008 : +32", "2013 : +5 % contre +30 %", "Bandes beiges"} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate no longer writes %q", want)
 		}
+	}
+	if strings.Contains(svg, "Bandes grises") {
+		t.Error("the bands are beige (figWash), not grey")
 	}
 	if strings.Contains(svg, "rgba") || strings.Contains(svg, "opacity") {
 		t.Error("no rgba and no opacity: crengine paints them solid black")

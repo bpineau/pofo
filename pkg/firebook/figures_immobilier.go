@@ -146,7 +146,9 @@ func figImmobilierNetNet() string {
 
 	b.WriteString(sTxt(24, 396, 9, figMuted, "start", "400",
 		"Impôt du foncier nu : TMI 30 % plus 17,2 % de prélèvements sociaux, CSG déductible déduite, soit 45,2 % du net imposable."))
-	b.WriteString(sTxt(24, 408, 9, figMuted, "start", "400",
+	b.WriteString(sTxt(24, 409, 9, figMuted, "start", "400",
 		"En meublé, les prélèvements sociaux passent à 18,6 % (LFSS 2026), mais l'amortissement efface la base tant qu'il dure."))
-	return svg(640, 420, b.String())
+	b.WriteString(sTxt(24, 422, 9, figMuted, "start", "400",
+		"Hors CapEx / gros travaux, CFE et renouvellement du mobilier (surcoûts propres au meublé qui rapprochent les deux barres)."))
+	return svg(640, 436, b.String())
 }

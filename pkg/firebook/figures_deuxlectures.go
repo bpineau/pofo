@@ -115,14 +115,17 @@ func figRetraitDeuxLectures() string {
 	b.WriteString(line(x0, topBase, x1, topBase, figRule, 1))
 	b.WriteString(mTxt(x0-10, yTop(deuxCheque)+3.5, 10, figMuted, "end", "400", "40 k€"))
 	b.WriteString(mTxt(x0-10, topBase+3.5, 10, figMuted, "end", "400", "0"))
-	b.WriteString(sTxt(x1, 100, 10, figBad, "end", "600",
-		fmt.Sprintf("le dernier virement tombe en %d", deuxRuin)))
+	b.WriteString(sTxt(x1, 102, 10, figBad, "end", "600",
+		fmt.Sprintf("dernier versement partiel en %d (%s k€), zéro en %d",
+			deuxRuin, frNum(deuxSpend[deuxRuin-deuxStart], 1), deuxRuin+1)))
 
 	// The lower panel: the same withdrawal, as a share of what is left.
 	b.WriteString(sTxt(24, 230, 11, figInk, "start", "600", "Ce que voit le plan"))
 	b.WriteString(sTxt(180, 230, 10, figMuted, "start", "400", "le même retrait, en % du capital restant"))
 	fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>`,
 		x0, yLow(deuxCeiling), x1-x0, yLow(deuxTint)-yLow(deuxCeiling), figWash)
+	b.WriteString(sTxt(x0+8, yLow(deuxCeiling)+15, 9.5, figMuted, "start", "600",
+		fmt.Sprintf("zone teintée : taux courant > %.0f %% (franchi dès 1975)", deuxTint)))
 	for v := 0.0; v <= deuxCeiling; v += 4 {
 		b.WriteString(line(x0, yLow(v), x1, yLow(v), figGrid, 1))
 		b.WriteString(mTxt(x0-10, yLow(v)+3.5, 10, figMuted, "end", "400",
@@ -150,24 +153,28 @@ func figRetraitDeuxLectures() string {
 	b.WriteString(sTxt(x1, 352, 10.5, figBad, "end", "600", fmt.Sprintf(
 		"le taux quitte l'échelle en %d, passe %s %% en 1992,", deuxExit(), frNum(deuxRateAt(1992), 0))))
 	b.WriteString(sTxt(x1, 366, 10.5, figBad, "end", "600",
-		fmt.Sprintf("et il n'y a plus rien à retirer en %d", deuxRuin)))
+		fmt.Sprintf("dernier versement partiel en %d, zéro en %d", deuxRuin, deuxRuin+1)))
 
 	// The two readings the panels are named after, marked on the curve.
-	for _, rd := range []struct {
-		year int
-		dy   float64
-	}{{deuxStart, 16}, {1975, -12}} {
-		v := deuxRateAt(rd.year)
-		cx, cy := mid(rd.year-deuxStart), yLow(v)
+	// 1966 sits on one line well above the 0 % axis; 1975 sits above the 8 %
+	// gridline so neither label touches a rule or the curve.
+	{
+		v := deuxRateAt(deuxStart)
+		cx, cy := mid(0), yLow(v)
 		fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="3.6" fill="%s"/>`, cx, cy, figDeep)
-		b.WriteString(mTxt(cx+8, cy+rd.dy, 10.5, figDeep, "start", "600",
-			frNum(v, 1)+" %"))
-		b.WriteString(sTxt(cx+8, cy+rd.dy+13, 9.5, figMuted, "start", "400",
-			fmt.Sprintf("%d", rd.year)))
+		b.WriteString(mTxt(cx+8, 373, 10.5, figDeep, "start", "600", frNum(v, 1)+" %"))
+		b.WriteString(sTxt(cx+46, 373, 9.5, figMuted, "start", "400", fmt.Sprintf("%d", deuxStart)))
+	}
+	{
+		v := deuxRateAt(1975)
+		cx, cy := mid(1975-deuxStart), yLow(v)
+		fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="3.6" fill="%s"/>`, cx, cy, figDeep)
+		b.WriteString(mTxt(cx+8, cy-25, 10.5, figDeep, "start", "600", frNum(v, 1)+" %"))
+		b.WriteString(sTxt(cx+8, cy-12, 9.5, figMuted, "start", "400", "1975"))
 	}
 
 	// One timeline, under both panels.
-	for _, yr := range []int{1966, 1970, 1975, 1980, 1985, 1990, 1994} {
+	for _, yr := range []int{1966, 1970, 1975, 1980, 1985, 1990, 1995} {
 		b.WriteString(mTxt(mid(yr-deuxStart), 402, 9.5, figMuted, "middle", "400",
 			fmt.Sprintf("%d", yr)))
 	}
@@ -175,7 +182,8 @@ func figRetraitDeuxLectures() string {
 	b.WriteString(plateConclusion(428,
 		"Le virement ne bouge pas d'un euro pendant vingt-huit ans, et c'est bien ce qui rend la règle si difficile à quitter à temps."))
 	b.WriteString(plateFoot(444, []string{
-		"Tout est réel, inflation retirée. Le capital s'épuise dans la 29e année : 4 % dépassait ce que ce millésime pouvait porter.",
+		"S&amp;P 500 et Treasuries 5 ans réels, retrait en début d'année : dernier virement partiel en 1994 (39,6 k€), zéro en 1995.",
+		"Sur les données annuelles Ibbotson de Bengen, le départ de 1966 tenait 33 ans : seule la date change, pas le mécanisme.",
 	}))
-	return svg(640, 460, b.String())
+	return svg(640, 476, b.String())
 }

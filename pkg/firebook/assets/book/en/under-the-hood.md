@@ -25,6 +25,10 @@ Five steps run from your holdings to the central Student-t model ([[making-monte
 4. **The optional anchors.** The CAPE anchor replaces the mean with what today's valuations imply, before any blending, and leaves σ and df as they are. The "Broad-sample prior" button, for its part, imposes that prior at once by rewriting all three dials (nothing to do with the Broad-sample column). Neither touches the historical columns, broad sample included.
 5. **The draw.** Independent Student-t years are drawn and then compounded, so volatility drag falls out on its own ([[arithmetic-vs-geometric-returns]]).
 
+::: figure pipeline-pofo
+Full architecture of the engine: the two empirical columns bypass the dials, the parametric chain applies blending before the CAPE anchor (which replaces μ alone), and the broad-sample stress test runs on its own 60/40 JST panel outside the portfolio.
+:::
+
 **The six columns, exactly what each one does** ([[historical-vs-parametric]] for how to read them):
 
 - **Historical windows**: every possible start month in your panel opens a window replayed as it happened (with an honest refusal when your history is shorter than the horizon).

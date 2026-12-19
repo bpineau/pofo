@@ -118,14 +118,20 @@ func TestWeimarPlateIsClean(t *testing.T) {
 	if svg == "" {
 		t.Fatal("weimar-reel is not registered")
 	}
-	for _, bad := range []string{"rgba", "opacity", "—", "rotate("} {
+	for _, bad := range []string{"rgba", "opacity", "\u2014", "\u2013", "rotate("} {
 		if strings.Contains(svg, bad) {
 			t.Errorf("the plate contains %q", bad)
 		}
 	}
-	for _, want := range []string{"1922-1924", "mesure non fiable", "atteint zéro"} {
+	for _, want := range []string{
+		"1922-1924", "mesure non fiable", "atteint zéro (→ 0)", "creux 1925 (" + figMinus + "83 %)", "remonte à 40 en 1926",
+	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate no longer says %q", want)
 		}
+	}
+	// The wiped-out bond must stop at 1923 (no post-murk solid segment on the floor).
+	if n := strings.Count(svg, "<polyline"); n != 5 {
+		t.Errorf("%d polylines drawn, expected 5 (3 equity segments + 2 bond segments stopping at 1923)", n)
 	}
 }

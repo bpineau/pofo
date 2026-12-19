@@ -305,18 +305,19 @@ func TestSafemaxFranceEquityFootnote(t *testing.T) {
 // House rules the renderer cannot catch on its own.
 func TestSafemaxPaysPlateHygiene(t *testing.T) {
 	s := figSafemaxPays()
-	if strings.Contains(s, "—") {
-		t.Error("the plate contains an em-dash")
+	for _, banned := range []string{"\u2014", "\u2013", "rgba(", "opacity", "rotate("} {
+		if strings.Contains(s, banned) {
+			t.Errorf("the plate contains forbidden token %q", banned)
+		}
 	}
-	if strings.Contains(s, "rgba(") || strings.Contains(s, "opacity") {
-		t.Error("the plate uses rgba or opacity, which crengine paints solid black")
-	}
-	if strings.Contains(s, "rotate") {
-		t.Error("the plate rotates a label, the house rules forbid it")
-	}
-	for _, want := range []string{"France", "États-Unis", "la règle des 4 %", "panier mondial équipondéré"} {
+	for _, want := range []string{"France", "États-Unis", "la règle des 4 %", "panier mondial équipondéré", "2,93 %", "3,75 %"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("the plate no longer says %q", want)
 		}
+	}
+	// One opaque cream halo per country rate label so reference rules never
+	// strike through 2,93 % or 3,75 %.
+	if n := strings.Count(s, `fill="#fffdf9"`); n < len(safemaxCountries) {
+		t.Errorf("found %d cream halos, expected at least %d (one per country rate label)", n, len(safemaxCountries))
 	}
 }

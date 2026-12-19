@@ -155,13 +155,15 @@ func TestTraverseesMatelasPlateReads(t *testing.T) {
 		"dont 88 pour la seule traversée des",
 		">124<", ">16<", // the longest and the shortest bar, in months
 		"stagflation des années 1970",
+		"borne haute, sommet à sommet",
+		"Borne haute (sommet à sommet)",
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate does not carry %q", want)
 		}
 	}
 	// Nothing may run past the viewBox.
-	if !strings.Contains(svg, fmt.Sprintf(`viewBox="0 0 %d %d"`, 640, 404)) {
+	if !strings.Contains(svg, fmt.Sprintf(`viewBox="0 0 %d %d"`, 640, 422)) {
 		t.Error("the plate's viewBox moved: recheck the rendered PNG before freezing it")
 	}
 }

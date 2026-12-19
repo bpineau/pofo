@@ -101,13 +101,16 @@ var defensesGrid = [6][4]float64{
 	{0, 13.47, -4.56, 7.92},          // suivi de tendance
 }
 
-// defensesGoldEUR is what the dollar's own 2022 rise gave back to a European
-// holder of an asset priced in dollars, in points: the euro fell from 1.1325 to
-// 1.0661 over the year. The plate's grid is measured in real dollars, and the
-// article's verdict on gold in 2022 ("honorable en euros") is only readable
-// with this correction, so the note carries it and the guard test recomputes
-// it from the bundled exchange rate.
-const defensesGoldEUR = 6.23
+// Gold in 2022 for a euro investor, computed from the bundled XAUUSD series,
+// the bundled EUR/USD spot chain (eurusd-long.csv, offline) and the bundled
+// French HICP (^HICP-FR): +5.66 % nominal in euros (~+6 %), and −1.01 % real
+// after French HICP (+6.73 %, vs ~0 % after French national IPC +5.9 %).
+// Kept separate from the real-dollar cell (−6.19 %) so nominal FX and real
+// inflation are never mixed in the footnote.
+const (
+	defensesGoldEURNom  = 5.66
+	defensesGoldEURReal = -1.01
+)
 
 // defensesBest is the index of the best candidate of a column, equities
 // excluded: the plate frames a DEFENDER, and the row it frames changes every
@@ -243,10 +246,12 @@ func figDefensesBulletin() string {
 			"or au comptant, indice BTOP50 net.",
 		"Le BTOP50 commence fin 1986 (case vide, jamais extrapolée) ; indice diversifié, " +
 			"moins vif que le trend pur du texte.",
-		"L'or perd " + frNum(-defensesGrid[4][3], 0) + " % en dollars réels en 2022, mais la hausse du dollar rend " +
-			frNum(defensesGoldEUR, 1) + " points à un porteur en euros.",
+		"Obligations indexées (TIPS/OATi) absentes : aucune série longue disponible avant 1997.",
+		"Or en 2022 : " + frMinus(defensesGrid[4][3], 0) + " % en dollars réels, mais +" +
+			frNum(defensesGoldEURNom, 0) + " % en euros nominaux (" + frMinus(defensesGoldEURReal, 0) +
+			" % réel IPCH France, proche de 0 % IPC).",
 	}))
-	return svg(640, int(bottom+48+15*6+8), b.String())
+	return svg(640, int(bottom+48+15*7+8), b.String())
 }
 
 // defensesHatch draws the cell of a candidate whose series does not reach the

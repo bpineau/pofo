@@ -30,7 +30,7 @@ const (
 // discovers the subject "à deux ans du départ", and the prepared one opens as
 // the introduction says a rentier should ("le rentier de 50 ans hérite des
 // clics du trentenaire"). The gain share is the example's own, "un patrimoine
-// de 1,7 M€ gainé à 45 % environ".
+// de 1,7 M€ contenant 45 % de plus-values environ".
 const (
 	envDepartureAge = 58
 	envLateLead     = 2
@@ -185,13 +185,13 @@ func figHorlogesEnveloppes() string {
 			}
 			tap(&b, y+laneH/2, l.col, mature)
 		}
-		// the CTO: no clock, open from day one, taxed at the full rate
+		// the CTO: no clock, open from day one, taxed at the full rate on its gains
 		y := y0 + 12 + lanePitch*float64(len(envLanes))
 		mid := y + laneH/2 + 3.5
 		b.WriteString(sTxt(gutterX, mid, 10.5, figSoft, "end", "600", "CTO (aucune horloge)"))
 		rect(&b, px(envAxisFirstAge), xRight, y, laneH, figBad)
 		b.WriteString(sTxt(px(envAxisFirstAge)+10, mid, 10.5, "#fffdf9", "start", "600",
-			"ouvert et taxé au taux plein dès le premier jour"))
+			"ouvert et taxé au taux plein sur ses gains dès le premier jour"))
 		tap(&b, y+laneH/2, figBad, true)
 
 		// the verdict, in words, at the departure age
@@ -206,12 +206,12 @@ func figHorlogesEnveloppes() string {
 	}
 
 	track(92, envEarlyOpenAge,
-		fmt.Sprintf("Il ouvre un PEA et deux assurances-vie à %d ans, même à 100 €", envEarlyOpenAge),
+		fmt.Sprintf("Ils ouvrent un PEA et deux assurances-vie à %d ans, même à 100 €", envEarlyOpenAge),
 		"Le flux se répartit : "+pctFR(peaSlope)+" sur la part de gain retirée du PEA, abattement de "+
 			euroFR(avAllowanceCouple)+" consommé chaque année.")
 	b.WriteString(line(24, 224, 616, 224, figGrid, 1))
 	track(248, envLateOpenAge,
-		fmt.Sprintf("Il découvre le sujet à %d ans, deux ans avant le départ", envLateOpenAge),
+		fmt.Sprintf("Ils découvrent le sujet à %d ans, deux ans avant le départ", envLateOpenAge),
 		"Tout sort du CTO, au taux plein de "+pctFR(ctoSlope)+", soit "+pctFR(envGainShare*ctoSlope)+
 			" de friction sur le flux retiré.")
 
@@ -221,7 +221,7 @@ func figHorlogesEnveloppes() string {
 		b.WriteString(line(px(float64(age)), yAxis, px(float64(age)), yAxis+4, figRule, 1))
 		b.WriteString(mTxt(px(float64(age)), yAxis+16, 10, figMuted, "middle", "400", fmt.Sprintf("%d", age)))
 	}
-	b.WriteString(sTxt((xLeft+xRight)/2, yAxis+34, 11, figMuted, "middle", "400", "âge du titulaire"))
+	b.WriteString(sTxt((xLeft+xRight)/2, yAxis+34, 11, figMuted, "middle", "400", "âge du couple"))
 
 	// the plate must be readable alone: the two legal durations and the status
 	// of the example it draws
@@ -229,6 +229,6 @@ func figHorlogesEnveloppes() string {
 		fmt.Sprintf("Durées légales : %d ans pour le PEA, %d ans pour l'assurance-vie, comptées depuis la date d'ouverture et non depuis les versements.",
 			peaClockYears, avClockYears)))
 	b.WriteString(sTxt(24, 459, 9.5, figMuted, "start", "400",
-		fmt.Sprintf("Frise illustrative de l'exemple de l'article (départ à %d ans, patrimoine gainé à 45 %%). Taux au 1er janvier 2026.", envDepartureAge)))
+		fmt.Sprintf("Frise illustrative (départ à %d ans, patrimoine contenant 45 %% de plus-values environ). Taux au 1er janvier 2026.", envDepartureAge)))
 	return svg(640, 472, b.String())
 }

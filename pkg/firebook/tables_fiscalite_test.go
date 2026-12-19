@@ -95,6 +95,7 @@ func TestTableauPrelevementsSociaux(t *testing.T) {
 		"Location meublée":                {haut, patrimoine},
 		"Dividendes et intérêts":          {haut, placement},
 		"Gains de PEA à la sortie":        {haut, placement},
+		"Gains de PER à la sortie":        {haut, placement},
 		"Assurance-vie et capitalisation": {bas, exclus},
 		"Foncier nu et SCPI":              {bas, exclus},
 		"Plus-values immobilières":        {bas, exclus},

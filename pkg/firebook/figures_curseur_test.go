@@ -245,6 +245,7 @@ func TestCurseurAgreesWithItsArticle(t *testing.T) {
 		"::: figure tous-temps-curseur",
 		"un cœur de 60-70 % de croissance mondiale, plus 30-40 % de poche de régimes (or, linkers, duration longue et éventuellement trend)",
 		"pour un coût d'espérance de 0,3-0,6 point",
+		"ajouter 20 à 30 % de poche de régimes suffit",
 		"La conception moderne traite le tous-temps comme un **curseur**",
 		"Variante A : un 70/30 classique en obligations intermédiaires.",
 	} {
@@ -262,10 +263,13 @@ func TestCurseurAgreesWithItsArticle(t *testing.T) {
 	if curseurPocketGold+curseurPocketLong != 1 {
 		t.Errorf("the pocket's legs sum to %.2f", curseurPocketGold+curseurPocketLong)
 	}
-	// The recommended band is the article's 30 to 40 %.
+	// On a 70/30 base, the useful regime sleeve is 20-30 % (56-49 % equities)
+	// and 30-40 % is the flattening band (< 50 % equities).
+	if curseurUsefulLo != 20 || curseurUsefulHi != 30 {
+		t.Errorf("the useful band is %.0f-%.0f %%, expected 20-30", curseurUsefulLo, curseurUsefulHi)
+	}
 	if curseurPlateauLo != 30 || curseurPlateauHi != 40 {
-		t.Errorf("the plate marks %.0f-%.0f %%, the article recommends 30-40",
-			curseurPlateauLo, curseurPlateauHi)
+		t.Errorf("the flattening band is %.0f-%.0f %%, expected 30-40", curseurPlateauLo, curseurPlateauHi)
 	}
 }
 
@@ -279,43 +283,47 @@ func TestCurseurPlateRenders(t *testing.T) {
 	// U+2014 and U+2013 are the em- and en-dashes, banned from the book down to
 	// its figure labels; they stay escaped here so a repository-wide grep never
 	// trips on them.
-	for _, banned := range []string{"\u2014", "\u2013", "rgba(", "opacity", "rotate("} {
+	for _, banned := range []string{"\u2014", "\u2013", "rgba(", "opacity", "rotate(", "plateau recommandé"} {
 		if strings.Contains(svg, banned) {
-			t.Errorf("the plate uses %q, which the book's figures never do", banned)
+			t.Errorf("the plate uses %q, which is forbidden", banned)
 		}
 	}
 	for _, s := range curseurSweep {
 		if want := ">" + frNum(s.cagr, 2) + "<"; !strings.Contains(svg, want) {
 			t.Errorf("the plate does not draw the return %q", want)
 		}
-		if want := ">" + frMinus(s.drawdown, 0) + "<"; !strings.Contains(svg, want) {
+		if want := ">" + frMinus(s.drawdown, 0) + " %<"; !strings.Contains(svg, want) {
 			t.Errorf("the plate does not draw the worst path %q", want)
 		}
 		if want := fmt.Sprintf(">%.0f %%<", s.dose); !strings.Contains(svg, want) {
 			t.Errorf("the plate does not label the dose %q", want)
 		}
+		if want := fmt.Sprintf(">%.0f %% act.<", curseurResidualEquities(s.dose)); !strings.Contains(svg, want) {
+			t.Errorf("the plate does not show residual equities %q", want)
+		}
 	}
 	for _, want := range []string{
-		">plateau recommandé<",
-		">rendement réel annualisé<",
-		">pire recul réel<",
-		"Quarante points de poche retirent 16 points de recul et coûtent 0,3 point de rendement.",
-		"aucune série de linkers",
-		"Pire année civile : −26,3 % en 1974 sans poche, mais dès la première dose c'est 2022 qui prend la place",
-		"La poche efface le choc de 1974 et ne change rien à 2022",
+		">zone utile sur un 70/30<",
+		">plafonnement (&lt; 50 % act.)<",
+		">Pire recul réel (%)<",
+		">Rendement réel annualisé (% par an)<",
+		"Sur un 70/30, 20 à 30 % de poche retirent 12 à 16 points de recul pour 0,1 à 0,2 point de rendement.",
+		"Aucune série de linkers",
+		"Pire année civile : −26,3 % en 1974 sans poche ; dès 10 %, 2022 prend la place (−22,1 %)",
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate does not carry %q", want)
 		}
 	}
-	// Two curves, one dot per point on each, and the plateau band.
+	// Two curves, one dot per point on each, and the two vertical zone bands
+	// spanning both stacked panels (4 rectangles).
 	if n := strings.Count(svg, "<polyline"); n != 2 {
 		t.Errorf("%d curves drawn, the plate has exactly two", n)
 	}
 	if n := strings.Count(svg, "<circle"); n != 2*len(curseurSweep) {
 		t.Errorf("%d dots drawn, expected two per dose", n)
 	}
-	if n := strings.Count(svg, "<rect"); n != 1+2 {
-		t.Errorf("%d rectangles drawn, expected the plateau band and the two legend chips", n)
+	if n := strings.Count(svg, "<rect"); n != 4 {
+		t.Errorf("%d rectangles drawn, expected two zone bands across two stacked panels", n)
 	}
 }

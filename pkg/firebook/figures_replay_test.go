@@ -19,10 +19,11 @@ func TestReplayFiguresMatchTheEngine(t *testing.T) {
 		start  int
 		index  []float64
 		income [][]float64
+		means  []float64
 	}{
-		{1973, replayIndex1973, replayIncome1973},
-		{1985, replayIndex1985, replayIncome1985},
-		{2000, replayIndex2000, replayIncome2000},
+		{1973, replayIndex1973, replayIncome1973, replayMean1973},
+		{1985, replayIndex1985, replayIncome1985, replayMean1985},
+		{2000, replayIndex2000, replayIncome2000, replayMean2000},
 	} {
 		res, err := replay.Run(replay.Setup{
 			Start: tc.start, Capital: 600000, Spend: 24000, Years: 40,
@@ -57,6 +58,42 @@ func TestReplayFiguresMatchTheEngine(t *testing.T) {
 				if got := rule.Spend[k] / 1000; math.Abs(got-want) > 0.05 {
 					t.Errorf("%d/%s year %d: engine %.1f, plate %.1f", tc.start, rule.Name, tc.start+k, got, want)
 				}
+			}
+			if got := rule.Mean / 1000; math.Abs(got-tc.means[i]) > 0.05 {
+				t.Errorf("%d/%s mean: engine %.2f, plate %.1f", tc.start, rule.Name, got, tc.means[i])
+			}
+		}
+	}
+}
+
+func TestReplayPlatesWordingAndHygiene(t *testing.T) {
+	m73 := figReplayMarche1973()
+	if !strings.Contains(m73, "Creux à 66 (−34 %)") || strings.Contains(m73, "Creux à 65") {
+		t.Error("replay-marche-1973 must harmonize the 1974 trough to 66 (−34 %)")
+	}
+	m00 := figReplayMarche2000()
+	if !strings.Contains(m00, "Onze ans (jusqu'à fin 2010)") || strings.Contains(m00, "Treize ans") {
+		t.Error("replay-marche-2000 must state onze ans (jusqu'à fin 2010), not treize ans")
+	}
+	r73 := figReplayRevenus1973()
+	if !strings.Contains(r73, "moy. 21,4") {
+		t.Error("replay-revenus-1973 must match the table mean 21,4 for % borné")
+	}
+	r00 := figReplayRevenus2000()
+	if !strings.Contains(r00, "moy. 19,5") {
+		t.Error("replay-revenus-2000 must match the table mean 19,5 for Guardrails par risque")
+	}
+	for id, svg := range map[string]string{
+		"replay-marche-1973":  m73,
+		"replay-marche-1985":  figReplayMarche1985(),
+		"replay-marche-2000":  m00,
+		"replay-revenus-1973": r73,
+		"replay-revenus-1985": figReplayRevenus1985(),
+		"replay-revenus-2000": r00,
+	} {
+		for _, banned := range []string{"rgba(", "opacity", "\u2014", "\u2013", "rotate(", "linearGradient"} {
+			if strings.Contains(svg, banned) {
+				t.Errorf("%s contains banned %q", id, banned)
 			}
 		}
 	}

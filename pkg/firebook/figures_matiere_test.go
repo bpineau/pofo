@@ -334,13 +334,14 @@ func TestTenteMatiereRenders(t *testing.T) {
 	for _, want := range []string{
 		"viewBox", "poche monétaire", "poche longue (État 20 ans)",
 		"1966, le pire départ", "1954-1979", "3,97 %", "4,03 %", "3,70 %",
+		"50 % monétaire / 50 % Treasuries 5 ans",
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("the plate never mentions %q", want)
 		}
 	}
 	// The banned list holds the em-dash as an escape, so this file carries none.
-	for _, banned := range []string{"rgba(", "opacity", "—", "–", "rotate("} {
+	for _, banned := range []string{"rgba(", "opacity", "\u2014", "\u2013", "rotate("} {
 		if strings.Contains(s, banned) {
 			t.Errorf("the plate uses %q, which the plate system forbids", banned)
 		}

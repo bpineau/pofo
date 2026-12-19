@@ -195,10 +195,16 @@ func figEcartCompose() string {
 			fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="3.4" fill="%s" stroke="#fffdf9" stroke-width="1.4"/>`,
 				p[0], p[1], col)
 		}
-		// year 20: both readings stacked under the curves, right of the guide,
-		// where no stroke can run into them (worse drift on top, as drawn)
-		b.WriteString(mTxt(m(20, 0)[0]+9, 278-16*float64(i), 10.5, col, "start", "600",
-			panierFR(panierManque(d, 20), 1)+" année"))
+		// year 20: place each reading directly beside its own curve (1,1 année
+		// above-left of the red dot, 0,6 année below-right of the amber dot)
+		p20 := m(20, panierManque(d, 20))
+		if i == 1 {
+			b.WriteString(mTxt(p20[0]-7, p20[1]-10, 10.5, col, "end", "600",
+				panierFR(panierManque(d, 20), 1)+" année"))
+		} else {
+			b.WriteString(mTxt(p20[0]+8, p20[1]+16, 10.5, col, "start", "600",
+				panierFR(panierManque(d, 20), 1)+" année"))
+		}
 		// year 30, direct labels off the last point
 		p30 := m(float64(years), panierManque(d, years))
 		unit := " année"
@@ -211,11 +217,12 @@ func figEcartCompose() string {
 			"+"+panierFR(d*100, 1)+" point/an"))
 	}
 
-	// what the plate is for: the same gap, read twice
-	b.WriteString(sTxt(106, 152, 11, figSoft, "start", "600", "Avant l'année 10, l'écart est invisible :"))
-	b.WriteString(sTxt(106, 168, 10.5, figMuted, "start", "400", "deux à trois mois de dépenses en tout."))
-	b.WriteString(sTxt(106, 188, 11, figSoft, "start", "600", "Après l'année 25, il coûte une à deux années."))
-	b.WriteString(sTxt(106, 204, 10.5, figMuted, "start", "400", "En niveau de prix, l'écart n'est que de 9 à 16 %."))
+	// what the plate is for: the same gap, read twice (both at year 30 so
+	// price level and cumulative cost stay on the same horizon)
+	b.WriteString(sTxt(106, 106, 11, figSoft, "start", "600", "Avant l'année 10, l'écart est invisible :"))
+	b.WriteString(sTxt(106, 122, 10.5, figMuted, "start", "400", "deux à trois mois de dépenses en tout."))
+	b.WriteString(sTxt(106, 154, 11, figSoft, "start", "600", "À 30 ans, il coûte une à deux années et demie."))
+	b.WriteString(sTxt(106, 170, 10.5, figMuted, "start", "400", "En niveau de prix, l'écart n'est pourtant que de 9 à 16 %."))
 
 	// the index itself is the baseline
 	b.WriteString(line(px0, pyBase, px1, pyBase, figRule, 1))

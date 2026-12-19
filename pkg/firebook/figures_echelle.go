@@ -16,16 +16,17 @@ import (
 // confronts with the numbers the prose quotes.
 
 // Pre-blended solid fills, never rgba (crengine, KOReader's EPUB SVG renderer,
-// paints rgba solid black). The ladder's three contractual bricks share one
-// blue family, light to dark, because they are one structure bought three
-// ways: ladderCashFill is figBlue composited onto the figure card at .55,
-// ladderTipsFill figBlue darkened toward the ink at .30. The pensions keep the
-// book's green (guaranteed for life) and the comfort portfolio its amber, the
-// one brick a market can take away.
+// paints rgba solid black). The contractual ladder bricks share one solid blue
+// family (ladderCashFill = figBlue composited onto #fffdf9 at .55,
+// ladderBondFill = figBlue). Years 2034-2038 (rolled short linkers,
+// non-contractual) take a pale blue wash (ladderTipsWash) framed by a dashed
+// dark-blue stroke (ladderTipsFill) so the eye separates guaranteed maturity
+// rungs from an approximate rolled sleeve.
 const (
 	ladderCashFill = "#8FAAD4"
 	ladderBondFill = figBlue
 	ladderTipsFill = "#2A4C7C"
+	ladderTipsWash = "#DDE6F2"
 	ladderPensFill = figGreen
 	ladderRiskFill = figAccent
 	ladderPaper    = "#fffdf9"
@@ -121,19 +122,26 @@ func figEchellePassif() string {
 		"Claire et Idris : 45 k€ de plancher, 58 k€ de confort, les pensions dans 13 ans"))
 
 	// The bars: the matched brick at the base, the portfolio's residual on top,
-	// each carrying its own amount so every year can be read on its own.
+	// each carrying its own amount so every year can be read on its own. Rolled
+	// short linkers (2034-2038) are drawn pale with a dashed border to mark
+	// that they are approximate and non-contractual.
 	fill := map[ladderPayer]string{
 		payerEuros: ladderCashFill, payerBond: ladderBondFill,
-		payerTips: ladderTipsFill, payerPens: ladderPensFill,
+		payerTips: ladderTipsWash, payerPens: ladderPensFill,
 	}
 	for i := 0; i < ladderYears; i++ {
 		matched, payer, portfolio := ladderYear(i + 1)
 		ink := ladderPaper
-		if payer == payerEuros {
-			ink = figInk // the lightest brick of the family takes dark numbers
+		if payer == payerEuros || payer == payerTips {
+			ink = figInk // light bricks take dark numbers
 		}
-		fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>`,
-			left(i), y(matched), barW, yBase-y(matched), fill[payer])
+		if payer == payerTips {
+			fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" stroke="%s" stroke-width="1.5" stroke-dasharray="3 2"/>`,
+				left(i)+0.7, y(matched)+0.7, barW-1.4, yBase-y(matched)-1.4, fill[payer], ladderTipsFill)
+		} else {
+			fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>`,
+				left(i), y(matched), barW, yBase-y(matched), fill[payer])
+		}
 		b.WriteString(barV(left(i), barW, y(matched)-1.5, y(ladderComfort), ladderRiskFill))
 		b.WriteString(mTxt(mid(i), (y(matched)+yBase)/2+3.5, 10, ink, "middle", "600",
 			fmt.Sprintf("%.0f", matched)))
@@ -162,7 +170,7 @@ func figEchellePassif() string {
 		label    string
 	}{
 		{0, ladderFullYears - 1, "100 % du plancher adossé"},
-		{ladderFullYears, ladderBridge - 1, "60 % du plancher adossé"},
+		{ladderFullYears, ladderBridge - 1, "60 % du plancher (approché 2034-2038)"},
 	} {
 		xa, xb := left(br.from), left(br.to)+barW
 		b.WriteString(line(xa, 106, xb, 106, figMuted, 1.2))
@@ -191,21 +199,28 @@ func figEchellePassif() string {
 	for _, g := range []struct {
 		from, to  int
 		fill      string
+		dashed    bool
 		name, sub string
 	}{
-		{0, ladderEurosLast - 1, ladderCashFill, "fonds euros", "garantis, liquides"},
-		{ladderEurosLast, ladderBondLast - 1, ladderBondFill, "fonds à échéance", "État ou IG, 2028-2033"},
-		{ladderBondLast, ladderBridge - 1, ladderTipsFill, "ETF linkers courts roulés", "indexés sur les prix"},
-		{ladderBridge, ladderYears - 1, ladderPensFill, "les pensions", "le relais"},
+		{0, ladderEurosLast - 1, ladderCashFill, false, "fonds euros", "garantis, liquides"},
+		{ladderEurosLast, ladderBondLast - 1, ladderBondFill, false, "fonds à échéance", "État ou IG, 2028-2033"},
+		{ladderBondLast, ladderBridge - 1, ladderTipsFill, true, "ETF linkers courts roulés", "approché, non contractuel"},
+		{ladderBridge, ladderYears - 1, ladderPensFill, false, "les pensions", "le relais"},
 	} {
 		xa, xb := left(g.from), left(g.to)+barW
-		fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="3" rx="1.5" fill="%s"/>`,
-			xa, 364.0, xb-xa, g.fill)
+		if g.dashed {
+			b.WriteString(dashLine(xa, 365.5, xb, 365.5, g.fill, 2.4, "4 3"))
+		} else {
+			fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="3" rx="1.5" fill="%s"/>`,
+				xa, 364.0, xb-xa, g.fill)
+		}
 		b.WriteString(sTxt((xa+xb)/2, 382, 10.5, g.fill, "middle", "600", g.name))
 		b.WriteString(sTxt((xa+xb)/2, 395, 9.5, figMuted, "middle", "400", g.sub))
 	}
 
-	b.WriteString(sTxt(24, 419, 9.5, figMuted, "start", "400",
-		"Besoins et barreaux en euros d'aujourd'hui ; à l'achat, les barreaux nominaux sont gonflés de 2,5 %/an et les linkers sont indexés."))
-	return svg(640, 436, b.String())
+	b.WriteString(plateFoot(419, []string{
+		"Besoins et barreaux en euros d'aujourd'hui (avant fiscalité CTO) ; les barreaux nominaux 2028-2033 sont gonflés de 2,5 %/an.",
+		"Les années 2034-2038 (pointillés) reposent sur des ETF linkers courts roulés : couverture approchée, sans garantie à échéance.",
+	}))
+	return svg(640, 450, b.String())
 }

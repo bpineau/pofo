@@ -39,6 +39,7 @@ var expectedFROnly = []string{
 	"retraite-legale",
 	"sante-et-protection-sociale",
 	"succession-et-transmission",
+	"dirigeants-et-societes",
 	"expatriation-fiscale",
 	"inflation-histoire",
 	"cas-types",

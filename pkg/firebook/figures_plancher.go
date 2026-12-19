@@ -190,7 +190,7 @@ func figMillesimesSoutenables() string {
 			millesimesUnder(rule), n, n-millesimesUnder(rule)),
 		"Panel Jorda-Schularick-Taylor, États-Unis : actions et obligations d'État domestiques, rendements réels annuels déflatés du CPI américain.",
 		"50/50 rééquilibré chaque année, prélèvement en début d'année, ni frais ni impôt ; le capital a le droit de finir exactement à zéro.",
-		fmt.Sprintf("Bengen publie %s %% pour %d. Sa reconstruction n'est pas celle-ci : obligations à moyen terme, autre indice d'actions, données mensuelles.",
+		fmt.Sprintf("Bengen publie %s %% pour %d sur données annuelles Ibbotson : obligations à moyen terme et autre indice d'actions.",
 			frNum(4.15, 2), worstYear),
 		"L'ordre de grandeur tient, la décimale non. Le pire millésime, lui, est le même des deux côtés.",
 	}

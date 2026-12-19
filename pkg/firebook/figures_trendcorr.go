@@ -47,23 +47,23 @@ const (
 	trendCorrMaxIdx = 112
 )
 
-// trendCorrPoints is the rolling correlation of the daily returns of a
-// diversified trend programme and of the S&P 500, over a trailing window of 252
+// trendCorrPoints is the rolling correlation of the daily returns of the SG
+// Trend Index (TREND-PURE-NET-USD, net of constituent managers' fees, USD) and
+// of the S&P 500 total return (SP500, USD), over a trailing window of 252
 // common trading days (twelve months), one reading per month end from January
 // 2001 to November 2026 (311 windows), each dated by the month that CLOSES it.
 //
-// Reproduce: put the bundled CTA and SP500 (S&P 500 total return) in a Daily
-// panel; at each month end from January 2001, once the next month has begun,
-// correlate the last 252 paired returns. figures_trendcorr_test.go recomputes
-// the full record from pkg/datasets and fails if the plate and it disagree.
+// Reproduce: put the bundled TREND-PURE-NET-USD (refdata) and SP500 (simdata)
+// in a Daily panel; at each month end from January 2001, correlate the last
+// 252 paired returns. figures_trendcorr_test.go recomputes the full record
+// from pkg/datasets and fails if the plate and it disagree.
 //
-// The trend leg is made of REAL managers' returns across the whole plotted
-// window: the SG Trend Index (the ten largest trend programmes, each net of its
-// own fees) scaled to the fund's volatility and fees, then the fund itself from
-// its March 2022 launch. The futures-price reconstruction only covers what the
-// index cannot reach, which is earlier than this plate starts.
-var trendCorrPoints = []float64{-0.25, -0.25, -0.30, -0.35, -0.39, -0.38, -0.38, -0.41, -0.46, -0.43, -0.40, -0.39,
-	-0.35, -0.33, -0.31, -0.25, -0.29, -0.34, -0.36, -0.37, -0.33, -0.37, -0.42, -0.42,
+// Using the continuous SG Trend Index across the entire window avoids any
+// splice onto a single ETF with a narrower universe (such as an equity-free
+// futures fund).
+var trendCorrPoints = []float64{
+	-0.25, -0.25, -0.30, -0.35, -0.39, -0.38, -0.38, -0.41, -0.46, -0.43, -0.40, -0.39,
+	-0.35, -0.33, -0.31, -0.25, -0.29, -0.33, -0.36, -0.37, -0.33, -0.37, -0.42, -0.42,
 	-0.45, -0.48, -0.51, -0.53, -0.51, -0.48, -0.48, -0.45, -0.35, -0.30, -0.27, -0.26,
 	-0.18, -0.06, 0.07, 0.08, 0.09, 0.11, 0.09, 0.06, -0.04, -0.08, -0.01, -0.01,
 	0.04, 0.01, 0.01, 0.00, 0.00, 0.03, 0.03, 0.08, 0.10, 0.14, 0.08, 0.09,
@@ -72,22 +72,22 @@ var trendCorrPoints = []float64{-0.25, -0.25, -0.30, -0.35, -0.39, -0.38, -0.38,
 	0.35, 0.27, 0.19, 0.12, 0.08, 0.04, -0.09, -0.20, -0.29, -0.38, -0.42, -0.42,
 	-0.45, -0.47, -0.52, -0.53, -0.52, -0.47, -0.46, -0.41, -0.35, -0.19, -0.07, -0.02,
 	0.09, 0.19, 0.46, 0.58, 0.62, 0.52, 0.49, 0.43, 0.38, 0.36, 0.36, 0.37,
-	0.34, 0.34, 0.36, 0.35, 0.34, 0.41, 0.45, 0.32, 0.23, 0.11, 0.01, -0.01,
+	0.34, 0.34, 0.36, 0.35, 0.34, 0.41, 0.45, 0.32, 0.23, 0.12, 0.01, -0.01,
 	-0.04, -0.08, -0.10, -0.11, -0.16, -0.22, -0.25, -0.30, -0.22, -0.10, -0.05, 0.02,
 	0.08, 0.12, 0.08, 0.06, 0.06, 0.19, 0.37, 0.44, 0.43, 0.46, 0.45, 0.48,
 	0.49, 0.50, 0.51, 0.52, 0.54, 0.57, 0.61, 0.59, 0.57, 0.48, 0.46, 0.44,
 	0.38, 0.32, 0.29, 0.27, 0.29, 0.31, 0.28, 0.17, 0.03, -0.01, -0.01, -0.04,
 	-0.12, -0.19, -0.23, -0.26, -0.27, -0.32, -0.34, -0.32, -0.17, -0.14, -0.12, -0.12,
-	-0.00, 0.18, 0.26, 0.30, 0.31, 0.53, 0.57, 0.58, 0.53, 0.52, 0.53, 0.55,
+	0.00, 0.18, 0.26, 0.30, 0.31, 0.53, 0.57, 0.58, 0.53, 0.52, 0.53, 0.55,
 	0.56, 0.57, 0.55, 0.54, 0.54, 0.54, 0.53, 0.49, 0.49, 0.48, 0.36, 0.29,
-	0.19, 0.08, 0.02, -0.01, -0.00, 0.00, -0.00, -0.03, -0.06, -0.15, -0.08, -0.06,
+	0.19, 0.08, 0.02, -0.01, 0.00, 0.00, 0.00, -0.03, -0.06, -0.15, -0.08, -0.06,
 	0.10, 0.23, -0.01, -0.08, -0.13, -0.16, -0.16, -0.14, -0.09, -0.07, -0.07, -0.07,
 	-0.06, -0.10, 0.04, 0.19, 0.28, 0.39, 0.42, 0.43, 0.42, 0.43, 0.50, 0.50,
-	0.45, 0.33, 0.18, 0.12, 0.08, 0.03, -0.02, -0.05, -0.12, -0.16, -0.28, -0.30,
-	-0.33, -0.31, -0.19, -0.17, -0.17, -0.16, -0.16, -0.16, -0.12, -0.10, -0.09, -0.08,
-	-0.07, -0.03, -0.15, -0.17, -0.17, -0.18, -0.17, -0.15, -0.16, -0.11, -0.07, -0.09,
-	-0.07, -0.07, -0.10, -0.01, -0.03, -0.01, -0.01, 0.03, 0.04, 0.03, 0.06, 0.08,
-	0.09, 0.08, 0.03, -0.12, -0.16, -0.15, -0.18, -0.24, -0.28, -0.32, -0.32,
+	0.45, 0.33, 0.15, 0.12, 0.09, -0.01, -0.09, -0.12, -0.21, -0.28, -0.41, -0.42,
+	-0.44, -0.43, -0.29, -0.28, -0.30, -0.23, -0.22, -0.19, -0.11, -0.03, 0.06, 0.08,
+	0.10, 0.15, 0.08, 0.05, 0.00, -0.01, 0.08, 0.20, 0.23, 0.31, 0.41, 0.38,
+	0.34, 0.31, 0.28, 0.25, 0.24, 0.25, 0.22, 0.18, 0.18, 0.20, 0.20, 0.22,
+	0.25, 0.26, 0.23, 0.22, 0.29, 0.29, 0.28, 0.22, 0.16, 0.11, 0.06,
 }
 
 // trendCorrMean is the mean of the plotted readings, the "zero" of the article.
@@ -101,13 +101,13 @@ func trendCorrMean() float64 {
 
 // trendCorrOutsideMonths counts the unrounded readings beyond ±trendCorrBand:
 // rounding the plotted points first can move a reading onto the band edge.
-const trendCorrOutsideMonths = 157
+const trendCorrOutsideMonths = 182
 
 // --- The rolling twelve-month correlation of trend and equities ---
 func figTrendCorrelation() string {
 	const (
 		x0, x1     = 62.0, 548.0
-		yTop, yBot = 96.0, 320.0
+		yTop, yBot = 94.0, 334.0
 	)
 	n := float64(len(trendCorrPoints) - 1)
 	x := func(i float64) float64 { return x0 + i/n*(x1-x0) }
@@ -120,7 +120,7 @@ func figTrendCorrelation() string {
 	var b strings.Builder
 	b.WriteString(plateHead("managed futures", "La corrélation aux actions n'est pas un état"))
 	b.WriteString(sTxt(24, 62, 10.2, figMuted, "start", "400",
-		"corrélation des rendements quotidiens du trend et du S&amp;P 500, fenêtre glissante de 12 mois"))
+		"corrélation des rendements quotidiens du SG Trend Index et du S&amp;P 500, fenêtre glissante de 12 mois"))
 
 	// Grid, with the zero rule carrying the sign of the whole plate.
 	for _, g := range []float64{0.8, 0.4, 0, -0.4, -0.8} {
@@ -130,7 +130,7 @@ func figTrendCorrelation() string {
 		case g == 0:
 			col, lab = figRule, "0"
 		case g < 0:
-			lab = "−" + frNum(-g, 1)
+			lab = figMinus + frNum(-g, 1)
 		}
 		b.WriteString(line(x0, gy, x1, gy, col, 1))
 		b.WriteString(mTxt(x0-8, gy+3.5, 10, figMuted, "end", "400", lab))
@@ -161,7 +161,7 @@ func figTrendCorrelation() string {
 		b.WriteString(dashLine(x0, gy, x1, gy, figRule, 1, "3 4"))
 		sign := "+"
 		if e < 0 {
-			sign, e = "−", -e
+			sign, e = figMinus, -e
 		}
 		b.WriteString(mTxt(x0-8, gy+3.5, 9.5, figMuted, "end", "400", sign+frNum(e, 1)))
 	}
@@ -171,32 +171,31 @@ func figTrendCorrelation() string {
 	b.WriteString(sTxt(x1+6, ym-3, 10, figDeep, "start", "600", "moyenne"))
 	b.WriteString(mTxt(x1+6, ym+10, 10.5, figDeep, "start", "600", "+"+frNum(mean, 2)))
 
-	// The two records, annotated where they happen.
+	// The two records, annotated cleanly clear of the +0,8 and -0,8 gridlines.
 	lx, lv := x(trendCorrMaxIdx), trendCorrPoints[trendCorrMaxIdx]
 	b.WriteString(dot(lx, y(lv), figDeep))
-	// The peak sits in the first half of the plate, so its label reads to the
-	// RIGHT of the dot: anchored the other way it runs off the left edge.
-	b.WriteString(sTxt(lx+12, 106, 11, figSoft, "start", "600", "mai 2010, douze mois de hausse"))
-	b.WriteString(mTxt(lx+12, 120, 11, figDeep, "start", "600", "+"+frNum(lv, 2)))
-	b.WriteString(sTxt(lx+52, 120, 10.5, figAccent, "start", "400", "acheteur d'actions"))
+	b.WriteString(dashLine(lx, y(lv)-6, lx+9, 113, figMuted, 1, "2 2"))
+	b.WriteString(sTxt(lx+12, 97, 11, figSoft, "start", "600", "mai 2010, douze mois de hausse"))
+	b.WriteString(mTxt(lx+12, 111, 11, figDeep, "start", "600", "+"+frNum(lv, 2)))
+	b.WriteString(sTxt(lx+52, 111, 10.5, figAccent, "start", "400", "acheteur d'actions"))
 
 	tx, tv := x(trendCorrMinIdx), trendCorrPoints[trendCorrMinIdx]
 	b.WriteString(dot(tx, y(tv), figBlue))
-	b.WriteString(sTxt(tx+14, 300, 11, figSoft, "start", "600", "avril 2003, la fenêtre du krach"))
-	b.WriteString(mTxt(tx+14, 314, 11, figBlue, "start", "600", "−"+frNum(-tv, 2)))
-	b.WriteString(sTxt(tx+54, 314, 10.5, figBlue, "start", "400", "vendeur d'actions"))
+	b.WriteString(dashLine(tx, y(tv)+6, tx+9, 319, figMuted, 1, "2 2"))
+	b.WriteString(sTxt(tx+12, 324, 11, figSoft, "start", "600", "avril 2003, la fenêtre du krach"))
+	b.WriteString(mTxt(tx+12, 338, 11, figBlue, "start", "600", frMinus(tv, 2)))
+	b.WriteString(sTxt(tx+52, 338, 10.5, figBlue, "start", "400", "vendeur d'actions"))
 
 	// The x axis says which of the window's two dates is plotted.
 	for _, yr := range []int{2001, 2005, 2010, 2015, 2020, 2025} {
-		b.WriteString(mTxt(x(float64(yr*12-trendCorrStart)), 336, 10, figMuted, "middle", "400", frNum(float64(yr), 0)))
+		b.WriteString(mTxt(x(float64(yr*12-trendCorrStart)), 356, 10, figMuted, "middle", "400", frNum(float64(yr), 0)))
 	}
 
-	for i, s := range []string{
-		fmt.Sprintf("Moyenne de la période : +%s. Et pourtant %s %% des mois tombent hors de la bande ±%s, celle qu'un gérant lirait comme plate.",
+	b.WriteString(plateFoot(378, []string{
+		fmt.Sprintf("Moyenne de la période : +%s. Pourtant, %s %% des mois sortent de la bande ±%s jugée plate.",
 			frNum(mean, 2), frNum(100*float64(trendCorrOutsideMonths)/float64(len(trendCorrPoints)), 0), frNum(trendCorrBand, 1)),
-		"Trend : rendements nets de programmes réels (SG Trend Index) ramenés au risque et aux frais du fonds, puis le fonds lui-même depuis mars 2022. Actions : S&amp;P 500 total return.",
-	} {
-		b.WriteString(sTxt(24, 358+float64(i)*13, 9.5, figMuted, "start", "400", s))
-	}
-	return svg(640, 384, b.String())
+		"Trend : SG Trend Index (rendements quotidiens nets de programmes réels, en USD, sans raccord de fonds).",
+		"Actions : S&amp;P 500 total return (USD). Fenêtre glissante de 252 séances communes, 2001-2026.",
+	}))
+	return svg(640, 422, b.String())
 }

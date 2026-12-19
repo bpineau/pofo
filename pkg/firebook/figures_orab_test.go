@@ -120,6 +120,7 @@ func TestGoldABPlateRenders(t *testing.T) {
 		">un verdict, pas une probabilité<", // the 1966 row is never a probability
 		">avec or<", ">sans or<",
 		"richesse médiane à 45 ans, −5 %.", // the price, always printed
+		"Exemple illustratif",
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate does not draw %q", want)

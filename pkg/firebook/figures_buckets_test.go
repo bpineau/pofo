@@ -96,10 +96,14 @@ func TestBucketsPlateRenders(t *testing.T) {
 		bucketsReadout(bucketsRateRef),
 		bucketsReadout(bucketsRateMax),
 		">actions<", ">obligations<", ">cash<",
+		"6 ans de prélèvements", "2 ans de prélèvements",
 		fmt.Sprintf(">%s<", strings.Replace(fmt.Sprintf("%.1f", bucketsRateRef), ".", ",", 1)),
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate does not draw %q", want)
 		}
+	}
+	if strings.Contains(svg, "dépenses") {
+		t.Error("the plate still says 'dépenses' where the article counts in 'prélèvements'")
 	}
 }

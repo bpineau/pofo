@@ -39,7 +39,6 @@ var Categories = []Category{
 			{Slug: "la-regle-des-4-pourcents", Title: "La règle des 4 % en dix minutes", Blurb: "D'où elle vient, ce qu'elle dit exactement, et pourquoi ce n'est qu'un point de départ."},
 			{Slug: "combien-il-vous-faut", Title: "Combien il vous faut", Blurb: "Du budget annuel au capital cible : 25x, 28x, 33x, et tout ce qui fait bouger le multiple."},
 			{Slug: "les-trois-phases", Title: "Accumulation, transition, retrait : les trois vies d'un plan FIRE", Blurb: "Ce qui change à chaque phase, ce qu'il faut y optimiser, et les gestes de passage."},
-			{Slug: "utiliser-la-page-fire", Title: "Utiliser le simulateur FIRE de pofo", Blurb: "Le mode d'emploi complet : les sections dans l'ordre de lecture, chaque contrôle du panneau de paramètres, et les mésusages classiques."},
 			{Slug: "erreurs-classiques-fire", Title: "Les dix erreurs qui ruinent un plan FIRE", Blurb: "Les pièges les plus fréquents, du taux irréaliste à l'oubli de la fiscalité, et comment les éviter."},
 		},
 	},
@@ -128,10 +127,10 @@ var Categories = []Category{
 		Blurb: "Les amortisseurs du plan : le matelas et ses règles, les buckets démystifiés, l'échelle, et les protections patrimoniales.",
 		Articles: []Article{
 			{Slug: "cash-buffer", Title: "Le matelas de liquidités : taille, coût, vrai rôle", Blurb: "L'intuition juste, l'arithmétique têtue (±0,5 point), et la vraie valeur : anti-panique, permission de dépenser, gouvernance."},
+			{Slug: "recharger-ou-pas", Title: "Consommer et recharger un buffer : les règles qui marchent", Blurb: "Le déclencheur de drawdown, la recharge en terrain calme, l'interdiction absolue, et le buffer fondant qui domine le perpétuel."},
 			{Slug: "cash-ameliore", Title: "Le cash amélioré : monétaire, CLO AAA, fonds euros", Blurb: "Avec quoi remplir la poche courte : les étages mesurés, les CLO AAA expliqués, et la règle d'assemblage en trois couches."},
 			{Slug: "strategie-buckets", Title: "Les buckets : la stratégie des seaux, promesse et critique", Blurb: "Une allocation déguisée plus des flux qui sont du rééquilibrage ou du timing : le procès équitable, et la version propre."},
 			{Slug: "echelle-obligataire", Title: "Les échelles d'obligations (et l'échelle de linkers)", Blurb: "L'appariement qui annule le risque de taux : le pont vers la pension, le plancher adossé, et la pratique française des fonds à échéance."},
-			{Slug: "recharger-ou-pas", Title: "Consommer et recharger un buffer : les règles qui marchent", Blurb: "Le déclencheur de drawdown, la recharge en terrain calme, l'interdiction absolue, et le buffer fondant qui domine le perpétuel."},
 			{Slug: "immobilier-en-retrait", Title: "L'immobilier dans un plan FIRE (résidence, locatif)", Blurb: "Le loyer fantôme et le double comptage, le locatif compté en flux décoté, l'arbitrage vendre-ou-garder, SCPI et viager à leur place."},
 			{Slug: "levier-et-marges", Title: "Levier, marge et lombard en retrait (avancé)", Blurb: "Pourquoi le levier change de signe à la retraite, les trois seuls usages défendables, et les cinq règles non négociables."},
 		},
@@ -157,6 +156,7 @@ var Categories = []Category{
 			{Slug: "retraite-legale", Title: "FIRE et retraite légale : trimestres, AGIRC-ARRCO, décote", Blurb: "L'actif négligé du plan : ce qu'une carrière écourtée produit, le taux plein automatique à 67 ans, les trimestres à bas coût, et la méthode M@REL."},
 			{Slug: "sante-et-protection-sociale", Title: "Santé et protection sociale du rentier", Blurb: "PUMa et ALD comme socle, la mutuelle à charge pleine et sa dérive, le trou de prévoyance du pont, et la dépendance provisionnée."},
 			{Slug: "succession-et-transmission", Title: "Succession et transmission", Blurb: "Conjoint exonéré, abattements rechargeables, AV avant 70 ans, démembrement : les six outils dans l'ordre, et la règle d'or qui prime tout."},
+			{Slug: "dirigeants-et-societes", Title: "Dirigeants, indépendants et sociétés : SASU, EURL, holding, SCI IS", Blurb: "Rémunération contre dividendes, piège 209-0 A des ETF en société, apport-cession 150-0 B ter et VNC de la SCI IS : le patrimoine sociétaire en décumulation."},
 			{Slug: "expatriation-fiscale", Title: "L'expatriation : fiscalité et protection sociale", Blurb: "Le joker mental du rentier passé au calcul froid : résidence réelle, régimes datés, les attaches qui suivent, et le solde souvent proche de zéro."},
 		},
 	},
@@ -192,6 +192,7 @@ var Categories = []Category{
 		Articles: []Article{
 			{Slug: "lexique", Title: "Lexique du FIRE et du retrait", Blurb: "Tous les termes du livre et du jargon des forums, définis et reliés à leur chapitre : parcouru d'un trait, un résumé alphabétique."},
 			{Slug: "bibliotheque", Title: "La bibliothèque : sites, papiers, livres, outils", Blurb: "Chaque référence annotée (pourquoi la lire, par où la prendre), les sources officielles françaises, et trois parcours de lecture."},
+			{Slug: "utiliser-la-page-fire", Title: "Utiliser le simulateur FIRE de pofo", Blurb: "Le mode d'emploi complet : les sections dans l'ordre de lecture, chaque contrôle du panneau de paramètres, et les mésusages classiques."},
 			{Slug: "la-machine-pofo", Title: "Sous le capot : comment pofo calcule ce livre", Blurb: "Les données, le pipeline du modèle central, les six colonnes, le noyau mensuel, les limites assumées, et comment vérifier soi-même."},
 		},
 	},
@@ -229,7 +230,7 @@ func (e *Edition) find(slug string) (Article, Category, bool) {
 var planned = []string{
 	// I. Démarrer
 	"fire-cest-quoi", "la-regle-des-4-pourcents", "combien-il-vous-faut",
-	"les-trois-phases", "utiliser-la-page-fire", "erreurs-classiques-fire",
+	"les-trois-phases", "erreurs-classiques-fire",
 	// II. La science du retrait
 	"etude-trinity", "sequence-des-rendements", "ruine-et-probabilites",
 	"rendements-arithmetiques-geometriques", "anarkulova-cederburg",
@@ -257,15 +258,15 @@ var planned = []string{
 	"managed-futures", "long-volatility", "global-macro", "primes-d-assurance",
 	"return-stacking",
 	// VI. Buffers et protections
-	"cash-buffer", "cash-ameliore", "strategie-buckets", "echelle-obligataire",
-	"recharger-ou-pas", "immobilier-en-retrait", "levier-et-marges",
+	"cash-buffer", "recharger-ou-pas", "cash-ameliore", "strategie-buckets",
+	"echelle-obligataire", "immobilier-en-retrait", "levier-et-marges",
 	// VII. L'inflation
 	"inflation-histoire", "suivre-inflation", "inflation-et-taux-de-retrait",
 	"se-proteger-de-inflation", "hyperinflation-et-extremes",
 	// VIII. Fiscalité et cadre français
 	"enveloppes-francaises", "flat-tax-et-imposition", "taxe-puma",
 	"retraite-legale", "sante-et-protection-sociale",
-	"succession-et-transmission", "expatriation-fiscale",
+	"succession-et-transmission", "dirigeants-et-societes", "expatriation-fiscale",
 	// IX. Le facteur humain
 	"psychologie-du-retrait", "temoignages-fire", "sens-et-identite",
 	"couple-et-famille", "flexibilite-realite", "une-annee-de-plus",
@@ -275,5 +276,5 @@ var planned = []string{
 	"marche-baissier-en-retraite", "revenus-complementaires",
 	"depenses-en-retraite", "cas-types",
 	// XI. Références
-	"lexique", "bibliotheque", "la-machine-pofo",
+	"lexique", "bibliotheque", "utiliser-la-page-fire", "la-machine-pofo",
 }

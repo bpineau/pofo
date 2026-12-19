@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"math"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/bpineau/pofo/pkg/datasets"
@@ -149,6 +150,25 @@ func TestFrSignedNum(t *testing.T) {
 	for _, c := range cases {
 		if got := frSignedNum(c.v, c.dec) + " %"; got != c.want {
 			t.Errorf("frSignedNum(%v, %d) = %q, want %q", c.v, c.dec, got, c.want)
+		}
+	}
+}
+
+// Rendering hygiene and the partial-window asterisk on both columns.
+func TestVictimesRegimesPlateRenders(t *testing.T) {
+	svg := figVictimesRegimes()
+	for _, banned := range []string{"rgba(", "opacity", "\u2014", "\u2013", "rotate("} {
+		if strings.Contains(svg, banned) {
+			t.Errorf("victimes-regimes uses %q, banned in the book's figures", banned)
+		}
+	}
+	for _, want := range []string{
+		">×1/10<", ">×1<", ">×10<",
+		"−95,2 %*", "−7,7 %*",
+		"1971-1972", "l'année pivot 1985",
+	} {
+		if !strings.Contains(svg, want) {
+			t.Errorf("victimes-regimes does not carry %q", want)
 		}
 	}
 }

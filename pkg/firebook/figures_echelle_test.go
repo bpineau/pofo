@@ -114,8 +114,9 @@ func TestLadderPlateRenders(t *testing.T) {
 	}
 	for _, want := range []string{
 		">45 k€<", ">58 k€<", ">24 k€/an<", // the three amounts of the prose
-		">100 % du plancher adossé<", ">60 % du plancher adossé<",
-		">fonds euros<", ">fonds à échéance<", ">ETF linkers courts roulés<", ">les pensions<",
+		">100 % du plancher adossé<", ">60 % du plancher (approché 2034-2038)<",
+		">fonds euros<", ">fonds à échéance<", ">ETF linkers courts roulés<", ">approché, non contractuel<", ">les pensions<",
+		"sans garantie à échéance",
 		">2026<", ">2039<",
 	} {
 		if !strings.Contains(svg, want) {

@@ -253,13 +253,16 @@ func TestCoupeFigureSurface(t *testing.T) {
 	if s == "" {
 		t.Fatal("coupe-exigee-tenable is not registered in the figures map")
 	}
-	for _, bad := range []string{"rgba(", "opacity", "\u2014"} { // the banned em-dash
+	for _, bad := range []string{"rgba(", "opacity", "\u2014", "\u2013", "rotate("} {
 		if strings.Contains(s, bad) {
 			t.Errorf("the plate contains %q", bad)
 		}
 	}
 	for _, want := range []string{
-		"exigé par le marché", "affirmation de ce chapitre, pas une mesure",
+		"exigé par le marché",
+		"tenable avec effort : 15 % au plus, ≤ 5 ans (trait plein)",
+		"zone d'usure : 5 à 12 ans (pointillés, mur à 12 ans)",
+		"affirmation de ce chapitre, pas une mesure",
 		"Plan à 4,5 %", "Plan à 4,0 %",
 	} {
 		if !strings.Contains(s, want) {

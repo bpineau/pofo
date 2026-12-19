@@ -165,6 +165,12 @@ func TestSaisonsHatchMarksTheUninvestableSleeve(t *testing.T) {
 	if !strings.Contains(svg, "hachures") {
 		t.Error("the plate must name its hatch")
 	}
+	if !strings.Contains(svg, "volatilité longue active") {
+		t.Error("the plate must distinguish active long volatility from monetary liquidity")
+	}
+	if strings.Contains(svg, "courtes, volatilité longue") {
+		t.Error("long volatility must not be lumped into monetary liquidity in the green legend")
+	}
 	if !strings.Contains(svg, saisonHatchWash) {
 		t.Error("the hatch is missing from the rendered plate")
 	}

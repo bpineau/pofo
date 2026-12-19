@@ -248,13 +248,13 @@ func TestLevierResetBothWaysYearsMatchTheProse(t *testing.T) {
 // The rendered plate obeys the house rules and carries every reading it claims.
 func TestLevierResetPlateRenders(t *testing.T) {
 	svg := FigureSVG("levier-reset")
-	if !strings.Contains(svg, `viewBox="0 0 640 470"`) {
+	if !strings.Contains(svg, `viewBox="0 0 640 444"`) {
 		t.Error("the plate's viewBox moved: recheck the rendered PNG before freezing it")
 	}
 	// U+2014 and U+2013 are the em- and en-dashes, banned from the book down to
 	// its figure labels; they stay escaped here so a repository-wide grep never
 	// trips on them.
-	for _, banned := range []string{"—", "–", "rgba(", "opacity", "rotate("} {
+	for _, banned := range []string{"\u2014", "\u2013", "rgba(", "opacity", "rotate("} {
 		if strings.Contains(svg, banned) {
 			t.Errorf("the plate uses %q, which the book's figures never do", banned)
 		}
@@ -276,6 +276,8 @@ func TestLevierResetPlateRenders(t *testing.T) {
 	}
 	for _, want := range []string{
 		"repère 100 % : 2 × la croissance composée de l'indice, financement déduit",
+		"×0,63 (2000-2009)",
+		"×12,0 (2010-2019)",
 		"creux de 2008 : ×0,03",
 		"levier effectif ×33",
 		"le beta slippage : 4,9 points en 2000-2009, 2,2 en 2010-2019.",

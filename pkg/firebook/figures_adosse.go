@@ -174,7 +174,7 @@ func figLinkersPlancherAdosse() string {
 			b.WriteString(sTxt(rx0-14, yR(t.v)+16, 9.5, figMuted, "end", "400", t.label))
 		}
 	}
-	for _, age := range []int{52, 56, 60, 64, 68, 72, 75} {
+	for _, age := range []int{52, 56, 60, 66, 70, 75} {
 		b.WriteString(mTxt(rMid(age-floorLadderAge), 356, 9.5, figMuted, "middle", "400",
 			fmt.Sprintf("%d", age)))
 	}
@@ -198,9 +198,11 @@ func figLinkersPlancherAdosse() string {
 		"une teinte par barreau : à gauche ce qu'il coûte, à droite l'année qu'il paie"))
 
 	b.WriteString(sTxt(24, 432, 9.5, figMuted, "start", "400", fmt.Sprintf(
-		"Montants en euros d'aujourd'hui. Les 14 barreaux versent 40 k€ chacun et coûtent %.0f k€ au taux réel de 1 %%.",
+		"Montants réels avant impôts : les 14 barreaux versent 40 k€ chacun et coûtent %.0f k€ à 1 %% réel (en CTO, intégrer le PFU).",
 		floorLadderCost())))
 	b.WriteString(sTxt(24, 447, 9.5, figMuted, "start", "400",
-		"Le portefeuille de confort n'est pas garanti ; le plancher adossé l'est, jusqu'aux pensions."))
-	return svg(640, 462, b.String())
+		"Seuls des titres détenus à terme garantissent ce profil jusqu'aux pensions ; des barreaux en ETF courts roulés conservent"))
+	b.WriteString(sTxt(24, 462, 9.5, figMuted, "start", "400",
+		"un risque de taux et de réinvestissement. Le portefeuille de confort, lui, n'est jamais garanti."))
+	return svg(640, 478, b.String())
 }

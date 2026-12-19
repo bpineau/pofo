@@ -256,10 +256,10 @@ func figTenteMatiere() string {
 			"et trois poches défensives,",
 		"bons du Trésor 3 mois, Treasuries 5 ans, obligation d'État 20 ans reconstruite au taux long " +
 			"(tout déflaté du CPI-U).",
-		"Ce que la pente ajoute ne dépend pas de la matière, un cinquante-cinquante compris : millésime médian de " +
-			frMinus(matiereGainMedHi, 2) + " à " + frMinus(matiereGainMedLo, 2) + ",",
-		"pire millésime de " + frMinus(matiereGainWorstHi, 2) + " à " + frMinus(matiereGainWorstLo, 2) +
-			". Au pire départ, ce cinquante-cinquante soutient " + frNum(matiereMixWorst, 2) + " %.",
+		"Ce que la pente ajoute ne dépend pas de la matière (y compris un 50 % monétaire / 50 % Treasuries 5 ans) :",
+		"millésime médian de " + frMinus(matiereGainMedHi, 2) + " à " + frMinus(matiereGainMedLo, 2) +
+			", pire de " + frMinus(matiereGainWorstHi, 2) + " à " + frMinus(matiereGainWorstLo, 2) +
+			". En 1966, ce 50/50 soutient " + frNum(matiereMixWorst, 2) + " %.",
 	}))
 	return svg(640, 542, b.String())
 }

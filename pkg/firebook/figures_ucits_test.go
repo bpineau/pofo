@@ -166,6 +166,12 @@ func TestUcitsPlatesRender(t *testing.T) {
 	if n := strings.Count(fr, "<circle"); n != dots {
 		t.Errorf("%d dots drawn, expected one per barred cell (%d)", n, dots)
 	}
+	if dots != 6 {
+		t.Errorf("%d barred PEA cells, expected 6 (SCV, bonds, linkers, gold, trend, cash)", dots)
+	}
+	if !strings.Contains(fr, "7 briques (8 à 9 lignes)") {
+		t.Error("the French subtitle should state 7 briques (8 à 9 lignes)")
+	}
 	// The English plate draws its own wrappers, and none of the French ones.
 	en := FigureSVGEnglish("ucits-implantation")
 	for _, want := range []string{">taxable<", ">Roth<", ">traditional 401(k) and IRA<", ">50%<", ">13%<", ">37%<"} {

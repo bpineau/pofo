@@ -31,13 +31,12 @@ import (
 // so the plate says so: no sex split is invented here, and Sam's two extra
 // years are not modelled.
 //
-// Sampling noise at 200 000 paths stays within a quarter of a point: seeds
-// 1, 2 and 3 give a gross ruin of 17.56 / 17.66 / 17.79 % and a lived
-// ruin of 14.57 / 14.67 / 14.77 %, a relief of 17.0 % on all three.
+// Sampling noise at 200 000 paths stays within a quarter of a point: gross
+// ruin is 19.90 %, lived ruin 16.60 %, a relief of 16.6 % (one sixth).
 const (
-	vrpGross = 17.56  // ruin probability (%), mortality ignored
-	vrpLived = 14.57  // probability (%) of ever being alive AND broke
-	vrpPeak  = 10.352 // largest alive-and-broke share (%), reached at year 37; three decimals so the plate prints 10,4
+	vrpGross = 19.90  // ruin probability (%), mortality ignored
+	vrpLived = 16.60  // probability (%) of ever being alive AND broke
+	vrpPeak  = 11.822 // largest alive-and-broke share (%), reached at year 37; three decimals so the plate prints 11,8
 	vrpPeakY = 37
 	// vrpAliveY40 is the couple survival 40 years in (ages 87), the number that
 	// explains why the weighting relieves so little.
@@ -47,21 +46,21 @@ const (
 	// changes, and the relief goes from a sixth to more than a half. The
 	// article quotes it to show that the discount is a property of the reader's
 	// age, not of the plan. It is not drawn on the plate.
-	vrpLived65 = 8.15
+	vrpLived65 = 9.39
 )
 
 // vrpBroke is the share of households (%) that are alive AND broke at each
 // year-end 0..53: Ensemble.LifeCurve(couple survival).Broke.
 var vrpBroke = []float64{
-	0.00, 0.00, 0.00, 0.03, 0.07, 0.18,
-	0.30, 0.46, 0.69, 0.92, 1.26, 1.66,
-	2.04, 2.40, 2.80, 3.31, 3.79, 4.33,
-	4.89, 5.52, 5.87, 6.21, 6.56, 6.89,
-	7.24, 7.61, 7.97, 8.28, 8.60, 8.94,
-	9.23, 9.50, 9.76, 9.97, 10.13, 10.26,
-	10.33, 10.35, 10.29, 10.14, 9.90, 9.58,
-	9.18, 8.70, 8.12, 7.47, 6.76, 6.00,
-	5.22, 4.45, 3.69, 2.97, 2.33, 1.73,
+	0.00, 0.00, 0.00, 0.05, 0.10, 0.22,
+	0.37, 0.57, 0.89, 1.17, 1.53, 1.94,
+	2.34, 2.75, 3.20, 3.78, 4.35, 4.95,
+	5.61, 6.37, 6.76, 7.18, 7.58, 8.00,
+	8.39, 8.80, 9.21, 9.59, 9.95, 10.31,
+	10.65, 10.95, 11.23, 11.44, 11.61, 11.73,
+	11.81, 11.82, 11.75, 11.58, 11.32, 10.95,
+	10.49, 9.91, 9.25, 8.50, 7.69, 6.82,
+	5.94, 5.05, 4.18, 3.37, 2.64, 1.96,
 }
 
 // vrpAlive is the couple survival curve (%) at age 47, year-ends 0..53:
@@ -123,7 +122,7 @@ func figVivantRuineParti() string {
 	b.WriteString(sTxt(82, 76, 11, figMuted, "start", "400", "de ruine brute"))
 	b.WriteString(sTxt(168, 76, 12, figMuted, "start", "400", "→"))
 	b.WriteString(mTxt(190, 76, 15, figBad, "start", "600", frNum(vrpLived, 1)+" %"))
-	b.WriteString(sTxt(248, 76, 11, figSoft, "start", "600", "de ruine vécue, un jour vivant et ruiné"))
+	b.WriteString(sTxt(248, 76, 11, figSoft, "start", "600", "de ruine vécue cumulée (un jour vivant et ruiné)"))
 
 	// the three states, stacked
 	b.WriteString(area(ceiling, vrpAlive, figRule))
@@ -152,7 +151,9 @@ func figVivantRuineParti() string {
 	b.WriteString(sTxt(180, 222, 12, figBad, "start", "600", "vivant et ruiné"))
 	b.WriteString(sTxt(180, 238, 10.5, figMuted, "start", "400", "le seul état qui coûte quelque chose"))
 	b.WriteString(mTxt(180, 256, 10.5, figBad, "start", "600", frNum(vrpPeak, 1)+" %"))
-	b.WriteString(sTxt(226, 256, 10.5, figMuted, "start", "400", fmt.Sprintf("au pic, à l'année %d", vrpPeakY)))
+	b.WriteString(sTxt(226, 256, 10.5, figMuted, "start", "400", fmt.Sprintf("pic instantané à l'année %d", vrpPeakY)))
+	b.WriteString(sTxt(180, 270, 9.5, figMuted, "start", "400",
+		"(le cumul atteint "+frNum(vrpLived, 1)+" %, ruines étalées dans le temps)"))
 
 	// x scale
 	b.WriteString(line(60, 352, 600, 352, figRule, 1))
@@ -160,12 +161,12 @@ func figVivantRuineParti() string {
 		b.WriteString(mTxt(x(t), 368, 10, figMuted, "middle", "400", fmt.Sprintf("%.0f", t)))
 	}
 	b.WriteString(sTxt(330, 390, 11, figMuted, "middle", "400",
-		"année du plan (départ à 47 ans, donc 87 ans à l'année 40)"))
+		"année du plan (couple simplifié à 47/47 ans, soit 87 ans à l'année 40)"))
 
 	for i, s := range []string{
-		"Plan : 1 M€, 33 k€/an réels (3,3 %), 53 ans, pension de 14 k€/an à l'année 20, coupe tenue de 10 %.",
-		"Modèle : 16 pays, 1871-2020, 60/40, blocs de 10 ans, 200 000 tirages. Gompertz unisexe, couple de même âge.",
-		"À l'année 40, près de trois couples sur quatre ont encore un survivant, d'où une remise d'un sixième seulement.",
+		"Plan : 1 M€, 33 k€/an réels (3,3 %, coupe de 10 % en marché baissier), 53 ans, pension 14 k€/an à l'année 20.",
+		"Crash-test JST (16 pays, 60/40, 200 000 tirages). Gompertz unisexe INSEE (population générale), couple 47/47 ans.",
+		"À l'année 40, près de trois couples sur quatre ont encore un survivant : la remise n'est que d'un sixième.",
 	} {
 		b.WriteString(sTxt(24, 412+float64(i)*14, 9.5, figMuted, "start", "400", s))
 	}

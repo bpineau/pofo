@@ -11,7 +11,7 @@ On ne choisit pas « la meilleure règle ». On choisit la forme de risque qu'on
 :::
 
 ::: figure arbre-decision
-La procédure entière tient sur une page, et son ordre n'est pas décoratif. Chaque étape réduit le champ, si bien que les questions coûteuses arrivent quand il ne reste plus que deux candidates. Sauter l'étape 1 pour comparer des règles est l'erreur la plus commune du domaine : on optimise alors le second ordre en laissant le premier ouvert.
+La procédure entière tient sur une page, et son ordre n'est pas décoratif. Les étapes 1 et 3 relèvent du ménage (budget, tempérament, gouvernance, sans simulateur), tandis que l'étape 2 passe les tests d'admissibilité (de tête puis en vingt minutes de simulation) et que l'étape 5 calibre les deux finalistes. Sauter l'étape 1 pour comparer des règles est l'erreur la plus commune du domaine : on optimise alors le second ordre en laissant le premier ouvert.
 :::
 
 ## Étape 1 : le socle, avant toute règle
@@ -28,7 +28,7 @@ Chaque famille a son test éliminatoire. Vous les avez tous déjà rencontrés. 
 - **Guardrails** : le plancher de coupe (75-80 % du retrait initial) est-il aligné sur le plancher réel, et l'exécutant appliquera-t-il **vraiment** une coupe de 10 % après trois années rouges ([[guyton-klinger]], [[guardrails-morningstar]]) ?
 - **ABW/TPAW** : y a-t-il un outil, quelqu'un pour le faire tourner à vie, et l'acceptation d'un revenu qui respire de ±3-8 % chaque année ([[amortissement-abw]]) ?
 
-Ces tests se font en vingt minutes dans un simulateur, et ils ne demandent que deux sorties. La distribution des dépenses réellement servies, année par année, tranche les tests de revenu et de plancher. Un solveur, qui cherche la valeur limite d'un paramètre à ruine donnée, tranche les tests de seuil. Ces cinq questions éliminent typiquement une ou deux familles, et la décision se simplifie déjà.
+Une première passe de ces tests se fait sur un coin de table (taux initial, chute de −50 % sur la part actions, borne basse composée), puis se vérifie en vingt minutes dans un simulateur avec deux sorties seulement. La distribution des dépenses réellement servies, année par année, tranche les tests de revenu et de plancher. Un solveur, qui cherche la valeur limite d'un paramètre à ruine donnée, tranche les tests de seuil. Ces cinq questions éliminent typiquement une ou deux familles, et la décision se simplifie déjà.
 
 ## Étape 3 : la matrice profils-règles
 
@@ -38,7 +38,7 @@ Parmi les familles admissibles, le tempérament et la gouvernance tranchent. Les
 |---|---|---|
 | « Je veux mon revenu, ne touchez à rien sauf nécessité absolue » | Guardrails modernes avec plancher ([[guardrails-morningstar]]) | Stabilité entre franchissements, sécurité pilotée, seuils écrits |
 | « Je veux consommer juste, j'accepte que ça respire » | ABW/TPAW, g décoté, ancre CAPE ([[amortissement-abw]]) | Consommation optimale, ni falaise ni tas d'or, valorisations natives |
-| « Le plus simple possible, exécutable par mon conjoint » | Corridor borné Vanguard ([[plancher-plafond]]) | Deuxième partout, aucune pathologie, gouvernance de carte postale |
+| « Le plus simple possible, exécutable par mon conjoint » | Corridor borné Vanguard ([[plancher-plafond]]) | Deuxième partout, une seule pathologie (descente longue) corrigée par un plancher écrit, gouvernance de carte postale |
 | « Plancher déjà couvert (pension/rente), le portefeuille c'est le confort » | VPW ou règle CAPE ([[vpw]], [[regles-cape]]) | La variabilité ne menace rien ; consommation généreuse et datée intelligemment |
 | « L'angoisse de la variation m'est insupportable » | Bengen amendé à 3-3,25 % + cliquet ([[retrait-fixe-bengen]]) | La stabilité totale s'achète en capital ; les amendements limitent le gâchis |
 | « Transmettre est central » | Fixe prudent + cliquet, ou ABW avec legs paramétré | Le legs choisi plutôt que résiduel ([[succession-et-transmission]]) |
@@ -61,7 +61,7 @@ Remettons les ordres de grandeur en place, car ils dictent où investir votre at
 :::
 
 ::: figure hierarchie-attention
-Les trois premières barres se règlent sur un coin de table, en une soirée de conversation. La quatrième est celle sur laquelle se dépensent les forums, les comparatifs et les mois d'hésitation. La cinquième n'a pas d'échelle parce qu'elle n'est pas de même nature : abandonner sa règle au creux transforme une mauvaise décennie en échec définitif, et c'est la seule ligne contre laquelle une simulation ne peut rien.
+Les trois premières barres se règlent sur un coin de table, en une soirée de conversation : les entrées d'abord (dépenses et pensions, en notant qu'oublier une pension est une erreur prudente qui gonfle artificiellement la ruine simulée, à l'inverse d'un taux initial trop haut ou de dépenses sous-estimées), puis le taux initial. La quatrième est celle sur laquelle se dépensent les forums, les comparatifs et les mois d'hésitation. La cinquième n'a pas d'échelle parce qu'elle n'est pas de même nature : abandonner sa règle au creux transforme une mauvaise décennie en échec définitif, et c'est la seule ligne contre laquelle une simulation ne peut rien.
 :::
 
 ## La table récapitulative du panorama
@@ -80,13 +80,29 @@ Les trois premières barres se règlent sur un coin de table, en une soirée de 
 
 ## Étape 5 : calibrer, tester, écrire
 
-La séance finale tient en une heure devant un simulateur. Configurez la règle candidate avec **vos** paramètres, pas ceux d'un article américain. Validez la ruine au central, puis passez les crash-tests, le broad-sample (un 60/40 domestique, pas votre portefeuille) et la décennie perdue ([[historique-vs-parametrique]]). Lisez ensuite les dépenses servies dans les mauvaises trajectoires, et pas seulement au pire quartile : quelle part des futurs passe sous le plancher, et pour combien d'années ? Comparez enfin en A/B avec la deuxième finaliste, mêmes entrées et même modèle de marché, la règle seule changeant d'une exécution à l'autre. Les deux candidates se placent ainsi côte à côte sur la frontière de décumulation ([[panorama-strategies-retrait]]). Puis **écrivez** l'essentiel : la règle, ses paramètres, ses seuils, la date de revue, la règle de la phase suivante et les conditions de changement. On ne change pas de règle en cours de krach ; on le décide à froid, à la revue annuelle, pour des raisons écrites. Ce document d'une page est le produit final de toute la partie IV, que [[construire-son-plan]] intègre au plan complet.
+La séance finale tient en une heure devant un simulateur. Configurez la règle candidate avec **vos** paramètres, pas ceux d'un article américain. Validez la ruine au central, puis passez les crash-tests, le broad-sample (un 60/40 domestique, pas votre portefeuille) et la décennie perdue ([[historique-vs-parametrique]]). Lisez ensuite les dépenses servies dans les mauvaises trajectoires, et pas seulement au pire quartile : quelle part des futurs passe sous le plancher, et pour combien d'années ? Comparez enfin en A/B avec la deuxième finaliste, mêmes entrées et même modèle de marché, la règle seule changeant d'une exécution à l'autre. Les deux candidates se placent ainsi côte à côte sur la frontière de décumulation ([[panorama-strategies-retrait]]).
+
+En cadre français, ajoutez une dernière vérification avant de signer : l'interaction avec la **fiscalité** ([[flat-tax-et-imposition]], [[taxe-puma]]). Les règles très variables (VPW, ABW, CAPE) peuvent faire bondir les rachats dans les années fastes, ce qui fait sauter des tranches du barème progressif, déborde les abattements annuels d'assurance-vie (4 600 € ou 9 200 €) ou franchit la franchise de la taxe PUMa. Une règle lissée ou à garde-fous, au contraire, rend le pilotage fiscal annuel bien plus régulier.
+
+Puis **écrivez** l'essentiel : la règle, ses paramètres, ses seuils, la date de revue, la règle de la phase suivante et les conditions de changement. On ne change pas de règle en cours de krach ; on le décide à froid, à la revue annuelle, pour des raisons écrites. Ce document d'une page est le produit final de toute la partie IV, que [[construire-son-plan]] intègre au plan complet.
+
+::: astuce Gabarit : la page écrite de votre stratégie
+Copiez ces sept lignes sur une feuille datée et signée à froid, relue à chaque revue annuelle :
+
+- **Socle budgétaire** : plancher réel, confort réel, pensions attendues et date de bascule.
+- **Règle de phase 1 (à découvert)** : nom exact, taux ou formule, seuils de ruine (et traduction en seuils de capital en euros), plancher absolu.
+- **Règle de phase 2 (adossée)** : bascule prévue à la liquidation des pensions (par exemple VPW ou corridor borné sur le résiduel).
+- **Cadence et exécutant** : date fixe de revue annuelle, personne qui calcule, personne qui relit, mode opératoire simplifié pour le conjoint survivant.
+- **Interdits écrits** : aucun changement de règle ni de paramètres en dehors de la revue annuelle ou pendant un marché baissier.
+- **Conditions légitimes de révision** : décès d'un conjoint, divorce, entrée en dépendance ou problème de santé majeur, héritage substantiel, réforme lourde des pensions ou de la fiscalité.
+- **Signatures et date** : signé par les deux conjoints à froid, rangé avec le plan patrimonial.
+:::
 
 ::: exemple Le processus complet, sur un vrai cas
-Claire (51 ans) et Idris (53 ans) : 1,7 M€, plancher 45 000 €, confort 58 000 €, pensions 24 000 €/an dans 13 ans.
+Claire (51 ans) et Idris (53 ans) : 1,7 M€, plancher 45 000 €, confort 58 000 €, pensions 24 000 €/an dans 13 ans. Le portefeuille est investi à 80 % en actions mondiales et 20 % en obligations courtes.
 
 1. **Étape 1** → phase à découvert de 13 ans, plancher financé à 100 % par le portefeuille puis à 53 % par les pensions.
-2. **Étape 2, admissibilité** → le fixe à 3,4 % passe (58 000/1,7 M) ; le VPW échoue au test de perte **avant** pension (revenu −50 % actions, 41 000 € < plancher) mais passerait après ; l'ABW passe (g décoté, revenu du pire quartile 47 500 €) ; le corridor passe de justesse.
+2. **Étape 2, admissibilité** → le fixe à 3,4 % passe (58 000/1,7 M) ; le VPW sans pont échoue au test de perte **avant** pension (à 52 ans en 80/20, table prudente à ~4,2 % soit ~71 000 €, un choc « actions −50 % » amputant le portefeuille de 40 % ramène le revenu à ~42 600 € < plancher) mais passerait après ; l'ABW passe (g décoté, revenu du pire quartile 47 500 €) ; le corridor à −2,5 %/an passerait sous 45 000 € dès l'an 11 (43 900 €, puis 41 700 € en an 13), si bien qu'il ne passe qu'assorti d'un plancher écrit à 45 000 € (même la variante douce à −2 %/an frôle ce plancher à 44 600 € en an 13).
 3. **Étape 3, tempérament** → Claire veut la stabilité, Idris la justesse ; côté gouvernance, c'est Claire qui exécutera.
 4. **Étape 4** → l'hybride par phases s'impose, guardrails par risque pendant le découvert (seuils dimensionnés au solveur, coupe si ruine centrale > 13 %, hausse si < 1 %, ajustements ±10 %, plancher de coupe 78 %), puis VPW sur le résiduel une fois les pensions liquidées. Elles ne couvrent pourtant que 53 % du plancher : les 21 000 € restants, financés par le VPW, doivent passer le test de perte eux aussi.
 5. **Étape 5** → ruine centrale 4 %, broad-sample 9 % (le crash-test du 60/40 domestique, échecs tardifs), pire quartile à deux coupes maximum, autour de 47 000 € au plus bas. Signé, écrit, daté.

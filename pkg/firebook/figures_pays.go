@@ -168,7 +168,13 @@ func figSafemaxPays() string {
 		} else {
 			b.WriteString(barH(x(0), x(c.Rate), y, barH0, fill))
 		}
-		b.WriteString(mTxt(x(c.Rate)+8, base, 10.5, figInk, "start", "600", frNum(c.Rate, 2)+" %"))
+		// Opaque cream halo behind every rate label so the vertical reference
+		// lines (world basket 3,3 %, 4 % rule) and gridlines never strike
+		// through figures such as 2,93 % (UK) or 3,75 % (US).
+		lx := x(c.Rate) + 8
+		fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="45.0" height="%.1f" rx="2" fill="#fffdf9"/>`,
+			lx-3, y-1, barH0+2)
+		b.WriteString(mTxt(lx, base, 10.5, figInk, "start", "600", frNum(c.Rate, 2)+" %"))
 		b.WriteString(mTxt(colWorst, base, 9.5, figMuted, "end", "400", fmt.Sprint(c.Worst)))
 		b.WriteString(mTxt(colWindows, base, 9.5, figMuted, "end", "400", fmt.Sprint(c.Windows)))
 	}

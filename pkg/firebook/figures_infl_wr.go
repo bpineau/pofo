@@ -134,8 +134,9 @@ func figInflationEpisodeDerive() string {
 		b.WriteString(line(x0, ya(g), x1, ya(g), col, 1))
 		b.WriteString(mTxt(x0-8, ya(g)+3.5, 10, figMuted, "end", "400", fmt.Sprintf("%.0f", g)))
 	}
-	// the guide that ties the two panels: the year the episode ends
-	b.WriteString(dashLine(x(inflShockLen), aTop, x(inflShockLen), bBot, figMuted, 1, "2 4"))
+	// the guide that marks the end of the episode, broken cleanly around
+	// panel 2's title so it never crosses the header text
+	b.WriteString(dashLine(x(inflShockLen), aTop, x(inflShockLen), aBot, figMuted, 1, "2 4"))
 
 	b.WriteString(poly(curve(plPrice, ya), figMuted, 1.4, "4 3"))
 	b.WriteString(poly(curve(drPrice, ya), figBlue, 2.2, ""))
@@ -162,21 +163,23 @@ func figInflationEpisodeDerive() string {
 
 	// --- bottom panel: the same plan's warning light under each -------------
 	b.WriteString(sTxt(24, 288, 10.5, figSoft, "start", "600",
-		"Le taux de retrait courant, lu chaque 1er janvier : retrait de l'année / portefeuille"))
+		"Le taux de retrait courant (pris en début d'année) : retrait de l'année / portefeuille"))
 	// the article's severity bands, the ones bengen-falaise draws, under everything
 	fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>`,
 		x0, bTop, x1-x0, yb(10)-bTop, figBadWash)
 	fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>`,
 		x0, yb(10), x1-x0, yb(8)-yb(10), figWash)
-	b.WriteString(sTxt(x0+8, yb(8.9), 10, figDeep, "start", "600", "la zone d'alerte : 8 à 10 %"))
-	b.WriteString(sTxt(x0+8, bTop+16, 10, figBad, "start", "600", "au-delà, aucun marché ne rattrape"))
+	// continuation of the year-5 guide inside panel 2, clear of both labels
+	b.WriteString(dashLine(x(inflShockLen), bTop, x(inflShockLen), bBot, figMuted, 1, "2 4"))
+	b.WriteString(sTxt(x(inflShockLen)+7, yb(8.9), 10, figDeep, "start", "600", "la zone d'alerte : 8 à 10 %"))
+	b.WriteString(sTxt(x(inflShockLen)+7, bTop+16, 10, figBad, "start", "600", "au-delà, aucun marché ne rattrape"))
 	for _, g := range []float64{4, 8, 12, 16, 20} {
 		col := figGrid
 		if g == 4 {
 			col = figRule
 		}
 		b.WriteString(line(x0, yb(g), x1, yb(g), col, 1))
-		b.WriteString(mTxt(x0-8, yb(g)+3.5, 10, figMuted, "end", "400", fmt.Sprintf("%.0f", g)))
+		b.WriteString(mTxt(x0-8, yb(g)+3.5, 10, figMuted, "end", "400", fmt.Sprintf("%.0f %%", g)))
 	}
 
 	b.WriteString(poly(curve(plRate, yb), figMuted, 1.4, "4 3"))

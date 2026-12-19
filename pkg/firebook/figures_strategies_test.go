@@ -220,3 +220,64 @@ func TestBengenVintagesMatchTheEngine(t *testing.T) {
 		t.Errorf("%d ruined and %d rich, the caption says 6 and 12", ruined, rich)
 	}
 }
+
+// Regression guards for all plates in figures_strategies.go: house rules plus
+// key numbers and wording pinned against the chapter 4 articles.
+func TestStrategyPlatesHygieneAndFixes(t *testing.T) {
+	plates := map[string]func() string{
+		"bengen-falaise":       figBengenFalaise,
+		"cape-contracyclique":  figCapeContracyclique,
+		"credits-mortalite":    figCreditsMortalite,
+		"arbre-decision":       figArbreDecision,
+		"deux-thermometres":    figDeuxThermometres,
+		"pourcentage-lissages": figPourcentageLissages,
+		"borne-geometrique":    figBorneGeometrique,
+		"cape-depuis-1881":     figCapeDepuis1881,
+		"richesse-totale":      figRichesseTotale,
+		"etages-du-plancher":   figEtagesDuPlancher,
+		"hierarchie-attention": figHierarchieAttention,
+		"vpw-test-de-perte":    figVpwTestDePerte,
+		"bengen-millesimes":    figBengenMillesimes,
+		"familles-information": figFamillesInformation,
+	}
+	for id, fn := range plates {
+		svg := fn()
+		if !strings.HasPrefix(svg, "<svg viewBox=") {
+			t.Errorf("%s: missing svg root", id)
+		}
+		for _, banned := range []string{"rgba(", "opacity", "\u2014", "\u2013", "rotate(", "linearGradient"} {
+			if strings.Contains(svg, banned) {
+				t.Errorf("%s: contains banned %q", id, banned)
+			}
+		}
+	}
+
+	checks := []struct {
+		id     string
+		svg    string
+		want   []string
+		forbid []string
+	}{
+		{"bengen-falaise", figBengenFalaise(), []string{"30, 35 puis 52 %"}, []string{"31, 38 puis 58 %"}},
+		{"bengen-millesimes", figBengenMillesimes(), []string{"621 k€", "0 à 3× la mise (15)", "épuisé (6)"}, nil},
+		{"credits-mortalite", figCreditsMortalite(), []string{">12<", "11,1 % à 92 ans", "chargements assureur"}, nil},
+		{"etages-du-plancher", figEtagesDuPlancher(), []string{"surplus confort, 12", "839 k€", "1,4 %"}, []string{"874 k€", ">le confort, 12<"}},
+		{"richesse-totale", figRichesseTotale(), []string{"g = 3,2 % réel", "~438 k€"}, nil},
+		{"arbre-decision", figArbreDecision(), []string{"Étapes 1 et 3 sans simulateur"}, []string{"Les trois premières étapes se font sans simulateur"}},
+		{"hierarchie-attention", figHierarchieAttention(), []string{"erreur prudente"}, []string{"L'ordre de la liste est l'ordre du travail"}},
+		{"vpw-test-de-perte", figVpwTestDePerte(), []string{"47 % d'actions", "au-dessus du plancher (38)"}, nil},
+		{"familles-information", figFamillesInformation(), []string{"Bengen (fixe pur)", ">règles CAPE<", ">ABW, TPAW<"}, []string{"ABW, TPAW, règles CAPE"}},
+	}
+	for _, c := range checks {
+		for _, w := range c.want {
+			if !strings.Contains(c.svg, w) {
+				t.Errorf("%s: missing %q", c.id, w)
+			}
+		}
+		for _, f := range c.forbid {
+			if strings.Contains(c.svg, f) {
+				t.Errorf("%s: still contains forbidden %q", c.id, f)
+			}
+		}
+	}
+}

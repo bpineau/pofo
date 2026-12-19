@@ -87,53 +87,121 @@ func TestEnvelopeFrictionsMatchTheArticle(t *testing.T) {
 }
 
 // The ::: exemple block of the article, line by line: the same 55 000 € of
-// spending, drawn from one envelope or from three.
+// spending, drawn from one envelope (A) or from organised envelopes (B), both
+// during a bridge year (CTO before PEA at barème TMI 0 %) and once pensions
+// close the low brackets (PFU fallback with PEA taking the relay).
 func TestEnvelopeHouseholdExample(t *testing.T) {
 	const need, gainShare = 55000.0, 0.45
 
-	// Organisation A, everything in a CTO: "une friction de 14 % environ. Il
-	// faut vendre 64 000 € environ, pour 9 000 € d'impôts par an."
+	// Organisation A, everything in a CTO at PFU: "une friction de 14 % environ
+	// (14,1 %). Il faut vendre 64 000 € environ, pour 9 000 € d'impôts par an."
 	friction := gainShare * ctoSlope
 	if math.Abs(friction-0.1413) > 5e-4 {
-		t.Errorf("friction CTO: %.4f, l'article dit 14 %%", friction)
+		t.Errorf("friction CTO: %.4f, l'article dit 14,1 %%", friction)
 	}
-	sold := need / (1 - friction)
-	taxA := sold - need
-	if math.Abs(sold-64000) > 500 || math.Abs(taxA-9000) > 500 {
-		t.Errorf("organisation A: %.0f € vendus pour %.0f € d'impôt, l'article dit 64 000 € et 9 000 €", sold, taxA)
+	soldA := need / (1 - friction)
+	taxA := soldA - need
+	if math.Abs(soldA-64000) > 500 || math.Abs(taxA-9000) > 500 {
+		t.Errorf("organisation A: %.0f € vendus pour %.0f € d'impôt, l'article dit 64 000 € et 9 000 €", soldA, taxA)
 	}
 
-	// Organisation B: 20 000 € of assurance-vie (zero income tax, but 1 548 € of
-	// social levies), 28 000 € of PEA, 11 600 € of CTO at a 20 % gain share. The
-	// CTO leg is what closes the household's need: B must NET the same 55 000 €
-	// that A nets, so its gross sale follows from its own friction.
-	avTax := avFriction(gainShare, 20000, avAllowanceCouple) * 20000
+	// Shared AV redemption of Organisation B: 20 000 € -> 9 000 € of gains
+	// under the 9 200 € couple allowance -> 0 € IR and 1 548 € (~1 550 €) of PS.
+	avGross := 20000.0
+	avTax := avFriction(gainShare, avGross, avAllowanceCouple) * avGross
 	if math.Abs(avTax-1550) > 5 {
 		t.Errorf("rachat d'assurance-vie: %.0f € d'impôt, l'article dit 1 550 €", avTax)
 	}
-	if ir := math.Max(0, gainShare*20000-avAllowanceCouple); ir != 0 {
+	if ir := math.Max(0, gainShare*avGross-avAllowanceCouple); ir != 0 {
 		t.Errorf("la quote-part imposable à l'IR vaut %.0f €, l'article la dit nulle", ir)
 	}
-	peaTax := 28000 * gainShare * peaSlope
-	ctoTax := 11600 * 0.20 * ctoSlope
-	if math.Abs(peaTax-2300) > 100 || math.Abs(ctoTax-730) > 50 {
-		t.Errorf("PEA %.0f € et CTO %.0f € d'impôt, l'article dit 2 300 € et 730 €", peaTax, ctoTax)
+	avNet := avGross - avTax
+	if math.Abs(avNet-18450) > 10 {
+		t.Errorf("net d'assurance-vie: %.0f €, l'article dit 18 450 €", avNet)
 	}
-	taxB := avTax + peaTax + ctoTax
-	if math.Abs(taxB-4600) > 100 {
-		t.Errorf("organisation B: %.0f € d'impôt, l'article dit 4 600 €", taxB)
+
+	// Organisation B (bridge year): CTO before PEA, PEA kept intact in its
+	// fiscal greenhouse. Remaining net 36 550 € sold from CTO at barème (TMI 0 %,
+	// PS 18,6 % only): ~39 900 € gross (~18 000 € gain), ~3 340 € PS -> ~4 900 €
+	// total tax (~8,2 % of 59 900 € sold).
+	remNet := need - avNet
+	ctoBridgeFriction := gainShare * socialLevies2026
+	ctoBridgeGross := remNet / (1 - ctoBridgeFriction)
+	ctoBridgeTax := ctoBridgeGross - remNet
+	if math.Abs(ctoBridgeGross-39900) > 100 || math.Abs(ctoBridgeTax-3340) > 20 {
+		t.Errorf("pont CTO au barème: %.0f € vendus pour %.0f € de PS, l'article dit 39 900 € et 3 340 €",
+			ctoBridgeGross, ctoBridgeTax)
 	}
-	if got := taxB / 59600; math.Abs(got-0.078) > 2e-3 {
-		t.Errorf("friction totale de B: %.4f, l'article dit 7,8 %% des 59 600 € vendus", got)
+	taxBridge := avTax + ctoBridgeTax
+	soldBridge := avGross + ctoBridgeGross
+	if math.Abs(taxBridge-4900) > 50 || math.Abs(soldBridge-59900) > 100 {
+		t.Errorf("pont B: %.0f € d'impôt sur %.0f € vendus, l'article dit 4 900 € et 59 900 €", taxBridge, soldBridge)
 	}
-	if gap := taxA - taxB; math.Abs(gap-4400) > 200 {
-		t.Errorf("l'écart annuel vaut %.0f €, l'article dit 4 400 €", gap)
+	if got := taxBridge / soldBridge; math.Abs(got-0.082) > 2e-3 {
+		t.Errorf("friction totale du pont B: %.4f, l'article dit 8,2 %%", got)
 	}
-	// "Capitalisé sur 30 ans de retraite, il équivaut à 180 000 € de capital
-	// environ", the future value of that yearly gap at 2 % real.
-	fv := (taxA - taxB) * (math.Pow(1.02, 30) - 1) / 0.02
-	if math.Abs(fv-180000) > 10000 {
-		t.Errorf("capitalisé sur 30 ans: %.0f €, l'article dit 180 000 €", fv)
+
+	// Organisation B (PFU fallback when low brackets are closed or PUMa bites):
+	// 20 000 € AV (1 550 €) + 28 000 € PEA (2 340 €) + CTO at PFU.
+	peaGross := 28000.0
+	peaTax := peaGross * gainShare * peaSlope
+	if math.Abs(peaTax-2340) > 10 {
+		t.Errorf("PEA: %.0f € d'impôt, l'article dit 2 340 €", peaTax)
+	}
+	remPFUNet := need - avNet - (peaGross - peaTax)
+
+	// Mature CTO (45 % gain): 12 700 € gross, 1 800 € tax -> 5 700 € total
+	// (9,4 % of 60 700 €), ~3 400 €/yr saved -> ~140 000 € capitalized over 30y at 2 % real.
+	ctoMatureGross := remPFUNet / (1 - gainShare*ctoSlope)
+	ctoMatureTax := ctoMatureGross - remPFUNet
+	taxMature := avTax + peaTax + ctoMatureTax
+	soldMature := avGross + peaGross + ctoMatureGross
+	if math.Abs(ctoMatureGross-12700) > 50 || math.Abs(ctoMatureTax-1800) > 20 {
+		t.Errorf("CTO mûr: %.0f € vendus pour %.0f € d'impôt, l'article dit 12 700 € et 1 800 €",
+			ctoMatureGross, ctoMatureTax)
+	}
+	if math.Abs(taxMature-5700) > 50 || math.Abs(soldMature-60700) > 50 {
+		t.Errorf("repli B mûr: %.0f € d'impôt sur %.0f € vendus, l'article dit 5 700 € et 60 700 €",
+			taxMature, soldMature)
+	}
+	if got := taxMature / soldMature; math.Abs(got-0.094) > 2e-3 {
+		t.Errorf("friction totale repli B mûr: %.4f, l'article dit 9,4 %%", got)
+	}
+	fvFactor := (math.Pow(1.02, 30) - 1) / 0.02
+	if gap := taxA - taxMature; math.Abs(gap-3400) > 100 {
+		t.Errorf("écart annuel mûr: %.0f €, l'article dit 3 400 €", gap)
+	}
+	if fv := (taxA - taxMature) * fvFactor; math.Abs(fv-140000) > 5000 {
+		t.Errorf("écart capitalisé 30 ans (mûr): %.0f €, l'article dit 140 000 €", fv)
+	}
+
+	// Young CTO (20 % gain): 11 600 € gross, 730 € tax -> 4 600 € total
+	// (7,8 % of 59 600 €), ~4 400 €/yr saved -> ~180 000 € over 30y at 2 % real.
+	ctoYoungGross := remPFUNet / (1 - 0.20*ctoSlope)
+	ctoYoungTax := ctoYoungGross - remPFUNet
+	taxYoung := avTax + peaTax + ctoYoungTax
+	soldYoung := avGross + peaGross + ctoYoungGross
+	if math.Abs(ctoYoungGross-11600) > 50 || math.Abs(ctoYoungTax-730) > 20 {
+		t.Errorf("CTO jeune: %.0f € vendus pour %.0f € d'impôt, l'article dit 11 600 € et 730 €",
+			ctoYoungGross, ctoYoungTax)
+	}
+	if math.Abs(taxYoung-4600) > 50 || math.Abs(taxYoung/soldYoung-0.078) > 2e-3 {
+		t.Errorf("repli B jeune: %.0f € (%.3f), l'article dit 4 600 € et 7,8 %%", taxYoung, taxYoung/soldYoung)
+	}
+	if fv := (taxA - taxYoung) * fvFactor; math.Abs(fv-180000) > 5000 {
+		t.Errorf("écart capitalisé 30 ans (jeune): %.0f €, l'article dit 180 000 €", fv)
+	}
+
+	// Pin against the article prose so test and markdown can never drift apart.
+	art := bookArticle(t, "enveloppes-francaises")
+	for _, want := range []string{
+		"4 900 € environ (8,2 % des 59 900 € vendus)",
+		"5 700 € (9,4 % des 60 700 € vendus, ou 4 600 € et 7,8 % sur CTO jeune)",
+		"140 000 à 180 000 €",
+	} {
+		if !strings.Contains(art, want) {
+			t.Errorf("enveloppes-francaises.md ne dit plus %q", want)
+		}
 	}
 }
 
@@ -191,6 +259,8 @@ func TestFrictionsEnveloppesPlate(t *testing.T) {
 		"impôt payé, en % du flux retiré", // the unambiguous y axis
 		"jamais les prélèvements sociaux", // what the allowance does not buy
 		"part de gain dans le retrait",    // the x axis
+		"hors abattement",                 // clarifies the 19,8 % comparison
+		"par assuré",                      // clarifies the 150 000 € threshold
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("la planche ne contient pas %q", want)
@@ -199,8 +269,8 @@ func TestFrictionsEnveloppesPlate(t *testing.T) {
 	if strings.Contains(svg, "rgba(") || strings.Contains(svg, "opacity") {
 		t.Error("la planche utilise rgba ou opacity, que crengine peint en noir")
 	}
-	if strings.ContainsRune(svg, '—') {
-		t.Error("tiret cadratin dans la planche")
+	if strings.ContainsRune(svg, '\u2014') || strings.ContainsRune(svg, '\u2013') {
+		t.Error("tiret cadratin ou demi-cadratin dans la planche")
 	}
 	if figures["frictions-enveloppes"] == nil {
 		t.Error("la planche n'est pas enregistrée sous frictions-enveloppes")

@@ -135,7 +135,8 @@ func TestEcartComposeAnnees(t *testing.T) {
 
 	svg := figEcartCompose()
 	for _, s := range []string{"1,4 année", "2,4 années", "0,6 année", "1,1 année",
-		"+0,3 point/an", "+0,5 point/an", "2 années", "années de retrait", "l'indice officiel"} {
+		"+0,3 point/an", "+0,5 point/an", "2 années", "années de retrait", "l'indice officiel",
+		"une à deux années et demie"} {
 		if !strings.Contains(svg, s) {
 			t.Errorf("plate does not print %q", s)
 		}

@@ -96,8 +96,9 @@ func TestLinkersPlateRenders(t *testing.T) {
 	svg := figLinkersEchelle()
 	for _, want := range []string{
 		"3,3 %", "3,9 %", "4,5 %", // the readings on the 30-year curve
-		"1,2 % réel",    // the crossing
-		"2,5 %",         // the 40-year crossing
+		"1,2 % réel",    // the 30-year crossing
+		"2,5 % réel",    // the 40-year crossing
+		"avant impôts",  // pre-tax qualifier
 		"3,0 %",         // the 40-year reading at 1 % real
 		"règle des 4 %", // the reference rule
 		"20 ans", "30 ans", "40 ans",
@@ -107,7 +108,7 @@ func TestLinkersPlateRenders(t *testing.T) {
 			t.Errorf("plate is missing %q", want)
 		}
 	}
-	for _, banned := range []string{"rgba", "opacity", "—", "linearGradient"} {
+	for _, banned := range []string{"rgba", "opacity", "\u2014", "\u2013", "linearGradient"} {
 		if strings.Contains(svg, banned) {
 			t.Errorf("plate contains the banned %q", banned)
 		}

@@ -157,10 +157,10 @@ func TestTriangleFootnoteNumbers(t *testing.T) {
 // rotated label, and nothing running past the frozen viewBox.
 func TestTrianglePlateRespectsTheHouseRules(t *testing.T) {
 	svg := figTriangleCorrelations()
-	if !strings.Contains(svg, `viewBox="0 0 640 452"`) {
+	if !strings.Contains(svg, `viewBox="0 0 640 466"`) {
 		t.Error("the plate's viewBox moved: recheck the rendered PNG before freezing it")
 	}
-	for _, banned := range []string{"rgba(", "opacity", "—", "rotate("} {
+	for _, banned := range []string{"rgba(", "opacity", "\u2014", "\u2013", "rotate("} {
 		if strings.Contains(svg, banned) {
 			t.Errorf("the plate uses %q, banned in the book's figures", banned)
 		}

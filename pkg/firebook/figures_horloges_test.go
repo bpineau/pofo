@@ -39,7 +39,7 @@ func TestHorlogesGroundedInTheArticle(t *testing.T) {
 		"à deux ans du départ",
 		"le rentier de 50 ans hérite des clics du trentenaire",
 		// the example the plate says it illustrates
-		"gainé à 45 % environ",
+		"contenant 45 % de plus-values environ",
 		"friction de 14 % environ",
 		// and the block itself
 		"::: figure horloges-enveloppes",
@@ -134,6 +134,8 @@ func TestHorlogesEnveloppesPlate(t *testing.T) {
 	svg := figHorlogesEnveloppes()
 	for _, want := range []string{
 		"départ à 58 ans",
+		"Ils ouvrent un PEA et deux assurances-vie à 30 ans",
+		"Ils découvrent le sujet à 56 ans",
 		"PEA (5 ans)", "assurances-vie (8 ans)", "CTO (aucune horloge)",
 		"mûr à 35 ans, et pour toujours",   // the prepared PEA
 		"mûres à 38 ans, et pour toujours", // the prepared contracts
@@ -145,19 +147,22 @@ func TestHorlogesEnveloppesPlate(t *testing.T) {
 		"18,6 %", "31,4 %", "14,1 %", "9 200 €",
 		"Durées légales : 5 ans pour le PEA, 8 ans pour l'assurance-vie",
 		"depuis la date d'ouverture et non depuis les versements",
-		"Frise illustrative de l'exemple de l'article",
+		"contenant 45 % de plus-values environ",
 		"1er janvier 2026",
-		"âge du titulaire",
+		"âge du couple",
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("la planche ne contient pas %q", want)
 		}
 	}
+	if strings.Contains(svg, "gainé") {
+		t.Error("la planche emploie encore le barbarisme 'gainé'")
+	}
 	if strings.Contains(svg, "rgba(") || strings.Contains(svg, "opacity") {
 		t.Error("la planche utilise rgba ou opacity, que crengine peint en noir")
 	}
-	if strings.ContainsRune(svg, '—') {
-		t.Error("tiret cadratin dans la planche")
+	if strings.ContainsRune(svg, '\u2014') || strings.ContainsRune(svg, '\u2013') {
+		t.Error("tiret cadratin ou demi-cadratin dans la planche")
 	}
 	if figures["horloges-enveloppes"] == nil {
 		t.Error("la planche n'est pas enregistrée sous horloges-enveloppes")

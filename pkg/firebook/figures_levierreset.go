@@ -2,6 +2,7 @@ package firebook
 
 import (
 	"fmt"
+	"math"
 	"strings"
 )
 
@@ -79,6 +80,12 @@ func (w leverResetWindow) slippage() float64 {
 	return (leverResetL*leverResetL - leverResetL) / 2 * w.vol * w.vol / 100
 }
 
+// bench returns the frictionless 100 % benchmark multiple for the decade:
+// twice the index's compounded growth, financing deducted.
+func (w leverResetWindow) bench() float64 {
+	return math.Pow(w.index, leverResetL) * math.Exp(-(leverResetL-1)*w.bill/100*10)
+}
+
 // The term arm's worst moment, the honest cost of never resetting: left alone,
 // a ×2 position gears itself up as it falls. These are the equity multiple and
 // the effective leverage it reached on 20 November 2008, quoted on the plate
@@ -102,11 +109,11 @@ func leverResetMultiple(m float64) string {
 // arm's 2008 gearing where it happened.
 func figLevierReset() string {
 	const (
-		xAxis, xRight = 150.0, 616.0
+		xAxis, xRight = 76.0, 608.0
 		yTop, yBot    = 108.0, 300.0
 		vLo, vHi      = 40.0, 104.0
 	)
-	xs := []float64{195, 320, 445}
+	xs := []float64{136, 300, 464}
 	rate := figScale{Min: vLo, Max: vHi, Px0: yBot, Px1: yTop}
 	y := rate.Map
 
@@ -133,10 +140,15 @@ func figLevierReset() string {
 	b.WriteString(sTxt(xAxis, 342, 10.5, figMuted, "start", "400",
 		"fréquence de remise à niveau du levier, de la plus rapide à la plus lente  →"))
 
-	// The frictionless benchmark: the rule everything is read against.
+	// The frictionless benchmark: the rule everything is read against, with
+	// each decade's 100 % multiple aligned cleanly on the right.
 	b.WriteString(dashLine(xAxis, y(100), xRight, y(100), figMuted, 1.4, "5 4"))
 	b.WriteString(sTxt(xAxis+4, y(100)-7, 10, figMuted, "start", "400",
 		"repère 100 % : 2 × la croissance composée de l'indice, financement déduit"))
+	b.WriteString(mTxt(xRight, y(100)+14, 9.5, figMuted, "end", "600",
+		fmt.Sprintf("repère : %s (2000-2009) · %s (2010-2019)",
+			leverResetMultiple(leverResetWindows[0].bench()),
+			leverResetMultiple(leverResetWindows[1].bench()))))
 
 	// One line per decade, its points labelled with the terminal multiple: the
 	// choppy decade below its dots, the trending one above, so the two label
@@ -147,7 +159,7 @@ func figLevierReset() string {
 			pts = append(pts, [2]float64{xs[i], y(w.share[i])})
 		}
 		b.WriteString(poly(pts, w.color, 2.6, ""))
-		dy := 17.0
+		dy := 18.0
 		if w.color == figBlue {
 			dy = -10
 		}
@@ -159,12 +171,12 @@ func figLevierReset() string {
 		}
 	}
 
-	// The term arm's 2008, written where it is read: a ×2 left alone geared
-	// itself to 32 and would have been called long before the decade ended.
+	// The term arm's 2008, set cleanly above-right of the annual dot so it stays
+	// well clear of the ×0,31 multiple printed below the dot.
 	term := leverResetWindows[0]
-	b.WriteString(sTxt(xs[2]+15, y(term.share[2])-4, 10, figBad, "start", "600",
+	b.WriteString(sTxt(xs[2]+14, y(term.share[2])-14, 10, figBad, "start", "600",
 		"creux de 2008 : "+leverResetMultiple(leverResetTermTrough)))
-	b.WriteString(sTxt(xs[2]+15, y(term.share[2])+9, 10, figBad, "start", "600",
+	b.WriteString(sTxt(xs[2]+14, y(term.share[2])-1, 10, figBad, "start", "600",
 		fmt.Sprintf("levier effectif ×%.0f", leverResetTermGear)))
 
 	b.WriteString(plateConclusion(372, fmt.Sprintf(
@@ -172,13 +184,11 @@ func figLevierReset() string {
 		frNum(leverResetWindows[0].slippage(), 1), leverResetWindows[0].years,
 		frNum(leverResetWindows[1].slippage(), 1), leverResetWindows[1].years)))
 	b.WriteString(plateFoot(392, []string{
-		"S&amp;P 500, rendement total nominal. Les trois colonnes portent la même exposition ×2, financée à 1 × le bon du Trésor 3 mois.",
-		"Seule la fréquence de remise à niveau change. La colonne annuelle est un prêt à terme d'un an, renouvelé chaque 1er janvier.",
-		"Le repère à 100 % double la croissance composée de l'indice, financement déduit. C'est un étalon, pas un produit achetable.",
-		fmt.Sprintf("L'indice nu, sans levier, finit à %s sur %s, mieux que les trois colonnes, et à %s sur %s.",
+		"S&amp;P 500 TR nominal, exposition ×2 financée au T-bill 3 mois ; la colonne annuelle roule un prêt d'un an chaque 1er janvier.",
+		fmt.Sprintf("Indice nu (sans levier) : %s sur %s (devant les trois colonnes) et %s sur %s.",
 			leverResetMultiple(leverResetWindows[0].index), leverResetWindows[0].years,
 			leverResetMultiple(leverResetWindows[1].index), leverResetWindows[1].years),
-		"Un ETF à levier réel paie en plus ses frais et un écart de financement au-dessus du taux du bon du Trésor.",
+		"Le repère 100 % est un étalon non achetable ; un ETF à levier réel paie en plus ses frais et son écart de financement.",
 	}))
-	return svg(640, 470, b.String())
+	return svg(640, 444, b.String())
 }

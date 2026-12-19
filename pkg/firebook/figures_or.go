@@ -41,11 +41,12 @@ var (
 	orPartialAnn   = 14.61
 	orPartialTotal = 126.6
 
-	// Averages of the ten complete windows, with and without the single window
-	// that holds the 1970s. The second one is what is left of gold once the
-	// post-1971 repricing leaves the sample.
-	orDecadeMean     = 3.04
-	orDecadeMeanEx70 = 0.98
+	// True annualized real CAGRs over the full 56-year record (Dec 1969 to
+	// Dec 2025) and since 1980 (Dec 1979 to Dec 2025, 46 years, excluding the
+	// one-off post-1971 repricing). Replaces the arithmetic average of
+	// overlapping ten-year windows, which underweighted the endpoint halves.
+	orRealCAGR     = 4.87
+	orRealCAGREx70 = 1.54
 )
 
 // orDecadeLabel names a window the way the axis shows it ("1970-79").
@@ -84,17 +85,17 @@ func figOrDecennies() string {
 
 	var b strings.Builder
 	b.WriteString(plateHead("l'or en portefeuille",
-		"Les décennies de l'or, en réel : cinq dans le rouge, trois à deux chiffres"))
+		"Fenêtres de dix ans de l'or, en réel : cinq dans le rouge, trois à deux chiffres"))
 	b.WriteString(plateDeck(
-		"Une fenêtre de dix ans tous les cinq ans. Or en dollars, déflaté par le CPI américain."))
+		"Fenêtres glissantes de 10 ans tous les 5 ans (chevauchement de moitié) ; 2020-25 partielle (6 ans). Or USD / CPI US."))
 
-	// The purgatory: five consecutive windows underwater, 1975 to 2004.
+	// The purgatory: five consecutive overlapping windows underwater, 1975 to 2004 (30 years).
 	wx0, wx1 := cx(1)-pitch/2, cx(5)+pitch/2
 	fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>`,
 		wx0, yTop, wx1-wx0, yBot-yTop, figWash)
-	b.WriteString(sTxt((wx0+wx1)/2, 108, 10.5, figSoft, "middle", "600",
-		"cinq fenêtres d'affilée dans le rouge"))
-	b.WriteString(mTxt((wx0+wx1)/2, 130, 10, figMuted, "middle", "400", "1975-2004"))
+	b.WriteString(sTxt((wx0+wx1)/2, 108, 10, figSoft, "middle", "600",
+		"cinq fenêtres glissantes dans le rouge"))
+	b.WriteString(mTxt((wx0+wx1)/2, 126, 10, figMuted, "middle", "400", "1975-2004 (30 ans)"))
 
 	// Grid, then the zero rule on top of it.
 	for _, g := range []float64{-5, 0, 5, 10, 15, 20} {
@@ -111,15 +112,14 @@ func figOrDecennies() string {
 		b.WriteString(mTxt(x0-8, gy+3.5, 10, figMuted, "end", "400", lbl))
 	}
 
-	// The average of the ten complete windows, and what is left of it without
-	// the 1970s. Both are quoted; only the first is drawn, with a short leader.
-	my := y(orDecadeMean)
+	// True real CAGR over 1970-2025, and since 1980 (without the 1970s).
+	my := y(orRealCAGR)
 	b.WriteString(dashLine(x0, my, x1, my, figDeep, 1.2, "5 4"))
-	b.WriteString(sTxt(cx(1)+4, 176, 10.5, figDeep, "start", "600",
-		"moyenne des dix fenêtres : "+orSigned(orDecadeMean, 1)+" %/an"))
-	b.WriteString(sTxt(cx(1)+4, 190, 10.5, figMuted, "start", "400",
-		"sans la fenêtre 1970-79 : "+orSigned(orDecadeMeanEx70, 1)+" %/an"))
-	b.WriteString(dashLine(cx(3), 198, cx(3), my, figMuted, 1, "2 3"))
+	b.WriteString(sTxt(cx(1)+4, 162, 10.5, figDeep, "start", "600",
+		"CAGR réel 1970-2025 : "+orSigned(orRealCAGR, 1)+" %/an"))
+	b.WriteString(sTxt(cx(1)+4, 176, 10, figMuted, "start", "400",
+		"depuis 1980 (hors années 1970) : "+orSigned(orRealCAGREx70, 1)+" %/an"))
+	b.WriteString(dashLine(cx(3), 184, cx(3), my, figMuted, 1, "2 3"))
 
 	// One bar per window, the running one hollow.
 	bar := func(i int, v float64, partial bool) {
@@ -156,9 +156,9 @@ func figOrDecennies() string {
 	b.WriteString(sTxt((x0+x1)/2, 354, 11, figMuted, "middle", "400",
 		"rendement réel annualisé sur la fenêtre, en % par an"))
 	b.WriteString(sTxt(24, 376, 10, figMuted, "start", "400",
-		fmt.Sprintf("En cumulé : %s %% réel sur 1970-79, %s %% sur 1980-89. Dernière barre partielle : déc. 2019 à déc. 2025.",
+		fmt.Sprintf("En cumulé : %s %% réel sur 1970-79, %s %% sur 1980-89. Fenêtres chevauchantes (dernière : déc. 2019 à déc. 2025).",
 			orSigned(math.Round(orDecadeTotal[0]), 0), orSigned(math.Round(orDecadeTotal[2]), 0))))
 	b.WriteString(sTxt(24, 390, 10, figMuted, "start", "400",
-		"En euros, l'expérience diffère : le change du dollar s'ajoute au prix de l'or."))
+		"En euros, le rendement réel suit le prix de l'or en euros déflaté par l'inflation européenne."))
 	return svg(640, 402, b.String())
 }

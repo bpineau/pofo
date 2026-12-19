@@ -148,13 +148,13 @@ func figFrictionsEnveloppes() string {
 	b.WriteString(sTxt(80, 124, 10.5, figMuted, "start", "400",
 		"de part de gain, jamais les prélèvements sociaux"))
 
-	// the reading the article turns on, in the clear zone under the flattest
-	// trace: the ranking follows the slope, so the age of the portfolio decides
+	// the reading the article turns on, set strictly to the right of the 37 %
+	// vertical guide (kx) so the dashed line never strikes through the text
 	young, old := 0.20, 0.80
-	b.WriteString(sTxt(x1, 276, 10.5, figSoft, "end", "400",
+	b.WriteString(sTxt(kx+12, 273, 10.5, figSoft, "start", "400",
 		"un CTO jeune ("+fmt.Sprintf("%.0f", young*100)+" % de gain) coûte "+pctFR(young*ctoSlope)+","))
-	b.WriteString(sTxt(x1, 290, 10.5, figSoft, "end", "400",
-		"une assurance-vie mûre ("+fmt.Sprintf("%.0f", old*100)+" %) coûte "+pctFR(old*avSlope)))
+	b.WriteString(sTxt(kx+12, 288, 10.5, figSoft, "start", "400",
+		"une assurance-vie mûre ("+fmt.Sprintf("%.0f", old*100)+" %, hors abattement) coûte "+pctFR(old*avSlope)))
 
 	// x axis, with the kink's abscissa called out in the curve's colour
 	for _, g := range []float64{0, 0.25, 0.50, 0.75, 1} {
@@ -168,6 +168,6 @@ func figFrictionsEnveloppes() string {
 	b.WriteString(sTxt(24, 358, 9.5, figMuted, "start", "400",
 		"Taux au 1er janvier 2026 (LFSS 2026). PEA après 5 ans, prélèvements sociaux de 18,6 %. CTO au PFU, 31,4 %."))
 	b.WriteString(sTxt(24, 371, 9.5, figMuted, "start", "400",
-		"Assurance-vie après 8 ans, versements sous 150 000 €, IR de 7,5 % après abattement et 17,2 % de prélèvements sociaux."))
+		"Assurance-vie après 8 ans (versements sous 150 000 € par assuré) : IR 7,5 % après abattement et 17,2 % de PS."))
 	return svg(640, 384, b.String())
 }

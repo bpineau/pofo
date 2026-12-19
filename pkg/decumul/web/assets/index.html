@@ -196,7 +196,7 @@
 <li><b>Broad-sample</b> is the empirical century: everything that actually happened to a 60/40 investor across 16 countries, 1870-2020, including the disasters. It is the most honest single estimate of long-horizon risk for a passive allocation, and it is deliberately not about your specific portfolio.</li>
 <li><b>Lost decade</b> is a tail scenario, not a central estimate: plan so that it is survivable, not so that its number is low.</li>
 </ul>
-<p>Practical reading: plan between <b>Student-t and Broad-sample</b>; treat Sequence stress as the "am I robust to clustered bad years?" check and Lost decade as the stress test.</p>
+<p>Practical reading: plan on your portfolio columns (<b>Student-t</b> and <b>Sequence stress</b> for clustered bad years), and check survivability against the <b>Broad-sample</b> and <b>Lost decade</b> stress tests.</p>
 
 <p><b>What each toggle really overrides:</b></p>
 <ul>
@@ -221,7 +221,7 @@
 <p><b>Mechanics worth knowing:</b></p>
 <ul>
 <li><b>The cash buffer is carved out of the starting capital</b> (buffer = years × spending, the growth sleeve gets the rest), not added on top. Displayed wealth is always growth + buffer.</li>
-<li><b>Tail df in plain words:</b> at the same volatility, it sets how much more often <i>extreme</i> years happen than a bell curve allows. At df 5, a catastrophic year (-30% real, a 3-sigma event) is roughly ten times more likely than at df 30 (≈ normal); ordinary years barely change.</li>
+<li><b>Tail df in plain words:</b> at the same volatility, it sets how much more often <i>extreme</i> years happen than a bell curve allows. At df 5, a catastrophic year (-30% real, a 3-sigma event) is roughly three times more likely than at df 30 (≈ normal); ordinary years barely change.</li>
 <li><b>The red lines on the wealth fans</b> are example failed futures. The eight thin sample paths are picked at evenly spaced ranks of final wealth (worst, ~14th percentile, ~29th, … best), so the count of red ones tracks the failure rate: one red line means "the worst future fails", two mean roughly "one future in seven fails", three "one in four", and so on. The bold red baseline is simply zero.</li>
 <li><b>The fans' vertical axis is capped at 10× the starting capital</b> ("upside clipped ↑"): the upper cone can compound far beyond, but showing it would crush the zero line, which is the part that matters.</li>
 <li><b>Safe spend</b> is always solved on the plain fixed rule at your acceptable ruin (the conventional definition of a safe withdrawal rate), even when your plan uses flex or guardrails; <b>Ruin</b> and <b>Median wealth</b> are evaluated under your actual policy.</li>

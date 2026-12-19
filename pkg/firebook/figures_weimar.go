@@ -115,7 +115,9 @@ func figWeimarReel() string {
 	}
 
 	for _, p := range weimarPaths {
-		// Solid before the murk, solid after, dashed across it.
+		// Solid before the murk, dashed across it, solid after; stop any
+		// wiped-out leg at its first zero so it plunges off the log axis rather
+		// than running flat along the bottom edge.
 		var pre, murk, post [][2]float64
 		for i, v := range p.Vals {
 			yr := weimarFrom + i
@@ -124,22 +126,30 @@ func figWeimarReel() string {
 			case yr < weimarMurkFrom:
 				pre = append(pre, pt)
 			case yr > weimarMurkTo:
-				post = append(post, pt)
+				if v > 0 {
+					post = append(post, pt)
+				}
 			}
 			if yr >= weimarMurkFrom-1 && yr <= weimarMurkTo+1 {
-				murk = append(murk, pt)
+				if v > 0 || (i > 0 && p.Vals[i-1] > 0) {
+					murk = append(murk, pt)
+				}
 			}
 		}
 		b.WriteString(poly(pre, p.Color, 2.4, ""))
 		b.WriteString(poly(murk, p.Color, 1.6, "3 3"))
-		b.WriteString(poly(post, p.Color, 2.4, ""))
+		if len(post) > 1 {
+			b.WriteString(poly(post, p.Color, 2.4, ""))
+		}
 	}
 
-	// The bond dies inside the murk: mark the year it reaches zero.
-	zx, zy := x(1923), y(0)
-	fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="4.2" fill="%s"/>`, zx, zy, figBad)
-	b.WriteString(sTxt(zx+10, zy-16, 11, figBad, "start", "600", "l'obligation d'État atteint zéro"))
-	b.WriteString(sTxt(zx+10, zy-3, 10, figMuted, "start", "400", "en 1923, et n'en revient pas"))
+	// The bond dies inside the murk: plunge off the log floor in 1923 with a
+	// downward arrow rather than a horizontal tail at 0,7.
+	zx, zy := x(1923), plotB
+	fmt.Fprintf(&b, `<polygon points="%.1f,%.1f %.1f,%.1f %.1f,%.1f" fill="%s"/>`,
+		zx, zy+5, zx-4.2, zy-2, zx+4.2, zy-2, figBad)
+	b.WriteString(sTxt(zx+12, zy-16, 10.5, figBad, "start", "600", "l'obligation d'État atteint zéro (→ 0)"))
+	b.WriteString(sTxt(zx+12, zy-3, 9.5, figMuted, "start", "400", "en 1923 (hors échelle log, sans retour)"))
 
 	// The two arrival points carry the message; the murk carries none.
 	eq := weimarPaths[0].Vals
@@ -147,7 +157,7 @@ func figWeimarReel() string {
 	lx, ly := x(1925), y(eq[lowIdx])
 	fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="4.2" fill="%s"/>`, lx, ly, figAccent)
 	b.WriteString(mTxt(lx-8, ly+4, 10.5, figDeep, "end", "600", "17"))
-	b.WriteString(sTxt(lx-30, ly+4, 10.5, figSoft, "end", "400", "1925"))
+	b.WriteString(sTxt(lx-8, ly+17, 9.5, figMuted, "end", "400", "creux 1925 ("+figMinus+"83 %)"))
 
 	endIdx := weimarYear(weimarTo)
 	ex, ey := x(float64(weimarTo)), y(eq[endIdx])
@@ -155,8 +165,8 @@ func figWeimarReel() string {
 	b.WriteString(sTxt(ex+10, ey-5, 11, figDeep, "start", "600", "Actions allemandes"))
 	b.WriteString(mTxt(ex+10, ey+11, 10.5, figSoft, "start", "400", "40 en 1926"))
 
-	b.WriteString(sTxt(24, 372, 11, figSoft, "start", "600",
-		"Le rentier obligataire est ruiné, l'actionnaire a perdu plus de 80 % et lui survit."))
+	b.WriteString(sTxt(24, 372, 10.5, figSoft, "start", "600",
+		"L'obligataire est ruiné dès 1923 ; l'actionnaire touche "+figMinus+"83 % en 1925 (17) puis remonte à 40 en 1926."))
 	b.WriteString(sTxt(24, 390, 9.5, figMuted, "start", "400",
 		"Rendements réels annuels allemands du panel Jorda-Schularick-Taylor (R6), capitalisés depuis fin 1913."))
 	return svg(640, 408, b.String())

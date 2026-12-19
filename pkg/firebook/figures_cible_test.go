@@ -166,7 +166,7 @@ func TestCiblePlatesRender(t *testing.T) {
 			"Du relevé bancaire au capital cible, marche par marche",
 			"dépenses observées", "voyages et loisirs", "mutuelle santé",
 			"friction fiscale", "× 28,6 (3,5 %)",
-			"3 400 €/mois", "+ 350 €/mois", "+ 220 €/mois", "+ 12 % du brut",
+			"3 400 €/mois", "+ 350 €/mois", "+ 220 €/mois", "12 % du brut (/ 0,88)",
 			"1 547 000 €",
 			"− 200 000 € : la retraite légale, comptée en revenu différé",
 			cibleK(cibleTarget()),
@@ -181,11 +181,10 @@ func TestCiblePlatesRender(t *testing.T) {
 				t.Errorf("%s does not draw %q", tc.id, want)
 			}
 		}
-		if strings.Contains(svg, "—") { // the em-dash, banned book-wide
-			t.Errorf("%s: no em-dash in a figure", tc.id)
-		}
-		if strings.Contains(svg, "rgba(") || strings.Contains(svg, "opacity") {
-			t.Errorf("%s: no rgba and no opacity, crengine paints them solid black", tc.id)
+		for _, banned := range []string{"\u2014", "\u2013", "rgba(", "opacity", "rotate("} {
+			if strings.Contains(svg, banned) {
+				t.Errorf("%s: forbidden token %q in figure SVG", tc.id, banned)
+			}
 		}
 	}
 }

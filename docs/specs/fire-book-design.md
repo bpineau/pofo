@@ -431,7 +431,6 @@ update both when adding an article.
 - la-regle-des-4-pourcents: La regle des 4 % en dix minutes (et pourquoi ce n'est qu'un point de depart)
 - combien-il-vous-faut: Combien il vous faut (25x, 28x, 33x : du budget au capital cible)
 - les-trois-phases: Accumulation, transition, retrait : les trois vies d'un plan FIRE
-- utiliser-la-page-fire: Utiliser la page FIRE de pofo (chaque section, chaque controle)
 - erreurs-classiques-fire: Les dix erreurs qui ruinent un plan FIRE
 
 ### II. La science du retrait
@@ -494,10 +493,10 @@ update both when adding an article.
 
 ### VI. Buffers et protections
 - cash-buffer: Le matelas de liquidites : taille, cout, vrai role
+- recharger-ou-pas: Consommer et recharger un buffer : les regles qui marchent
 - cash-ameliore: Le cash ameliore : monetaire, CLO AAA, fonds euros (added 2026-08-01)
 - strategie-buckets: Les buckets : la strategie des seaux, promesse et critique
 - echelle-obligataire: Les echelles d'obligations (et l'echelle de linkers)
-- recharger-ou-pas: Consommer et recharger un buffer : les regles qui marchent
 - immobilier-en-retrait: L'immobilier dans un plan FIRE (residence, locatif)
 - levier-et-marges: Levier, marge et lombard en retrait (avance)
 
@@ -515,6 +514,7 @@ update both when adding an article.
 - retraite-legale: FIRE et retraite legale : trimestres, AGIRC-ARRCO, decote
 - sante-et-protection-sociale: Sante et protection sociale du rentier
 - succession-et-transmission: Succession et transmission
+- dirigeants-et-societes: Dirigeants, independants et societes : SASU, EURL, holding, SCI IS (added 2026-12-19, fr-only)
 - expatriation-fiscale: L'expatriation : fiscalite et protection sociale
 
 ### IX. Le facteur humain
@@ -538,6 +538,7 @@ update both when adding an article.
 ### XI. References
 - lexique: Lexique du FIRE et du retrait
 - bibliotheque: La bibliotheque : sites, papiers, livres, outils
+- utiliser-la-page-fire: Utiliser la page FIRE de pofo (chaque section, chaque controle)
 - la-machine-pofo: Sous le capot : comment pofo calcule ce livre
 
 89 articles planned (79 v1 + 7 of the 2026-07-17 extension + sept-facons-de-vivre,

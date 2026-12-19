@@ -123,12 +123,35 @@ func figTrinityFalaise() string {
 		cx0, triTop, cx1-cx0, triBot-triTop, mixHex("#fffdf9", figBad, 0.07))
 	b.WriteString(sTxt((cx0+cx1)/2, triBot-30, 10, figBad, "middle", "600", "la falaise"))
 
-	for _, a := range trinityAllocs {
+	// Draw lower-equity curves first, then 100 % actions solid, then 75 / 25
+	// dashed over the shared 3,00..4,25 % segment so both overlapping curves
+	// remain visibly legible before diverging solid from 4,25 % onward.
+	for _, idx := range []int{3, 2, 0} {
+		a := trinityAllocs[idx]
 		var pts [][2]float64
 		for i, r := range trinityRates {
 			pts = append(pts, [2]float64{rate.Map(r), success.Map(a.success[i])})
 		}
 		b.WriteString(poly(pts, a.color, 2.4, ""))
+	}
+	{
+		a := trinityAllocs[1] // 75 / 25
+		split := 0
+		for i := range trinityRates {
+			if a.success[i] != trinityAllocs[0].success[i] {
+				break
+			}
+			split = i
+		}
+		var shared, rest [][2]float64
+		for i := 0; i <= split; i++ {
+			shared = append(shared, [2]float64{rate.Map(trinityRates[i]), success.Map(a.success[i])})
+		}
+		for i := split; i < len(trinityRates); i++ {
+			rest = append(rest, [2]float64{rate.Map(trinityRates[i]), success.Map(a.success[i])})
+		}
+		b.WriteString(poly(shared, a.color, 2.4, "6 5"))
+		b.WriteString(poly(rest, a.color, 2.4, ""))
 	}
 	// Each curve named at its right end, where the four are furthest apart.
 	for _, a := range trinityAllocs {
@@ -146,7 +169,9 @@ func figTrinityFalaise() string {
 	b.WriteString(sTxt(lx, 122, 10, figSoft, "start", "600",
 		"à partir de "+frNum(cr, 2)+" %, le 100 % actions"))
 	b.WriteString(sTxt(lx, 134, 10, figSoft, "start", "600",
-		"repasse devant le 75/25"))
+		"se détache devant le 75/25"))
+	b.WriteString(sTxt(lx, 146, 9.5, figMuted, "start", "400",
+		"(identiques jusqu'à 4,25 %, trait alterné)"))
 
 	b.WriteString(plateConclusion(376, fmt.Sprintf(
 		"Un point de retrait en plus, de 4 à 5 %%, coûte %s points de succès au 75/25 ; "+
@@ -157,8 +182,8 @@ func figTrinityFalaise() string {
 			"actions et obligations d'État,",
 		fmt.Sprintf("%d-%d), soit %d fenêtres glissantes de trente ans. Aucun chiffre publié par Trinity "+
 			"n'est repris ici :", trinityFirst, trinityLast, trinityWindow),
-		"l'étude d'origine porte sur 1926-1995 et en nominal pour partie, quand ce panel remonte un demi-siècle " +
-			"plus haut et reste réel.",
+		"l'étude d'origine porte sur 1926-1995 en obligations d'entreprise, quand ce panel couvre 1872-2020 " +
+			"en obligations d'État.",
 		"Retrait fixe pris en début d'année, part du capital de départ, tenu en pouvoir d'achat, " +
 			"rééquilibrage annuel des deux jambes.",
 		"L'échantillon plus profond durcit le verdict : à 4 %, le 75/25 échoue deux fois sur cent ici, " +

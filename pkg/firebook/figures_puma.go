@@ -43,6 +43,18 @@ func csm(capital, activity float64) float64 {
 	return csmRate * base * taper
 }
 
+// csmCouple returns the combined yearly CSM owed by a married or PACS couple
+// sharing joint capital income 50/50 (art. L. 380-2, D. 380-1 and D. 380-2
+// CSS): if either spouse reaches 0,2 PASS of activity income, both are exempt;
+// otherwise each spouse computes csm on half the joint capital with their own
+// 0,5 PASS franchise (total franchise 1 PASS = 48 060 €).
+func csmCouple(jointCapital, actA, actB float64) float64 {
+	if actA >= csmSwitch*csmPASS || actB >= csmSwitch*csmPASS {
+		return 0
+	}
+	return csm(jointCapital/2, actA) + csm(jointCapital/2, actB)
+}
+
 // csmSteps is the fill ramp of the map: six SOLID hex steps, never a gradient
 // and never an rgba fill or an opacity (crengine, KOReader's EPUB renderer,
 // paints those solid black). Each step is figAccent (180,120,60) composited
@@ -88,8 +100,8 @@ const (
 	pumaCapMax   = 144000.0
 	pumaPlotL    = 100.0
 	pumaPlotR    = 520.0
-	pumaPlotT    = 92.0
-	pumaPlotB    = 356.0
+	pumaPlotT    = 108.0
+	pumaPlotB    = 372.0
 	pumaCellW    = (pumaPlotR - pumaPlotL) / pumaCols
 	pumaCellH    = (pumaPlotB - pumaPlotT) / pumaRows
 	pumaKeyX     = 540.0
@@ -97,11 +109,11 @@ const (
 	pumaKeyStepH = 22.0
 )
 
-// figPumaInterrupteur maps the CSM over the two incomes that decide it. It
-// reads in one look as the three facts the article states in prose: a flat
-// floor below 0,5 PASS of capital income, a regular climb above it, and a
-// charge that fades away with activity income until it is exactly zero from
-// 0,2 PASS on, whatever the capital income.
+// figPumaInterrupteur maps the CSM for a single person over the two incomes
+// that decide it. It reads in one look as the three facts the article states
+// in prose: a flat floor below 0,5 PASS of capital income, a regular climb
+// above it, and a charge that fades away with activity income until it is
+// exactly zero from 0,2 PASS on, whatever the capital income.
 func figPumaInterrupteur() string {
 	px := func(activity float64) float64 {
 		return pumaPlotL + activity/pumaActMax*(pumaPlotR-pumaPlotL)
@@ -112,12 +124,14 @@ func figPumaInterrupteur() string {
 	xSwitch, yFranchise := px(csmSwitch*csmPASS), py(csmFranchise*csmPASS)
 
 	var b strings.Builder
-	b.WriteString(plateHead("taxe puma", "La carte de la CSM, et l'interrupteur qui l'éteint"))
+	b.WriteString(plateHead("taxe puma", "La carte de la CSM (personne seule) et son interrupteur"))
+	b.WriteString(plateDeck(
+		"cotisation annuelle pour une personne seule selon ses deux revenus, PASS 2026 = " + frSpace(csmPASS) + " €"))
 
 	// axis captions and the callout of the activity threshold, all horizontal
-	b.WriteString(sTxt(pumaPlotL, 68, 10.5, figMuted, "start", "400", "revenus du capital réalisés (k€ par an)"))
-	b.WriteString(sTxt(xSwitch, 68, 10.5, figDeep, "middle", "600", "seuil d'activité, 0,2 PASS"))
-	b.WriteString(mTxt(xSwitch, 82, 10.5, figDeep, "middle", "600", frSpace(csmSwitch*csmPASS)+" €"))
+	b.WriteString(sTxt(pumaPlotL, 84, 10.5, figMuted, "start", "400", "revenus du capital réalisés (k€ par an)"))
+	b.WriteString(sTxt(xSwitch, 84, 10.5, figDeep, "middle", "600", "seuil d'activité, 0,2 PASS"))
+	b.WriteString(mTxt(xSwitch, 98, 10.5, figDeep, "middle", "600", frSpace(csmSwitch*csmPASS)+" €"))
 
 	// the cell grid, drawn first so the blank zones keep a structure
 	for c := 0; c <= pumaCols; c++ {
@@ -147,8 +161,9 @@ func figPumaInterrupteur() string {
 		}
 	}
 
-	// the two legal thresholds, as hairlines
-	b.WriteString(line(xSwitch, 88, xSwitch, pumaPlotB+2, figDeep, 1.4))
+	// the two legal thresholds: stop the activity switch line at the franchise
+	// so it never strikes through the caption inside the blank zero floor
+	b.WriteString(line(xSwitch, 104, xSwitch, yFranchise, figDeep, 1.4))
 	b.WriteString(line(pumaPlotL-2, yFranchise, pumaPlotR+2, yFranchise, figDeep, 1.4))
 
 	// the switch: zero all the way up the column, said once per third of it
@@ -157,10 +172,10 @@ func figPumaInterrupteur() string {
 		b.WriteString(mTxt((xSwitch+pumaPlotR)/2, y, 10.5, figMuted, "middle", "600", "0 €"))
 	}
 
-	// the flat floor, annotated inside its own blank band
-	b.WriteString(sTxt(pumaPlotL+8, 330, 10.5, figDeep, "start", "600", "franchise, 0,5 PASS"))
-	b.WriteString(mTxt(pumaPlotL+8, 345, 10.5, figDeep, "start", "600", frSpace(csmFranchise*csmPASS)+" €"))
-	b.WriteString(sTxt(pumaPlotR-6, 340, 10.5, figSoft, "end", "400", "en dessous, aucune cotisation"))
+	// the flat floor, annotated inside its own blank band cleanly left of xSwitch
+	b.WriteString(sTxt(pumaPlotL+8, 346, 10.5, figDeep, "start", "600", "franchise, 0,5 PASS"))
+	b.WriteString(mTxt(pumaPlotL+8, 361, 10.5, figDeep, "start", "600", frSpace(csmFranchise*csmPASS)+" €"))
+	b.WriteString(sTxt(xSwitch-10, 356, 10.5, figSoft, "end", "400", "en dessous, aucune cotisation"))
 
 	// axes: capital ticks in k€, activity ticks in €
 	b.WriteString(line(pumaPlotL, pumaPlotB, pumaPlotR, pumaPlotB, figRule, 1))
@@ -177,15 +192,13 @@ func figPumaInterrupteur() string {
 		b.WriteString(mTxt(pumaPlotL-8, py(k*1000)+3.5, 10, figMuted, "end", "400", fmt.Sprintf("%.0f", k)))
 	}
 	for _, a := range []float64{0, 2400, 4800, 7200, 9600, 12000} {
-		b.WriteString(mTxt(px(a), 372, 9.5, figMuted, "middle", "400", frSpace(a)))
+		b.WriteString(mTxt(px(a), 388, 9.5, figMuted, "middle", "400", frSpace(a)))
 	}
-	b.WriteString(sTxt(pumaPlotL, 392, 10.5, figMuted, "start", "400", "revenus d'activité déclarés (€ par an)"))
+	b.WriteString(sTxt(pumaPlotL, 408, 10.5, figMuted, "start", "400", "revenus d'activité déclarés (€ par an)"))
 
 	// the key: a vertical ramp with horizontal numbers beside it, darkest on top.
-	// The open top step is closed by the largest cotisation the map reaches, so
-	// the reader can price the darkest cells without leaving the plate.
-	b.WriteString(sTxt(pumaKeyX, 70, 9.5, figMuted, "start", "400", "cotisation"))
-	b.WriteString(sTxt(pumaKeyX, 82, 9.5, figMuted, "start", "400", "(€ par an)"))
+	b.WriteString(sTxt(pumaKeyX, 86, 9.5, figMuted, "start", "400", "cotisation"))
+	b.WriteString(sTxt(pumaKeyX, 98, 9.5, figMuted, "start", "400", "(€ par an)"))
 	for i := range csmSteps {
 		s := csmSteps[len(csmSteps)-1-i]
 		y := pumaPlotT + float64(i)*pumaKeyStepH
@@ -202,13 +215,14 @@ func figPumaInterrupteur() string {
 	b.WriteString(sTxt(pumaKeyX, keyBot+24, 9.5, figMuted, "start", "400", "blanc"))
 	b.WriteString(mTxt(pumaKeyX, keyBot+37, 9.5, figMuted, "start", "400", "0 €"))
 
-	b.WriteString(sTxt(pumaPlotL, 416, 10, figSoft, "start", "600",
-		"L'interrupteur : passé le seuil d'activité, la colonne entière tombe à zéro."))
-	b.WriteString(sTxt(pumaPlotL, 432, 9.5, figMuted, "start", "400",
-		"PASS 2026 = "+frSpace(csmPASS)+" €. Décote linéaire de l'article D. 380-1 du code de la Sécurité sociale."))
-	b.WriteString(sTxt(pumaPlotL, 446, 9.5, figMuted, "start", "400",
-		"Assiette plafonnée à 8 PASS ("+frSpace(csmBaseCap*csmPASS)+" €), au-delà de cette carte. Chaque case est calculée en son centre."))
-	return svg(640, 464, b.String())
+	b.WriteString(plateConclusion(432,
+		"Personne seule : passé 0,2 PASS d'activité ("+frSpace(csmSwitch*csmPASS)+" €), la colonne entière tombe à zéro."))
+	b.WriteString(plateFoot(449, []string{
+		"Couple marié ou pacsé : revenus communs partagés 50/50 et 2 × 0,5 PASS de franchise (" + frSpace(csmPASS) + " € au total) ;",
+		"l'activité (> 0,2 PASS), une pension ou l'ARE d'un seul conjoint exonère les deux (art. L. 380-2 et D. 380-1 CSS).",
+		"Décote linéaire entre 0 et 0,2 PASS. Assiette plafonnée à 8 PASS (" + frSpace(csmBaseCap*csmPASS) + " €). Chaque case est calculée en son centre.",
+	}))
+	return svg(640, 492, b.String())
 }
 
 // frSpace formats a whole number the French way, with a thousands space (the

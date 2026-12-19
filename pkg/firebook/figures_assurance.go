@@ -55,8 +55,8 @@ var eqMonthlyBp = []int{
 func figSinistresCalendrier() string {
 	const (
 		x0, x1   = 96.0, 596.0
-		topBase  = 152.0 // baseline of the cat bond panel
-		botBase  = 330.0 // baseline of the equity panel
+		topBase  = 156.0 // baseline of the cat bond panel
+		botBase  = 338.0 // baseline of the equity panel
 		half     = 62.0  // pixels for the full scale
 		scaleBp  = 1200.0
 		firstYr  = 2013 // the series starts in 2013-11
@@ -76,8 +76,23 @@ func figSinistresCalendrier() string {
 
 	panel := func(base float64, data []int, pos, label string) {
 		b.WriteString(sTxt(x0, base-half-10, 10.5, figSoft, "start", "600", label))
-		fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="0.8" fill="%s"/>`,
-			x0, base, x1-x0, figGrid)
+		// Y axis ticks at +10 %, 0 %, -10 % with hairline gridlines
+		for _, tick := range []struct {
+			bp  int
+			lbl string
+		}{
+			{1000, "+10 %"},
+			{0, "0 %"},
+			{-1000, figMinus + "10 %"},
+		} {
+			gy := y(base, tick.bp)
+			col := figGrid
+			if tick.bp == 0 {
+				col = figRule
+			}
+			b.WriteString(line(x0, gy, x1, gy, col, 1))
+			b.WriteString(mTxt(x0-8, gy+3.5, 9.5, figMuted, "end", "400", tick.lbl))
+		}
 		for i, bp := range data {
 			fill := pos
 			if bp < 0 {
@@ -99,23 +114,32 @@ func figSinistresCalendrier() string {
 	mark(46, "Irma et Maria") // 2017-09
 	mark(106, "Ian")          // 2022-09
 
-	// March 2020, the liquidity bridge: a guide spanning both panels
+	// March 2020 (idx 76): the liquidity bridge linking both red bars
 	xc := xAt(76) + w/2
-	b.WriteString(dashLine(xc, topBase+14, xc, botBase-half, figBad, 1, "2 3"))
-	b.WriteString(sTxt(xc+9, 232, 10.5, figSoft, "start", "600", "mars 2020,"))
-	b.WriteString(sTxt(xc+9, 246, 10.5, figMuted, "start", "400", "les vendeurs forcés"))
-	b.WriteString(sTxt(xc+9, 260, 10.5, figMuted, "start", "400", "font tout tomber"))
+	b.WriteString(dashLine(xc, y(topBase, ilsMonthlyBp[76])+3, xc, botBase-2, figBad, 1.2, "3 3"))
+	b.WriteString(sTxt(xc-8, 232, 10, figSoft, "end", "600", "mars 2020"))
+	b.WriteString(sTxt(xc-8, 245, 9.5, figMuted, "end", "400", "vendeurs forcés"))
+	b.WriteString(sTxt(xc-8, 258, 9.5, figMuted, "end", "400", "(liquidité)"))
+
+	// September 2022 (idx 106): coincidence linking Ian and the rate shock
+	xi := xAt(106) + w/2
+	b.WriteString(dashLine(xi, y(topBase, ilsMonthlyBp[106])+3, xi, botBase-2, figBad, 1.2, "3 3"))
+	b.WriteString(sTxt(xi+8, 236, 10, figSoft, "start", "600", "sept. 2022"))
+	b.WriteString(sTxt(xi+8, 249, 9.5, figMuted, "start", "400", "Ian + choc de taux"))
+	b.WriteString(sTxt(xi+8, 262, 9.5, figMuted, "start", "400", "(coïncidence)"))
 
 	for yr := 2014; yr <= 2025; yr += 2 {
 		i := (yr-firstYr)*12 - firstMon
 		if i < 0 || i >= len(ilsMonthlyBp) {
 			continue
 		}
-		b.WriteString(mTxt(xAt(i), 412, 10, figMuted, "middle", "400", fmt.Sprintf("%d", yr)))
+		b.WriteString(mTxt(xAt(i), 420, 10, figMuted, "middle", "400", fmt.Sprintf("%d", yr)))
 	}
-	b.WriteString(sTxt(24, 438, 10.5, figMuted, "start", "400",
-		"Deux mois sur 146 voient les deux panneaux perdre ensemble : mars 2020, par la liquidité, et septembre 2022, par coïncidence."))
-	return svg(640, 452, b.String())
+	b.WriteString(plateFoot(442, []string{
+		"Sur 146 mois, 16 voient les deux panneaux reculer ensemble (souvent légèrement), mais 2 seulement perdent plus de 2 % chacun :",
+		"mars 2020 (ventes forcées de liquidité) et septembre 2022 (ouragan Ian d'un côté, choc de taux de l'autre).",
+	}))
+	return svg(640, 470, b.String())
 }
 
 // cashRung is one step of the cash ladder plate: what the rung paid above
@@ -126,54 +150,76 @@ type cashRung struct {
 	lossBp       int
 }
 
+// cashLadderRungs freezes the four rungs of the cash ladder, ordered by extra
+// yield and by worst drawdown on each vehicle's available window.
+var cashLadderRungs = []cashRung{
+	{"monétaire (€STR)", "XEON, l'étalon", 0, -8},
+	{"obligataire ultra-court", "ERNX, depuis 2024-02 (hors crise)", 27, -20},
+	{"CLO AAA en euro", "JCL0, depuis 2024-12 (hors crise)", 127, -70},
+	{"CLO AAA en dollar", "JAAA, depuis 2020-10 (cycle 2022)", 133, -260},
+}
+
 // --- 31. The cash ladder: extra yield and what it can cost, in basis points ---
 func figEchelleDuCash() string {
-	rungs := []cashRung{
-		{"monétaire (ESTR)", "XEON, l'étalon", 0, -8},
-		{"obligataire ultra-court", "ERNX, crédit investment grade court", 27, -20},
-		{"CLO AAA en euro", "JCL0, depuis 2024-12", 127, -70},
-		{"CLO AAA en dollar", "JAAA, depuis 2020-10", 133, -260},
-	}
 	const (
-		rowH   = 46.0
-		top    = 96.0
-		midX   = 330.0
-		gainX1 = 596.0
-		lossX0 = 188.0
+		rowH  = 46.0
+		top   = 104.0
+		midX  = 464.0 // 0 bp spine; unified 1:1 scale left and right
+		pxBp  = 0.66  // pixels per basis point, identical on both sides
+		minBp = -300.0
+		maxBp = 150.0
 	)
-	maxGain, maxLoss := 140.0, 280.0
+	xAt := func(bp float64) float64 { return midX + bp*pxBp }
+	yBot := top + float64(len(cashLadderRungs))*rowH - 12
+
 	var b strings.Builder
 	b.WriteString(plateHead("poche de liquidités", "Le supplément se compte en points de base, le risque aussi"))
 	b.WriteString(plateDeck(
-		"écart de rendement annualisé au monétaire, et pire baisse subie, sur la fenêtre de chaque ligne"))
-	b.WriteString(sTxt(midX+14, 82, 10.5, figSoft, "start", "600", "ce que ça rapporte en plus"))
-	b.WriteString(sTxt(midX-14, 82, 10.5, figSoft, "end", "600", "ce que ça peut perdre"))
+		"écart de rendement annualisé au monétaire et pire baisse subie, à échelle unique en points de base (1:1)"))
+	b.WriteString(sTxt(midX-10, 86, 10, figSoft, "end", "600", "pire baisse subie (fenêtre du fonds)"))
+	b.WriteString(sTxt(midX+10, 86, 10, figSoft, "start", "600", "supplément / an"))
 
-	for i, r := range rungs {
+	// Unified graduated grid (identical px/bp left and right of zero).
+	for _, g := range []float64{-300, -200, -100, 0, 100} {
+		gx := xAt(g)
+		col := figGrid
+		if g == 0 {
+			col = figRule
+		}
+		b.WriteString(line(gx, top-12, gx, yBot, col, 1))
+		lbl := frMinus(g, 0)
+		if g > 0 {
+			lbl = "+" + lbl
+		}
+		b.WriteString(mTxt(gx, yBot+16, 9.5, figMuted, "middle", "400", lbl))
+	}
+	b.WriteString(sTxt(xAt(maxBp)+6, yBot+16, 9.5, figMuted, "start", "400", "bp"))
+
+	for i, r := range cashLadderRungs {
 		y := top + float64(i)*rowH
 		b.WriteString(sTxt(24, y+4, 10.5, figSoft, "start", "600", r.name))
-		b.WriteString(sTxt(24, y+18, 10, figMuted, "start", "400", r.detail))
-		// gain, to the right of the spine
-		gw := float64(r.gainBp) / maxGain * (gainX1 - midX - 40)
-		if gw > 0 {
-			b.WriteString(barH(midX+14, midX+14+gw, y-8, 16, figGreen))
-			b.WriteString(mTxt(midX+22+gw, y+4, 10.5, figSoft, "start", "600",
+		b.WriteString(sTxt(24, y+18, 9.5, figMuted, "start", "400", r.detail))
+		// gain, to the right of zero
+		if r.gainBp > 0 {
+			xEnd := xAt(float64(r.gainBp))
+			b.WriteString(barH(midX+1, xEnd, y-8, 16, figGreen))
+			b.WriteString(mTxt(xEnd+6, y+4, 10, figSoft, "start", "600",
 				fmt.Sprintf("+%d bp", r.gainBp)))
 		} else {
-			b.WriteString(mTxt(midX+22, y+4, 10.5, figMuted, "start", "400", "référence"))
+			b.WriteString(mTxt(midX+8, y+4, 10, figMuted, "start", "400", "référence"))
 		}
-		// loss, to the left
-		lw := float64(-r.lossBp) / maxLoss * (midX - lossX0 - 46)
-		b.WriteString(barHL(midX-14-lw, midX-14, y-8, 16, figBad))
-		b.WriteString(mTxt(midX-22-lw, y+4, 10.5, figSoft, "end", "600",
-			fmt.Sprintf("%d bp", r.lossBp)))
+		// loss, to the left of zero, on the exact same px/bp scale
+		xStart := xAt(float64(r.lossBp))
+		b.WriteString(barHL(xStart, midX-1, y-8, 16, figBad))
+		b.WriteString(mTxt(xStart-6, y+4, 10, figSoft, "end", "600",
+			frMinus(float64(r.lossBp), 0)+" bp"))
 	}
-	// the spine
-	fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="1" height="%.1f" fill="%s"/>`,
-		midX, top-20, float64(len(rungs))*rowH-8, figGrid)
-	b.WriteString(sTxt(24, 300, 10.5, figMuted, "start", "400",
-		"Les deux barres n'ont pas la même unité de temps : le gain est annuel, la perte est un accident bref."))
-	b.WriteString(sTxt(24, 316, 10.5, figMuted, "start", "400",
-		"Le dollar occupe la dernière ligne pour son historique plus long, pas pour un investisseur en euros."))
-	return svg(640, 332, b.String())
+
+	b.WriteString(plateFoot(yBot+38, []string{
+		"Fenêtres courtes sans crise sur ERNX (lancé 2024-02) et JCL0 (2024-12) : la part historique ERNE (même indice depuis 2013)",
+		"a cédé −250 à −285 bp en mars 2020 (−140 bp en 2022), et l'indice européen CLO AAA environ −4,5 % (−450 bp) à l'automne 2022.",
+		"Même échelle en bp des deux côtés, mais unités de temps distinctes : gain annualisé contre accident ponctuel.",
+		"Le dollar (JAAA) figure pour montrer un cycle incluant 2022, pas comme support pour un investisseur en euros.",
+	}))
+	return svg(640, int(yBot+96), b.String())
 }

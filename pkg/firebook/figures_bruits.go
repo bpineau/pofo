@@ -82,7 +82,8 @@ var bruitBands = []bruitBand{
 }
 
 // bruitColumns are the six model columns behind the widest band, in the order
-// the page runs them: the ticks the plate poses inside that bar.
+// the page runs them: the first four model this portfolio (0 to 7,8 %), and the
+// last two are out-of-portfolio crash-tests (broad-sample and lost decade).
 var bruitColumns = []struct {
 	name string
 	ruin float64
@@ -91,9 +92,13 @@ var bruitColumns = []struct {
 	{"Bootstrap par blocs", 2.46},
 	{"Student-t central", 3.67},
 	{"Stress de séquence", 7.76},
-	{"Échantillon mondial", 21.96},
+	{"Échantillon mondial", 24.82},
 	{"Décennie perdue", 35.15},
 }
+
+// bruitPortfolioCount is how many leading columns of bruitColumns model the
+// household's own portfolio; the remaining columns are crash-tests.
+const bruitPortfolioCount = 4
 
 // bruitWidth is one noise's span, in points of ruin.
 func (b bruitBand) width() float64 { return b.hi - b.lo }
@@ -148,34 +153,64 @@ func figTroisBruits() string {
 		y := bruRow0 + float64(i)*bruRowGap
 		x0, x1 := s.Map(band.lo), s.Map(band.hi)
 		b.WriteString(sTxt(bruX0, y-8, 10.5, figSoft, "start", "600", band.name))
-		b.WriteString(barH(x0, x1, y, bruBarH, mixHex("#fffdf9", band.color, 0.55)))
-		// The bounds, in mono, outside the bar when it is too narrow to hold
-		// them and inside when it is wide enough.
-		if x1-x0 > 150 {
-			b.WriteString(mTxt(x0+8, y+bruBarH-4.5, 10.5, figInk, "start", "600", frNum(band.lo, 1)+" %"))
-			b.WriteString(mTxt(x1-8, y+bruBarH-4.5, 10.5, figInk, "end", "600", frNum(band.hi, 1)+" %"))
-		} else {
+		if !band.showEnds {
+			b.WriteString(barH(x0, x1, y, bruBarH, mixHex("#fffdf9", band.color, 0.55)))
 			b.WriteString(mTxt(x0-8, y+bruBarH-4.5, 10.5, figSoft, "end", "600", frNum(band.lo, 1)+" %"))
 			b.WriteString(mTxt(x1+8, y+bruBarH-4.5, 10.5, figSoft, "start", "600", frNum(band.hi, 1)+" %"))
-		}
-		b.WriteString(sTxt(bruX0, y+bruBarH+15, 9.5, figMuted, "start", "400", band.detail))
-		if !band.showEnds {
+			b.WriteString(sTxt(bruX0, y+bruBarH+15, 9.5, figMuted, "start", "400", band.detail))
 			continue
 		}
-		// The widest band carries its six columns as ticks, and its two ends
-		// are named: they are models, not error bars.
-		for _, c := range bruitColumns {
+
+		// The model band splits visually into two groups with distinct opaque
+		// tints and a hairline gap: the four models built on this portfolio
+		// (0 to 7,8 %) on the left, and the two out-of-portfolio crash-tests
+		// (world sample and lost decade) on the right.
+		splitVal := bruitColumns[bruitPortfolioCount-1].ruin
+		xSplit := s.Map(splitVal)
+		b.WriteString(sTxt((xSplit+x1)/2, y-8, 9.5, figMuted, "middle", "600",
+			"crash-tests (hors portefeuille)"))
+		fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>`,
+			x0, y, xSplit-x0, bruBarH, mixHex("#fffdf9", band.color, 0.72))
+		b.WriteString(barH(xSplit+1.5, x1, y, bruBarH, mixHex("#fffdf9", band.color, 0.28)))
+
+		// Keep 0,0 % outside left so the 2,46 % bootstrap tick never crosses it;
+		// 35,1 % sits inside the wide pale right end, clear of the world tick.
+		b.WriteString(mTxt(x0-8, y+bruBarH-4.5, 10.5, figSoft, "end", "600", frNum(band.lo, 1)+" %"))
+		b.WriteString(mTxt(x1-8, y+bruBarH-4.5, 10.5, figInk, "end", "600", frNum(band.hi, 1)+" %"))
+
+		// Column ticks inside the two segments.
+		for j, c := range bruitColumns {
 			cx := s.Map(c.ruin)
-			b.WriteString(line(cx, y+2, cx, y+bruBarH-2, mixHex("#fffdf9", band.color, 0.95), 1.2))
+			if j == 0 || j == len(bruitColumns)-1 {
+				continue
+			}
+			col := "#fffdf9"
+			if j >= bruitPortfolioCount {
+				col = band.color
+			}
+			b.WriteString(line(cx, y+2, cx, y+bruBarH-2, col, 1.3))
 		}
-		b.WriteString(sTxt(x0, y+bruBarH+28, 9.5, band.color, "start", "600", band.loLabel))
-		b.WriteString(sTxt(x1, y+bruBarH+28, 9.5, band.color, "end", "600", band.hiLabel))
+
+		// Direct labels for both groups and every intermediate column.
+		b.WriteString(sTxt(x0, y+bruBarH+15, 9.5, band.color, "start", "600",
+			"votre portefeuille : 0 à "+frNum(splitVal, 1)+" %"))
+		worldCol := bruitColumns[bruitPortfolioCount]
+		b.WriteString(sTxt(s.Map(worldCol.ruin), y+bruBarH+15, 9.5, band.color, "middle", "600",
+			"monde · "+frNum(worldCol.ruin, 1)+" %"))
+		b.WriteString(sTxt(x1, y+bruBarH+15, 9.5, band.color, "end", "600", band.hiLabel))
+		b.WriteString(sTxt(bruX0, y+bruBarH+30, 9.5, figMuted, "start", "400",
+			fmt.Sprintf("%s (0 %%), bootstrap (%s %%), Student-t (%s %%), stress (%s %%)",
+				band.loLabel,
+				frNum(bruitColumns[1].ruin, 1),
+				frNum(bruitColumns[2].ruin, 1),
+				frNum(bruitColumns[3].ruin, 1))))
+		b.WriteString(sTxt(bruX0, y+bruBarH+44, 9.5, figMuted, "start", "400", band.detail))
 	}
 
-	b.WriteString(plateConclusion(372,
+	b.WriteString(plateConclusion(388,
 		"Les décimales sont du bruit, les écarts entre modèles sont du signal : "+
 			"la ruine se lit en ordinal, pas en cardinal."))
-	b.WriteString(plateFoot(394, []string{
+	b.WriteString(plateFoot(410, []string{
 		"Plan de référence : 1 M€, portefeuille type du livre (60 % actions mondiales, 25 % obligations longues, " +
 			"7,5 % or, 7,5 % suivi de tendance),",
 		"retrait rigide de 4 % indexé sur l'inflation, horizon 30 ans, 20 000 tirages et graine fixe " +
@@ -184,13 +219,13 @@ func figTroisBruits() string {
 			" %, mesurée sur 200 000 tirages), pour les 2 000",
 		"trajectoires que tire couramment un simulateur. Paramètres : le même plan avec un rendement réel espéré " +
 			"déplacé d'un demi-point",
-		"vers le haut, puis vers le bas. Modèle : les six colonnes de la page FIRE, de la plus optimiste " +
-			"à la plus sombre.",
+		"vers le haut, puis vers le bas. Modèle : quatre modèles sur votre portefeuille (0 à 7,8 %), " +
+			"puis deux crash-tests hors portefeuille.",
 		"Les trois bruits se cumulent, ils ne s'annulent pas. Les chiffres sont ceux de ce plan-là ; " +
 			"ceux du texte",
 		"(2, 5, 9 et 14 %) illustrent la même forme sur un autre plan.",
 	}))
-	return svg(640, 502, b.String())
+	return svg(640, 518, b.String())
 }
 
 // bruitOrdered reports whether the three noises come in the order the article

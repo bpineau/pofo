@@ -112,11 +112,12 @@ func figMourirRiche() string {
 	b.WriteString(plateDeck(
 		"1 M€ de capital, retrait fixe indexé sur l'inflation et jamais ajusté : ce qui restait à l'arrivée, en multiple de la mise"))
 	b.WriteString(sTxt(24, 78, 10.5, figMuted, "start", "400",
-		fmt.Sprintf("%d départs, de %d à %d, sur le 60/40 américain réel du livre, classés du pire au meilleur", n, mourirRicheFirst, mourirRicheFirst+n-1)))
+		fmt.Sprintf("%d départs (%d-%d), 60/40 américain réel, classés du pire au meilleur (échelle logarithmique)", n, mourirRicheFirst, mourirRicheFirst+n-1)))
 	legendChips(&b, 92, [][2]string{
 		{figAccent, "40 000 € par an (4 %) : tout ce que le plan autorise"},
 		{figBlue, "30 000 € par an (3 %) : le sous-dépensier"},
 	})
+	b.WriteString(sTxt(24, 114, 9.5, figMuted, "start", "400", "échelle logarithmique"))
 
 	// Everything under the starting stake, tinted once.
 	fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>`,
@@ -168,7 +169,7 @@ func figMourirRiche() string {
 	fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="5.4" fill="none" stroke="%s" stroke-width="1.6"/>`,
 		x(med), y(mSpent), figAccent)
 	b.WriteString(sTxt(x(med)+8, yBot-46, 10, figMuted, "start", "400",
-		fmt.Sprintf("la médiane, le %dᵉ millésime sur %d", med+1, n)))
+		fmt.Sprintf("la médiane, le %dᵉ rang sur %d", med+1, n)))
 	b.WriteString(sTxt(x(med)+8, yBot-28, 10.5, figBlue, "start", "600",
 		"sous-dépensier : "+frNum(mThrift, 1)+" fois la mise"))
 	b.WriteString(sTxt(x(med)+8, yBot-10, 10.5, figAccent, "start", "600",
@@ -194,14 +195,21 @@ func figMourirRiche() string {
 		b.WriteString(mTxt(552, r.y, 10.5, figSoft, "middle", "600", fmt.Sprintf("%d sur %d", top, n)))
 	}
 
-	// The closing line's arithmetic: exactly one vintage ran out at 40 000 EUR
-	// and none did at 30 000, so the quarter given up bought an escape from ruin
-	// once in forty-three worlds, and an estate in all the others.
+	// Count the near-zero vintages at 4 % (0 < v <= 0.10x, i.e. 1 to 2.5 years
+	// of spending left at year 30): the closing line nuances the binary claim.
+	nearZero := 0
+	for _, v := range mourirRicheSpent {
+		if v > 0 && v <= 0.10 {
+			nearZero++
+		}
+	}
 	b.WriteString(plateConclusion(522,
-		fmt.Sprintf("Se rationner d'un quart n'a évité la ruine que dans un millésime sur %d. Dans les %d autres, cela n'a fait que grossir le legs.", n, n-1)))
-	b.WriteString(sTxt(24, 540, 10, figMuted, "start", "400",
+		fmt.Sprintf("À 30 ans, se rationner d'un quart n'évite la ruine qu'une fois sur %d (%d autres rasent zéro sous 0,1x) :", n, nearZero)))
+	b.WriteString(plateConclusion(537,
+		"dans la grande majorité des autres mondes, cela n'a fait que grossir le legs."))
+	b.WriteString(sTxt(24, 556, 10, figMuted, "start", "400",
 		"60/40 américain réel (S&amp;P 500, Treasuries 5 ans, déflatés CPI-U), reconstruction du livre ; sans fiscalité."))
-	b.WriteString(sTxt(24, 554, 10, figMuted, "start", "400",
+	b.WriteString(sTxt(24, 570, 10, figMuted, "start", "400",
 		fmt.Sprintf("%d fenêtres de trente ans, largement chevauchantes ; chaque série est classée pour elle-même, rang par rang.", n)))
-	return svg(640, 568, b.String())
+	return svg(640, 584, b.String())
 }

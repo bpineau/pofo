@@ -111,13 +111,14 @@ func figBengenFalaise() string {
 	// Year one, and the year the light turns red.
 	p0 := pts[0]
 	fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="3.6" fill="%s"/>`, p0[0], p0[1], figDeep)
-	b.WriteString(mTxt(p0[0]+8, p0[1]+4, 10.5, figDeep, "start", "600", "4,0 %"))
+	b.WriteString(mTxt(p0[0]+6, p0[1]+16, 10.5, figDeep, "start", "600", "4,0 %"))
 
 	alert := 1975 // the first January read above 8 %
 	ax, ay := x(alert), y(bengenRates[alert-bengenStart])
 	b.WriteString(dashLine(ax, ay, ax, yBot, figBad, 1, "2 3"))
 	fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="4.4" fill="%s"/>`, ax, ay, figBad)
-	b.WriteString(sTxt(ax+9, ay-10, 10.5, figBad, "start", "600", "janvier 1975 : 8,2 %"))
+	b.WriteString(line(ax-2, ay-6, ax-6, ay-15, figBad, 1))
+	b.WriteString(sTxt(ax-8, ay-20, 10.5, figBad, "end", "600", "janvier 1975 : 8,2 %"))
 
 	// The end of the frame is not the end of the story.
 	last := pts[len(pts)-1]
@@ -125,7 +126,8 @@ func figBengenFalaise() string {
 	b.WriteString(dashLine(last[0], last[1], last[0], yTop, figAccent, 1.6, "3 3"))
 
 	b.WriteString(line(rx, yTop, rx, yBot, figBad, 1.4))
-	b.WriteString(sTxt(rx-8, y(6), 10.5, figAccent, "end", "600", "1991 à 1993 : 31, 38 puis 58 %"))
+	b.WriteString(sTxt(rx-8, y(6), 10.5, figAccent, "end", "600",
+		fmt.Sprintf("1991 à 1993 : %.0f, %.0f puis %.0f %%", bengenRates[25], bengenRates[26], bengenRates[27])))
 	b.WriteString(sTxt(rx-8, y(3), 10.5, figBad, "end", "600", "1994 : plus rien"))
 
 	// Years, then what was still standing on those Januaries.
@@ -158,11 +160,11 @@ func capeRate(cape float64) float64 { return 1.75 + 0.5*(100/cape) }
 func figCapeContracyclique() string {
 	const (
 		pLo, pHi = 0.9, 2.25
-		wLo, wHi = 2.6, 4.5
+		wLo, wHi = 2.4, 4.5
 		left     = 96.0
 		right    = 560.0
-		top      = 96.0
-		bottom   = 288.0
+		top      = 104.0
+		bottom   = 294.0
 	)
 	m := mapper(pLo, pHi, wLo, wHi, left, right, bottom, top)
 	// income in k EUR of a portfolio of p M EUR served at w percent
@@ -191,21 +193,34 @@ func figCapeContracyclique() string {
 		}
 		b.WriteString(smoothStroke(pts, figGrid, 1.4))
 	}
+	// Label the four main iso-income curves where the plane leaves room.
+	for _, iso := range []struct {
+		r, p, w float64
+		anchor  string
+	}{
+		{40, 1.60, 2.50, "start"},
+		{50, 1.18, 4.24, "start"},
+		{60, 1.37, 4.38, "start"},
+		{70, 1.60, 4.38, "start"},
+	} {
+		q := m(iso.p, iso.w)
+		b.WriteString(mTxt(q[0]+5, q[1]+3, 9, figMuted, iso.anchor, "400", fmt.Sprintf("%.0f k€", iso.r)))
+	}
 
 	// Axes.
 	b.WriteString(line(left, bottom, right, bottom, figRule, 1))
 	for _, p := range []float64{1.0, 1.5, 2.0} {
 		q := m(p, wLo)
 		b.WriteString(line(q[0], bottom, q[0], bottom+4, figRule, 1))
-		b.WriteString(mTxt(q[0], bottom+22, 10, figMuted, "middle", "400", frNum(p, 1)))
+		b.WriteString(mTxt(q[0], bottom+20, 10, figMuted, "middle", "400", frNum(p, 1)))
 	}
-	b.WriteString(sTxt(328, bottom+42, 11, figMuted, "middle", "400", "portefeuille (M€ réels)"))
-	for _, w := range []float64{3.0, 3.5, 4.0} {
+	b.WriteString(sTxt(328, bottom+38, 11, figMuted, "middle", "400", "portefeuille (M€ réels)"))
+	for _, w := range []float64{2.5, 3.0, 3.5, 4.0} {
 		q := m(pLo, w)
 		b.WriteString(line(left-4, q[1], left, q[1], figRule, 1))
 		b.WriteString(mTxt(left-8, q[1]+3.5, 10, figMuted, "end", "400", frNum(w, 1)))
 	}
-	b.WriteString(sTxt(left-8, bottom+22, 10, figMuted, "end", "400", "taux servi (%)"))
+	b.WriteString(sTxt(left-8, top-6, 10, figMuted, "end", "400", "taux servi (%)"))
 
 	type node struct {
 		p, cape float64
@@ -214,7 +229,7 @@ func figCapeContracyclique() string {
 		anchor  string
 	}
 	base := node{1.50, 30, "aujourd'hui", 0, -16, "middle"}
-	krach := node{1.05, 21, "krach", -11, -30, "end"}
+	krach := node{1.05, 21, "krach", 0, -38, "middle"}
 	boom := node{2.10, 38, "euphorie", 0, 20, "middle"}
 
 	bw := capeRate(base.cape)
@@ -271,7 +286,7 @@ func gompertzCredit(age float64) float64 { return math.Exp((age-91)/10) / 10 * 1
 func figCreditsMortalite() string {
 	const (
 		aLo, aHi = 60.0, 92.0
-		vMax     = 10.0
+		vMax     = 12.0
 	)
 	m := mapper(aLo, aHi, 0, vMax, 76, 600, 286, 76)
 	y := func(v float64) float64 { return m(aLo, v)[1] }
@@ -283,7 +298,7 @@ func figCreditsMortalite() string {
 	b.WriteString(plateDeck(
 		"ce que la mortalité du groupe verse aux survivants, en % du capital et par an"))
 
-	for _, g := range []float64{0, 2, 4, 6, 8, 10} {
+	for _, g := range []float64{0, 2, 4, 6, 8, 10, 12} {
 		gy := y(g)
 		col := figGrid
 		if g == 0 {
@@ -310,7 +325,7 @@ func figCreditsMortalite() string {
 	b.WriteString(sTxt(82, (y(2.5)+y(3.5))/2+3.5, 10.5, figBlue, "start", "600",
 		"la prime de risque cédée : 2,5 à 3,5 %/an"))
 
-	// The credit curve, drawn while it fits the frame.
+	// The credit curve, drawn all the way to 92 years.
 	var pts [][2]float64
 	for a := aLo; a <= aHi+0.01; a += 0.5 {
 		v := gompertzCredit(a)
@@ -327,20 +342,29 @@ func figCreditsMortalite() string {
 		p := m(a, v)
 		fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="3.8" fill="%s" stroke="#fffdf9" stroke-width="1.6"/>`,
 			p[0], p[1], figDeep)
-		b.WriteString(mTxt(p[0]-8, p[1]-8, 10.5, figDeep, "end", "600", frNum(v, 1)+" %"))
+		if a == 75 {
+			b.WriteString(mTxt(p[0]+8, p[1]+14, 10.5, figDeep, "start", "600", frNum(v, 1)+" %"))
+		} else {
+			b.WriteString(mTxt(p[0]-8, p[1]-8, 10.5, figDeep, "end", "600", frNum(v, 1)+" %"))
+		}
 	}
 	last := pts[len(pts)-1]
-	b.WriteString(mTxt(last[0]-8, last[1]+6, 10, figAccent, "end", "600", "11 % à 92 ans"))
+	fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="3.8" fill="%s" stroke="#fffdf9" stroke-width="1.6"/>`,
+		last[0], last[1], figAccent)
+	b.WriteString(mTxt(last[0]-10, last[1]+4, 10, figAccent, "end", "600",
+		fmt.Sprintf("%s %% à 92 ans", frNum(gompertzCredit(92), 1))))
 
 	for _, a := range []float64{60, 65, 70, 75, 80, 85, 90} {
 		b.WriteString(mTxt(x(a), 304, 10, figMuted, "middle", "400", fmt.Sprintf("%.0f", a)))
 	}
 	b.WriteString(sTxt(338, 324, 11, figMuted, "middle", "400", "âge à l'achat de la rente"))
-	b.WriteString(sTxt(24, 348, 10.5, figMuted, "start", "400",
-		"À 65 ans, convertir un portefeuille en rente cède trois points de prime pour en toucher moins d'un."))
-	b.WriteString(sTxt(24, 364, 10.5, figMuted, "start", "400",
+	b.WriteString(sTxt(24, 348, 10, figMuted, "start", "400",
+		"À 65 ans, convertir un portefeuille de croissance cède trois points de prime pour toucher moins d'un point."))
+	b.WriteString(sTxt(24, 363, 10, figMuted, "start", "400",
 		"Après 80 ans, aucun portefeuille prudent ne réplique ce que verse la mortalité du groupe."))
-	return svg(640, 380, b.String())
+	b.WriteString(sTxt(24, 378, 9.5, figMuted, "start", "400",
+		"Courbe brute : chargements assureur (8-15 %) et inflation sur rente nominale retardent le croisement ; substituer des obligations l'avance."))
+	return svg(640, 394, b.String())
 }
 
 // --- The decision, as the narrowing procedure it is ---
@@ -392,8 +416,8 @@ func figArbreDecision() string {
 			b.WriteString(arrow(320, ty+hRow+1, 320, ty+hRow+gap-1, figMuted, 1.4, ""))
 		}
 	}
-	b.WriteString(sTxt(24, top+5*(hRow+gap)+16, 10.5, figMuted, "start", "400",
-		"Les trois premières étapes se font sans simulateur. Les deux dernières tiennent en une séance."))
+	b.WriteString(sTxt(24, top+5*(hRow+gap)+16, 10, figMuted, "start", "400",
+		"Étapes 1 et 3 sans simulateur ; étape 2 sur un coin de table puis vérifiée en simulation ; étape 5 en une séance."))
 	return svg(640, int(top+5*(hRow+gap))+30, b.String())
 }
 
@@ -500,14 +524,24 @@ func figDeuxThermometres() string {
 			bp, ap := y(s.before), y(s.after)
 			fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="4" fill="none" stroke="%s" stroke-width="1.8"/>`,
 				s.cx, bp, figMuted)
-			b.WriteString(mTxt(s.cx+32, bp+3.5, 9.5, figMuted, "start", "400", frNum(s.before, s.dec)))
 			col := figGood
 			if s.cut {
 				col = figBad
 			}
-			b.WriteString(arrow(s.cx, bp+math.Copysign(7, ap-bp), s.cx, ap-math.Copysign(6, ap-bp), col, 1.8, ""))
+			if math.Abs(ap-bp) > 13 {
+				b.WriteString(arrow(s.cx, bp+math.Copysign(7, ap-bp), s.cx, ap-math.Copysign(6, ap-bp), col, 1.8, ""))
+			}
 			fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="4.6" fill="%s"/>`, s.cx, ap, col)
-			b.WriteString(mTxt(s.cx+32, ap+3.5, 10, col, "start", "600", frNum(s.after, s.dec)))
+			bLabY, aLabY := bp+3.5, ap+3.5
+			if math.Abs(ap-bp) < 13 {
+				if ap < bp {
+					aLabY, bLabY = ap+0.5, bp+6.5
+				} else {
+					bLabY, aLabY = bp+0.5, ap+6.5
+				}
+			}
+			b.WriteString(mTxt(s.cx+32, bLabY, 9.5, figMuted, "start", "400", frNum(s.before, s.dec)))
+			b.WriteString(mTxt(s.cx+32, aLabY, 10, col, "start", "600", frNum(s.after, s.dec)))
 			// the instrument, and what it decides
 			l1, l2 := wrapTwo(s.unit, 18)
 			b.WriteString(sTxt(s.cx, 322, 10, figSoft, "middle", "600", l1))
@@ -560,7 +594,7 @@ func smoothingPaths() (raw, yale, corridor []float64, endWealth [3]float64) {
 func figPourcentageLissages() string {
 	raw, yale, corridor, end := smoothingPaths()
 	const (
-		x0, x1     = 76.0, 520.0
+		x0, x1     = 76.0, 496.0
 		yTop, yBot = 96.0, 268.0
 		vLo, vHi   = 26.0, 58.0
 		lean       = 45.0 // 80 % of the plan, the article's admissibility bar
@@ -591,8 +625,8 @@ func figPourcentageLissages() string {
 		dy    float64 // where the end label sits, the three ends being close
 	}
 	all := []series{
-		{corridor, figBlue, "corridor borné", "corridor", -12},
-		{yale, figAccent, "règle de Yale", "Yale", 14},
+		{corridor, figBlue, "corridor (+5/−2,5 %)", "corridor", -12},
+		{yale, figAccent, "Yale (70/30)", "Yale", 14},
 		{raw, figBad, "pourcentage brut", "brut", -16},
 	}
 	for _, s := range all {
@@ -735,8 +769,8 @@ const capeFirstYear = 1881
 func figCapeDepuis1881() string {
 	const (
 		x0, x1     = 76.0, 596.0
-		yTop, yBot = 88.0, 270.0
-		vLo, vHi   = 2.0, 12.0
+		yTop, yBot = 88.0, 276.0
+		vLo, vHi   = 1.0, 12.0
 	)
 	n := len(capeJanuaries) - 1
 	x := func(year int) float64 { return x0 + float64(year-capeFirstYear)/float64(n)*(x1-x0) }
@@ -750,13 +784,14 @@ func figCapeDepuis1881() string {
 
 	for _, g := range []float64{2, 4, 6, 8, 10, 12} {
 		gy := y(g)
-		col := figGrid
 		if g == 4 {
-			col = figRule
+			b.WriteString(dashLine(x0, gy, x1, gy, figSoft, 1.2, "4 3"))
+		} else {
+			b.WriteString(line(x0, gy, x1, gy, figGrid, 1))
 		}
-		b.WriteString(line(x0, gy, x1, gy, col, 1))
 		b.WriteString(mTxt(x0-8, gy+3.5, 10, figMuted, "end", "400", fmt.Sprintf("%.0f", g)))
 	}
+	b.WriteString(line(x0, yBot, x1, yBot, figRule, 1))
 	b.WriteString(sTxt(x0+8, y(4)+15, 10, figMuted, "start", "400", "les 4 % de Bengen"))
 
 	pts := make([][2]float64, len(capeJanuaries))
@@ -778,12 +813,12 @@ func figCapeDepuis1881() string {
 		note   string
 	}
 	for _, m := range []mark{
-		{1921, 16, "end", -8, "l'après-guerre : CAPE 5"},
-		{1929, 16, "middle", 0, "la bulle de 1929"},
-		{1966, 16, "middle", 0, "le pire millésime"},
+		{1921, 4, "start", 10, "l'après-guerre : CAPE 5"},
+		{1929, 15, "middle", 0, "la bulle de 1929"},
+		{1966, 15, "middle", 0, "le pire millésime"},
 		{1982, -16, "start", 8, "la fin de la stagflation"},
-		{2000, 16, "end", -8, "la bulle internet"},
-		{2026, -14, "end", -6, ""},
+		{2000, 15, "middle", 0, "la bulle internet"},
+		{2026, -20, "end", 2, ""},
 	} {
 		v := capeRate(capeJanuaries[m.year-capeFirstYear])
 		p := [2]float64{x(m.year), y(math.Min(v, vHi))}
@@ -791,12 +826,12 @@ func figCapeDepuis1881() string {
 			p[0], p[1], figDeep)
 		b.WriteString(mTxt(p[0]+m.dx, p[1]+m.dy, 10.5, figDeep, m.anchor, "600", frNum(v, 1)+" %"))
 		if m.note != "" {
-			b.WriteString(sTxt(p[0]+m.dx, p[1]+m.dy+13, 9.5, figMuted, m.anchor, "400", m.note))
+			b.WriteString(sTxt(p[0]+m.dx, p[1]+m.dy+12, 9.5, figMuted, m.anchor, "400", m.note))
 		}
 	}
 
 	for _, yr := range []int{1881, 1900, 1920, 1940, 1960, 1980, 2000, 2026} {
-		b.WriteString(mTxt(x(yr), 290, 10, figMuted, "middle", "400", fmt.Sprintf("%d", yr)))
+		b.WriteString(mTxt(x(yr), 294, 10, figMuted, "middle", "400", fmt.Sprintf("%d", yr)))
 	}
 	b.WriteString(sTxt(24, 320, 10.5, figMuted, "start", "400",
 		"La règle n'a presque jamais dit 4 %. Elle a dit 11,5 % en 1921 et 2,9 % en 2000, parce que le taux soutenable"))
@@ -865,7 +900,9 @@ func figRichesseTotale() string {
 		"La pension n'arrive que dans dix-huit ans, mais elle est quasi certaine : en tenir compte dès"))
 	b.WriteString(sTxt(24, 336, 10.5, figMuted, "start", "400",
 		"aujourd'hui, le pont financé, c'est le lissage de Modigliani. Et le legs cesse d'être un résidu."))
-	return svg(640, 350, b.String())
+	b.WriteString(sTxt(24, 353, 9.5, figMuted, "start", "400",
+		"Simplification à taux unique (g = 3,2 % réel) : actualisée au taux sans risque réel de 1 %, la pension pèserait ~438 k€."))
+	return svg(640, 368, b.String())
 }
 
 // --- The two floors: what has to be covered, and who covers it ---
@@ -893,7 +930,7 @@ func figEtagesDuPlancher() string {
 	b.WriteString(bar(lx, 0, 38, figWash))
 	b.WriteString(bar(lx, 38, 50, figBlueWash))
 	b.WriteString(sTxt(lx, y(19)+4, 11, figSoft, "middle", "600", "le plancher, 38"))
-	b.WriteString(sTxt(lx, y(44)+4, 10.5, figBlue, "middle", "600", "le confort, 12"))
+	b.WriteString(sTxt(lx, y(44)+4, 10.5, figBlue, "middle", "600", "surplus confort, 12"))
 	b.WriteString(sTxt(lx, yTop-22, 11, figInk, "middle", "600", "Ce qu'il faut chaque année"))
 
 	// right: who pays for it, in the order safety-first prescribes
@@ -922,7 +959,7 @@ func figEtagesDuPlancher() string {
 
 	// what is left exposed, which is the real product of the operation
 	b.WriteString(sTxt(24, yBase+28, 10.5, figMuted, "start", "400",
-		"Le portefeuille de 874 k€ restant ne finance plus que 12 k€ par an, soit un taux de retrait de 1,4 %."))
+		"Le portefeuille de 839 k€ restant (prime ~261 k€ à 4,6 %) ne finance que 12 k€/an, soit 1,4 %."))
 	b.WriteString(sTxt(24, yBase+44, 10.5, figMuted, "start", "400",
 		"La variabilité n'a plus de prise sur le plancher : elle ne peut plus toucher qu'aux voyages."))
 	return svg(640, int(yBase)+58, b.String())
@@ -955,7 +992,7 @@ func figHierarchieAttention() string {
 	}
 	rows := []row{
 		{"Le taux initial", "4,5 % au lieu de 3,7 % en marché cher", 5, 10, figBad},
-		{"La pension oubliée", "un flux futur non compté", 3, 8, figBad},
+		{"La pension oubliée", "flux futur omis (erreur prudente)", 3, 8, figBlue},
 		{"Les dépenses sous-estimées", "10 % de budget en moins que la réalité", 3, 6, figAccent},
 		{"Le choix de la règle", "entre deux bonnes règles bien calibrées", 1, 3, figGood},
 	}
@@ -976,10 +1013,10 @@ func figHierarchieAttention() string {
 	b.WriteString(arrow(x(0), y+1, x(10.4), y+1, figDeep, 2.4, "6 4"))
 	b.WriteString(sTxt(x(5), y+18, 10.5, figDeep, "middle", "600", "incalculable"))
 
-	b.WriteString(sTxt(24, 330, 10.5, figMuted, "start", "400",
-		"L'ordre de la liste est l'ordre du travail. Le choix fin entre deux finalistes arrive en dernier, sereinement,"))
-	b.WriteString(sTxt(24, 346, 10.5, figMuted, "start", "400",
-		"parce qu'à ce stade on ne peut plus beaucoup se tromper."))
+	b.WriteString(sTxt(24, 330, 10, figMuted, "start", "400",
+		"Les trois premières barres dominent (entrées d'abord puis taux initial ; la pension omise joue dans le sens prudent)."))
+	b.WriteString(sTxt(24, 346, 10, figMuted, "start", "400",
+		"Le choix fin entre deux finalistes arrive en dernier, sereinement, parce qu'à ce stade on ne peut plus beaucoup se tromper."))
 	return svg(640, 360, b.String())
 }
 
@@ -987,9 +1024,9 @@ func figHierarchieAttention() string {
 
 func figVpwTestDePerte() string {
 	const (
-		yBase    = 288.0
-		yTop     = 100.0
-		vMax     = 78.0
+		yBase    = 304.0
+		yTop     = 94.0
+		vMax     = 76.0
 		confort  = 52.0
 		plancher = 38.0
 	)
@@ -999,7 +1036,7 @@ func figVpwTestDePerte() string {
 	b.WriteString(plateHead("le test de tolérance à la perte",
 		"Le même choc, avec et sans le pont de pension"))
 	b.WriteString(plateDeck(
-		"un couple de 47 ans, 1,6 M€ en 60/40, pensions de 21,6 k€ à 67 ans ; revenu servi, k€ par an"))
+		"couple de 47 ans, 1,6 M€ (60/40 sans pont ; 47 % d'actions avec pont obligataire), pensions 21,6 k€ à 67 ans ; k€/an"))
 	b.WriteString(sTxt(24, 78, 10.5, figMuted, "start", "400",
 		"pointillé bleu : le confort visé, 52 ; pointillé brun : le plancher, 38"))
 
@@ -1042,17 +1079,19 @@ func figVpwTestDePerte() string {
 			col = figBad
 		}
 		lbl := frNum(total, 1)
-		fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="16" fill="#fffdf9"/>`,
-			c.cx-float64(len(lbl))*4, y(total)-23, float64(len(lbl))*8)
-		b.WriteString(mTxt(c.cx, y(total)-10, 12, col, "middle", "600", lbl))
+		dy := -8.0
+		if total < confort && total > plancher {
+			dy = -5.0 // sits cleanly below the dashed comfort line without touching it
+		}
+		b.WriteString(mTxt(c.cx, y(total)+dy, 11.5, col, "middle", "600", lbl))
 		b.WriteString(sTxt(c.cx, yBase+18, 10.5, figMuted, "middle", "400", c.label))
 	}
 	b.WriteString(line(72, yBase, 600, yBase, figRule, 1))
-	b.WriteString(sTxt(200, yBase+38, 11, figInk, "middle", "600", "Avec le pont de pension"))
-	b.WriteString(sTxt(200, yBase+52, 10.5, figGood, "middle", "600", "le choc laisse le ménage au-dessus du confort"))
-	b.WriteString(sTxt(480, yBase+38, 11, figInk, "middle", "600", "Sans le pont"))
-	b.WriteString(sTxt(480, yBase+52, 10.5, figBad, "middle", "600", "le même choc passe sous le confort"))
-	b.WriteString(line(340, 96, 340, yBase+56, figRule, 1))
+	b.WriteString(sTxt(200, yBase+38, 11, figInk, "middle", "600", "Avec le pont de pension (47 % actions)"))
+	b.WriteString(sTxt(200, yBase+52, 10, figGood, "middle", "600", "le choc reste au-dessus du confort (52)"))
+	b.WriteString(sTxt(480, yBase+38, 11, figInk, "middle", "600", "Sans le pont (60 % actions)"))
+	b.WriteString(sTxt(480, yBase+52, 10, figBad, "middle", "600", "sous le confort (52), au-dessus du plancher (38)"))
+	b.WriteString(line(340, 94, 340, yBase+56, figRule, 1))
 	return svg(640, int(yBase)+66, b.String())
 }
 
@@ -1072,8 +1111,8 @@ const bengenVintageFirst = 1954
 
 func figBengenMillesimes() string {
 	const (
-		x0, x1     = 76.0, 500.0
-		yTop, yBot = 100.0, 280.0
+		x0, x1     = 76.0, 492.0
+		yTop, yBot = 104.0, 280.0
 		vMax       = 6000.0
 		start      = 600.0
 	)
@@ -1085,7 +1124,7 @@ func figBengenMillesimes() string {
 	b.WriteString(plateHead("le legs qu'on ne choisit pas",
 		"Trente-trois départs, deux pathologies opposées, une seule règle"))
 	b.WriteString(plateDeck(
-		"600 000 € et 24 000 € par an indexés, tenus quarante ans : ce qui restait à l'arrivée, en k€ réels"))
+		"600 k€ et 24 k€/an indexés, tenus quarante ans : capital final réel, en M€ (1× = 600 k€)"))
 	b.WriteString(sTxt(24, 78, 10.5, figMuted, "start", "400",
 		"un point par année de départ, de 1954 à 1986, sur le 60/40 américain du livre"))
 
@@ -1098,14 +1137,14 @@ func figBengenMillesimes() string {
 		b.WriteString(line(x0, gy, x1, gy, col, 1))
 		b.WriteString(mTxt(x0-8, gy+3.5, 10, figMuted, "end", "400", fmt.Sprintf("%.0f", g/1000)))
 	}
-	b.WriteString(mTxt(x0-8, yTop-8, 9.5, figMuted, "end", "400", "M€"))
+	b.WriteString(mTxt(x0-8, yTop-10, 9.5, figMuted, "end", "400", "M€"))
 
-	// The capital the household started with, the line that separates dying
-	// poorer from dying richer than one began.
+	// The capital the household started with, placed over the empty 1962-1973 band.
 	b.WriteString(dashLine(x0, y(start), x1, y(start), figDeep, 1.2, "4 3"))
-	b.WriteString(sTxt(x0+4, y(start)-6, 9.5, figDeep, "start", "400", "la mise de départ, 600 k€"))
+	b.WriteString(sTxt(x(1967-bengenVintageFirst), y(start)-8, 9.5, figDeep, "middle", "400",
+		"mise de départ : 600 k€ (1×)"))
 
-	ruined, rich := 0, 0
+	ruined, middle, rich := 0, 0, 0
 	for i, v := range bengenVintages {
 		px, py := x(i), y(v)
 		switch {
@@ -1117,10 +1156,22 @@ func figBengenMillesimes() string {
 			rich++
 			fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="4" fill="%s"/>`, px, py, figAccent)
 		default:
+			middle++
 			fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="3.4" fill="none" stroke="%s" stroke-width="1.6"/>`,
 				px, py, figSoft)
 		}
 	}
+
+	// Symbol legend, sitting in the wide-open upper-left quadrant above 4 M€.
+	ly := 120.0
+	b.WriteString(line(90-3.5, ly-3.5, 90+3.5, ly+3.5, figBad, 1.8))
+	b.WriteString(line(90-3.5, ly+3.5, 90+3.5, ly-3.5, figBad, 1.8))
+	b.WriteString(sTxt(99, ly+3.5, 9.5, figSoft, "start", "400", fmt.Sprintf("épuisé (%d)", ruined)))
+	fmt.Fprintf(&b, `<circle cx="176" cy="%.1f" r="3.4" fill="none" stroke="%s" stroke-width="1.6"/>`, ly, figSoft)
+	b.WriteString(sTxt(185, ly+3.5, 9.5, figSoft, "start", "400", fmt.Sprintf("0 à 3× la mise (%d)", middle)))
+	fmt.Fprintf(&b, `<circle cx="300" cy="%.1f" r="4" fill="%s"/>`, ly, figAccent)
+	b.WriteString(sTxt(309, ly+3.5, 9.5, figSoft, "start", "400", fmt.Sprintf("> 3× la mise (%d)", rich)))
+
 	for _, yr := range []int{1954, 1960, 1966, 1972, 1978, 1986} {
 		b.WriteString(mTxt(x(yr-bengenVintageFirst), 298, 10, figMuted, "middle", "400", fmt.Sprintf("%d", yr)))
 	}
@@ -1128,9 +1179,9 @@ func figBengenMillesimes() string {
 
 	// The same thirty-three numbers, read as a distribution rather than as a
 	// history: the right margin is the marginal of the scatter.
-	const mx = 552.0
+	const mx = 534.0
 	b.WriteString(line(mx, yTop, mx, yBot, figRule, 1))
-	b.WriteString(sTxt(mx-8, yTop-10, 10, figMuted, "end", "400", "la même chose, triée"))
+	b.WriteString(sTxt(mx+14, yTop-10, 10, figMuted, "middle", "400", "les 33 issues, triées"))
 	sorted := append([]float64(nil), bengenVintages...)
 	sort.Float64s(sorted)
 	for _, v := range sorted {
@@ -1143,14 +1194,15 @@ func figBengenMillesimes() string {
 		b.WriteString(line(mx, y(v), mx+w, y(v), col, 1.6))
 	}
 	med := sorted[len(sorted)/2]
-	b.WriteString(line(mx-6, y(med), mx+26, y(med), figDeep, 2))
-	b.WriteString(mTxt(mx+32, y(med)+3.5, 10.5, figDeep, "start", "600", frNum(med, 0)))
-	b.WriteString(sTxt(mx+32, y(med)+16, 10, figDeep, "start", "400", "le médian"))
+	b.WriteString(line(mx-6, y(med), mx+24, y(med), figDeep, 2))
+	b.WriteString(mTxt(mx+28, y(med)+3.5, 10.5, figDeep, "start", "600", frNum(med, 0)+" k€"))
+	b.WriteString(sTxt(mx+28, y(med)+16, 9.5, figDeep, "start", "400",
+		fmt.Sprintf("médian (%s×)", frNum(med/start, 1))))
 
 	b.WriteString(sTxt(24, 344, 10.5, figMuted, "start", "400", fmt.Sprintf(
 		"%d départs sur %d finissent à zéro, et ils sont tous voisins : c'est la même mauvaise décennie.", ruined, len(bengenVintages))))
 	b.WriteString(sTxt(24, 360, 10.5, figMuted, "start", "400", fmt.Sprintf(
-		"%d autres laissent plus de trois fois la mise, jusqu'à neuf fois. Le médian, lui, rend le capital intact.", rich)))
+		"%d restent entre 0 et 3× (médian %s k€), %d laissent plus de 3×, jusqu'à neuf fois la mise.", middle, frNum(med, 0), rich)))
 	b.WriteString(plateConclusion(376,
 		"La règle ne choisit pas entre ses deux pathologies, et vous non plus : c'est le tirage qui décide."))
 	return svg(640, 390, b.String())
@@ -1160,24 +1212,25 @@ func figBengenMillesimes() string {
 
 func figFamillesInformation() string {
 	type family struct {
-		name  string
-		rules string
-		hears [4]int // 0 = no, 1 = some rules of the family, 2 = yes
-		gov   int    // 1 to 4
+		name   string
+		rules1 string
+		rules2 string
+		hears  [4]int // 0 = no, 1 = some rules of the family, 2 = yes
+		gov    int    // 1 to 4
 	}
 	fams := []family{
-		{"Fixe", "Bengen et ses amendements", [4]int{0, 0, 0, 0}, 1},
-		{"Proportionnelle", "pourcentage fixe, VPW", [4]int{2, 1, 0, 0}, 2},
-		{"À garde-fous", "Guyton-Klinger, corridor Vanguard, guardrails par risque", [4]int{2, 1, 0, 1}, 3},
-		{"Actuarielle", "ABW, TPAW, règles CAPE", [4]int{2, 2, 2, 2}, 4},
+		{"Fixe", "Bengen (fixe pur)", "", [4]int{0, 0, 0, 0}, 1},
+		{"Proportionnelle", "pourcentage fixe, VPW,", "règles CAPE", [4]int{2, 1, 1, 1}, 2},
+		{"À garde-fous", "Guyton-Klinger, corridor Vanguard,", "guardrails par risque", [4]int{2, 1, 1, 1}, 3},
+		{"Actuarielle", "ABW, TPAW", "", [4]int{2, 2, 1, 2}, 4},
 	}
 	cols := []string{"le portefeuille", "l'horizon restant", "les valorisations", "les flux futurs"}
 
 	const (
 		lx   = 24.0  // where the family name starts
-		cx0  = 250.0 // first information column
-		step = 74.0
-		gx   = 560.0 // the governance gauge
+		cx0  = 272.0 // first information column, clear of wrapped labels
+		step = 68.0
+		gx   = 574.0 // the governance gauge
 	)
 	var b strings.Builder
 	b.WriteString(plateHead("la carte des familles",
@@ -1196,23 +1249,27 @@ func figFamillesInformation() string {
 	b.WriteString(sTxt(gx, 108, 10, figMuted, "middle", "400", "exigée"))
 
 	for i, f := range fams {
-		y := 138.0 + float64(i)*44
-		b.WriteString(line(lx, y+22, 600, y+22, figGrid, 1))
+		y := 138.0 + float64(i)*50
+		b.WriteString(line(lx, y+30, 616, y+30, figGrid, 1))
 		b.WriteString(sTxt(lx, y, 11.5, figInk, "start", "600", f.name))
-		b.WriteString(sTxt(lx, y+14, 10, figMuted, "start", "400", f.rules))
+		b.WriteString(sTxt(lx, y+13, 9.5, figMuted, "start", "400", f.rules1))
+		if f.rules2 != "" {
+			b.WriteString(sTxt(lx, y+24, 9.5, figMuted, "start", "400", f.rules2))
+		}
+		cy := y + 6
 		for k, h := range f.hears {
 			cx := cx0 + float64(k)*step
 			switch h {
 			case 2:
-				fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="6" fill="%s"/>`, cx, y+2, figAccent)
+				fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="6" fill="%s"/>`, cx, cy, figAccent)
 			case 1:
 				fmt.Fprintf(&b, `<path d="M %.1f,%.1f A 6,6 0 0,1 %.1f,%.1f Z" fill="%s"/>`,
-					cx, y-4, cx, y+8, figAccent)
+					cx, cy-6, cx, cy+6, figAccent)
 				fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="6" fill="none" stroke="%s" stroke-width="1.4"/>`,
-					cx, y+2, figAccent)
+					cx, cy, figAccent)
 			default:
 				fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="6" fill="none" stroke="%s" stroke-width="1.4"/>`,
-					cx, y+2, figRule)
+					cx, cy, figRule)
 			}
 		}
 		for k := 0; k < 4; k++ {
@@ -1221,22 +1278,22 @@ func figFamillesInformation() string {
 				col = figDeep
 			}
 			fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="7" height="14" rx="1.5" fill="%s"/>`,
-				gx-18+float64(k)*10, y-5, col)
+				gx-18+float64(k)*10, cy-7, col)
 		}
 	}
 
 	// The fifth family does not sit on the same ladder, and the article says so.
-	const y5 = 320.0
+	const y5 = 350.0
 	fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="52" rx="6" fill="%s"/>`,
-		lx, y5-18, 600-lx, figWash)
+		lx, y5-18, 616-lx, figWash)
 	b.WriteString(sTxt(lx+14, y5, 11.5, figInk, "start", "600", "Par plancher garanti"))
 	b.WriteString(sTxt(lx+14, y5+14, 10, figMuted, "start", "400", "rentes viagères, échelle de linkers, rachats de trimestres"))
 	b.WriteString(sTxt(lx+14, y5+28, 10.5, figDeep, "start", "600",
 		"n'écoute rien non plus, mais sort le plancher du portefeuille : elle change de terrain, pas de place sur la carte"))
 
-	b.WriteString(sTxt(24, 396, 10.5, figMuted, "start", "400",
+	b.WriteString(sTxt(24, 424, 10.5, figMuted, "start", "400",
 		"Les colonnes se remplissent de haut en bas, et la jauge de droite avec elles. C'est tout l'arbitrage de la partie :"))
-	b.WriteString(sTxt(24, 412, 10.5, figMuted, "start", "400",
+	b.WriteString(sTxt(24, 440, 10.5, figMuted, "start", "400",
 		"le gain de position se mesure, le coût se paie en discipline, et une règle abandonnée ne vaut plus rien."))
-	return svg(640, 426, b.String())
+	return svg(640, 454, b.String())
 }

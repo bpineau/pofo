@@ -103,13 +103,19 @@ func TestDeuxLecturesPlateRenders(t *testing.T) {
 	for _, want := range []string{
 		">Ce que voit le retraité<", ">Ce que voit le plan<",
 		">4,0 %<", ">8,2 %<", // where the rate starts and where it turns
-		">1966<", ">1975<", ">1994<",
+		">1966<", ">1975<", ">1995<",
 		">40 k€<",
-		">le dernier virement tombe en 1994<",
+		">dernier versement partiel en 1994 (39,6 k€), zéro en 1995<",
+		">dernier versement partiel en 1994, zéro en 1995<",
+		">zone teintée : taux courant > 8 % (franchi dès 1975)<",
+		"Ibbotson de Bengen, le départ de 1966 tenait 33 ans",
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate does not draw %q", want)
 		}
+	}
+	if strings.Contains(svg, "plus rien à retirer en 1994") {
+		t.Error("off-by-one regression: 1994 still pays 39,6 k€, zero starts in 1995")
 	}
 	// One bar per paid year, the empty last one excepted.
 	paid := 0

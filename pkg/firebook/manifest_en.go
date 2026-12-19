@@ -24,7 +24,6 @@ var CategoriesEN = []Category{
 			{Slug: "the-4-percent-rule", Title: "The 4% rule in ten minutes", Blurb: "Where it came from, what it says exactly, and why it is only a starting point.", Source: "la-regle-des-4-pourcents"},
 			{Slug: "how-much-you-need", Title: "How much you need", Blurb: "From the annual budget to the capital target: 25x, 28x, 33x, and everything that moves the multiple.", Source: "combien-il-vous-faut"},
 			{Slug: "the-three-phases", Title: "Accumulation, transition, withdrawal: the three lives of a FIRE plan", Blurb: "What changes in each phase, what to optimize there, and the moves that carry you from one to the next.", Source: "les-trois-phases"},
-			{Slug: "using-the-fire-simulator", Title: "Using the FIRE simulator", Blurb: "The full manual: the sections in reading order, every control in the parameters panel, and the classic ways to misuse it.", Source: "utiliser-la-page-fire"},
 			{Slug: "ten-plan-wrecking-mistakes", Title: "The ten mistakes that wreck a FIRE plan", Blurb: "The most common traps, from an unrealistic rate to forgetting taxes, and how to steer clear of them.", Source: "erreurs-classiques-fire"},
 		},
 	},
@@ -113,10 +112,10 @@ var CategoriesEN = []Category{
 		Blurb: "The shock absorbers of a plan: the cash buffer and its rules, buckets demystified, ladders, and the protections around your wealth.",
 		Articles: []Article{
 			{Slug: "cash-buffer", Title: "The cash buffer: size, cost, and what it is really for", Blurb: "The instinct is right, the arithmetic is stubborn (plus or minus 0.5 points), and the real value lies elsewhere: no panic, permission to spend, a household that can run the plan.", Source: "cash-buffer"},
+			{Slug: "refilling-the-buffer", Title: "Drawing on a buffer and refilling it: the rules that work", Blurb: "The drawdown trigger, refilling in calm weather, the one absolute prohibition, and the melting buffer that beats the permanent one.", Source: "recharger-ou-pas"},
 			{Slug: "enhanced-cash", Title: "Enhanced cash: money market funds, T-bills and AAA CLOs", Blurb: "What to fill the short sleeve with: the rungs measured, AAA CLOs taken apart, and the three-layer assembly rule.", Source: "cash-ameliore"},
 			{Slug: "the-bucket-strategy", Title: "The bucket strategy: the promise, and the case against it", Blurb: "An allocation in disguise plus flows that are either rebalancing or timing: the fair trial, and the clean version.", Source: "strategie-buckets"},
 			{Slug: "bond-ladders", Title: "Bond ladders (and the ladder of linkers)", Blurb: "The matching that cancels interest-rate risk: the bridge to your pension, a floor backed by contract, and how to build one at retail with Treasuries, TIPS and defined-maturity ETFs.", Source: "echelle-obligataire"},
-			{Slug: "refilling-the-buffer", Title: "Drawing on a buffer and refilling it: the rules that work", Blurb: "The drawdown trigger, refilling in calm weather, the one absolute prohibition, and the melting buffer that beats the permanent one.", Source: "recharger-ou-pas"},
 			{Slug: "real-estate-in-retirement", Title: "Real estate in a FIRE plan (your home, and rentals)", Blurb: "Phantom rent and double counting, a rental counted as a discounted flow, the sell-or-keep call, and REITs and reverse mortgages in their place.", Source: "immobilier-en-retrait"},
 			{Slug: "leverage-and-margin", Title: "Leverage, margin and borrowing against your portfolio (advanced)", Blurb: "Why leverage changes sign in retirement, the only three defensible uses, and the five non-negotiable rules.", Source: "levier-et-marges"},
 		},
@@ -171,6 +170,7 @@ var CategoriesEN = []Category{
 		Articles: []Article{
 			{Slug: "glossary", Title: "The FIRE and withdrawal glossary", Blurb: "Every term in the book and in the forum jargon, defined and linked to its chapter: read straight through, an alphabetical summary of the whole book.", Source: "lexique"},
 			{Slug: "the-library", Title: "The library: sites, papers, books, tools", Blurb: "Every reference annotated (why to read it, where to get it), the official sources, and three reading paths.", Source: "bibliotheque"},
+			{Slug: "using-the-fire-simulator", Title: "Using the FIRE simulator", Blurb: "The full manual: the sections in reading order, every control in the parameters panel, and the classic ways to misuse it.", Source: "utiliser-la-page-fire"},
 			{Slug: "under-the-hood", Title: "Under the hood: how the simulator computes this book", Blurb: "The data, the central model's pipeline, the six columns, the month-by-month core, the limits it owns up to, and how to check it yourself.", Source: "la-machine-pofo"},
 		},
 	},
@@ -208,7 +208,6 @@ var plannedEN = []enPlan{
 	{EN: "the-4-percent-rule", FR: "la-regle-des-4-pourcents"},
 	{EN: "how-much-you-need", FR: "combien-il-vous-faut"},
 	{EN: "the-three-phases", FR: "les-trois-phases"},
-	{EN: "using-the-fire-simulator", FR: "utiliser-la-page-fire"},
 	{EN: "ten-plan-wrecking-mistakes", FR: "erreurs-classiques-fire"},
 	// II. The science of withdrawal
 	{EN: "the-trinity-study", FR: "etude-trinity"},
@@ -267,10 +266,10 @@ var plannedEN = []enPlan{
 	{EN: "return-stacking", FR: "return-stacking"},
 	// VI. Buffers and protections
 	{EN: "cash-buffer", FR: "cash-buffer"},
+	{EN: "refilling-the-buffer", FR: "recharger-ou-pas"},
 	{EN: "enhanced-cash", FR: "cash-ameliore"},
 	{EN: "the-bucket-strategy", FR: "strategie-buckets"},
 	{EN: "bond-ladders", FR: "echelle-obligataire"},
-	{EN: "refilling-the-buffer", FR: "recharger-ou-pas"},
 	{EN: "real-estate-in-retirement", FR: "immobilier-en-retrait"},
 	{EN: "leverage-and-margin", FR: "levier-et-marges"},
 	// VII. Inflation
@@ -300,6 +299,7 @@ var plannedEN = []enPlan{
 	// XI. References
 	{EN: "glossary", FR: "lexique"},
 	{EN: "the-library", FR: "bibliotheque"},
+	{EN: "using-the-fire-simulator", FR: "utiliser-la-page-fire"},
 	{EN: "under-the-hood", FR: "la-machine-pofo"},
 }
 

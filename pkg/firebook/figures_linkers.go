@@ -77,7 +77,7 @@ func figLinkersEchelle() string {
 	b.WriteString(plateHead("l'échelle indexée",
 		"Ce que finance une échelle de linkers, selon le taux réel et l'horizon"))
 	b.WriteString(plateDeck(
-		"Retrait annuel réel d'une échelle entièrement consommée : r / (1 − (1+r)^−N), en % du capital"))
+		"Retrait annuel réel avant impôts (échelle consommée) : r / (1 − (1+r)^−N), en % du capital"))
 
 	// The window where a 30-year ladder pays more than the rule: the wedge
 	// between its curve and the 4 % line, from the crossing to the right edge.
@@ -154,22 +154,27 @@ func figLinkersEchelle() string {
 	xc, yc := x(cross30), y(linkersRule)
 	b.WriteString(dashLine(xc, yc, xc, yBot, figMuted, 1, "3 3"))
 	fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="4.6" fill="none" stroke="%s" stroke-width="1.8"/>`, xc, yc, figInk)
-	b.WriteString(mTxt(xc+10, 246, 10.5, figInk, "start", "600", frNum(cross30, 1)+" % réel"))
-	b.WriteString(sTxt(xc+10, 260, 10.5, figSoft, "start", "400", "l'échelle de 30 ans rejoint la règle"))
+	b.WriteString(mTxt(xc+8, 246, 10.5, figInk, "start", "600", frNum(cross30, 1)+" % réel"))
+	b.WriteString(sTxt(xc+8, 260, 10, figSoft, "start", "400", "30 ans rejoint 4 %"))
 
-	// the same crossing for 40 years, far to the right
+	// the same crossing for 40 years, with its own vertical tick line and "réel" qualifier
 	cross40 := ladderCrossing(40, linkersRule)
-	fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="3.8" fill="none" stroke="%s" stroke-width="1.6"/>`, x(cross40), yc, figBad)
-	b.WriteString(mTxt(x(cross40), yc+16, 10.5, figBad, "middle", "600", frNum(cross40, 1)+" %"))
+	xc40 := x(cross40)
+	b.WriteString(dashLine(xc40, yc, xc40, yBot, figBad, 1, "3 3"))
+	fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="4.0" fill="none" stroke="%s" stroke-width="1.6"/>`, xc40, yc, figBad)
+	b.WriteString(mTxt(xc40+8, 246, 10.5, figBad, "start", "600", frNum(cross40, 1)+" % réel"))
+	b.WriteString(sTxt(xc40+8, 260, 10, figBad, "start", "400", "40 ans rejoint 4 %"))
 
 	b.WriteString(plateConclusion(338, fmt.Sprintf(
-		"La ligne pointillée est la règle des 4 %%. Au-delà de %s %% réel, l'échelle de 30 ans fait mieux.",
+		"La ligne pointillée est la règle des 4 %%. Au-delà de %s %% réel, l'échelle de 30 ans fait mieux (avant impôts).",
 		frNum(cross30, 1))))
-	b.WriteString(sTxt(24, 354, 10.5, figMuted, "start", "400", fmt.Sprintf(
-		"Repères : 0 %% réel finance %s %%, 1 %% (zone euro récente) %s %%, 2 %% (TIPS de 2023-2024) %s %%.",
+	b.WriteString(sTxt(24, 354, 10, figMuted, "start", "400", fmt.Sprintf(
+		"Repères avant impôts : 0 %% réel finance %s %%, 1 %% (zone euro récente) %s %%, 2 %% (TIPS de 2023-2024) %s %%.",
 		frNum(ladderRate(0, 30), 1), frNum(ladderRate(1, 30), 1), frNum(ladderRate(2, 30), 1))))
-	b.WriteString(sTxt(24, 370, 10.5, figMuted, "start", "400", fmt.Sprintf(
-		"Sur 40 ans, l'horizon FIRE, elle ne finance que %s %% à 1 %% réel et n'égale la règle qu'au-delà de %s %%.",
+	b.WriteString(sTxt(24, 369, 10, figMuted, "start", "400", fmt.Sprintf(
+		"Sur 40 ans (horizon FIRE), elle finance %s %% à 1 %% réel et n'égale 4 %% qu'au-delà de %s %% réel.",
 		frNum(ladderRate(1, 40), 1), frNum(cross40, 1))))
-	return svg(640, 384, b.String())
+	b.WriteString(sTxt(24, 384, 9.5, figMuted, "start", "400",
+		"En CTO français, le PFU (31,4 %) taxe le gain nominal (inflation comprise) et abaisse sensiblement ce taux net dès 3 % d'inflation."))
+	return svg(640, 398, b.String())
 }

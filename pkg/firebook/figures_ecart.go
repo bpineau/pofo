@@ -157,6 +157,6 @@ func figTousTempsEcart() string {
 	b.WriteString(sTxt(24, 376, 9.5, figMuted, "start", "400",
 		"Golden Butterfly moins 100 % actions, écart de rendement réel annuel. Sa jambe small value paie 1,0 point par an de coûts. US, 1972-2024."))
 	b.WriteString(sTxt(24, 390, 9.5, figMuted, "start", "400",
-		"Bandes grises : 1983-1991, 1994-1999 et 2012-2017, les séries d'au moins quatre années de retard consécutives."))
+		"Bandes beiges : 1983-1991, 1994-1999 et 2012-2017, les séries d'au moins quatre années de retard consécutives."))
 	return svg(640, 402, b.String())
 }

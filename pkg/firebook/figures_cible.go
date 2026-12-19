@@ -112,9 +112,9 @@ func figCibleConvexite() string {
 		b.WriteString(mTxt(px+10, py+4, 11.5, figInk, "start", "600", mk.label))
 	}
 
-	b.WriteString(sTxt(plotL+8, 114, 10.5, figSoft, "start", "600",
+	b.WriteString(sTxt(190, 110, 10.5, figSoft, "start", "600",
 		"au-delà de 33x, le risque dominant n'est plus la ruine :"))
-	b.WriteString(sTxt(plotL+8, 128, 10.5, figMuted, "start", "400",
+	b.WriteString(sTxt(190, 123, 10.5, figMuted, "start", "400",
 		"c'est d'avoir travaillé des années de trop"))
 
 	for _, r := range []float64{5.0, 4.5, 4.0, 3.5, 3.0, 2.5} {
@@ -212,7 +212,7 @@ func figCibleCascade() string {
 		{cibleCapital(cibleObserve), figAccent, "étape 1", "dépenses observées", "24 mois de relevés", "3 400 €/mois"},
 		{cibleCapital(cibleLoisirs), figBlue, "étape 1", "voyages et loisirs", "la vie visée", "+ 350 €/mois"},
 		{cibleCapital(cibleMutuelle), figBlue, "étape 1", "mutuelle santé", "à votre charge", "+ 220 €/mois"},
-		{cibleTarget() - cibleNet(), figBad, "étape 2", "friction fiscale", "impôts et PUMa", "+ 12 % du brut"},
+		{cibleTarget() - cibleNet(), figBad, "étape 2", "friction fiscale", "impôts et PUMa", "12 % du brut (/ 0,88)"},
 	}
 	level := 0.0
 	for i, s := range steps {

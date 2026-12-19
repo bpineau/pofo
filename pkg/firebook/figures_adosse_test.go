@@ -137,8 +137,10 @@ func TestFloorLadderPlateRenders(t *testing.T) {
 		">échelle indexée<", ">portefeuille<", ">de confort<",
 		">les pensions<", ">prennent le relais<",
 		">14 barreaux de 40 k€ réels<",
-		">52<", ">75<", // the window of the right panel
+		">52<", ">66<", ">75<", // the window and pension hand-over of the right panel
 		">55<", ">40<", // the comfort level and the floor
+		"avant impôts",
+		"ETF courts roulés",
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate does not draw %q", want)

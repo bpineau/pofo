@@ -91,19 +91,15 @@ func TestOrDecadesMatchTheData(t *testing.T) {
 		t.Errorf("the last complete window starts in %d, the running one in %d", last, orPartialStart)
 	}
 
-	// The two averages the plate draws and quotes.
-	var sum, exc float64
-	for i, v := range orDecadeAnn {
-		sum += v
-		if i > 0 {
-			exc += v
-		}
+	// The two true real CAGRs the plate draws and quotes (Dec 1969 -> Dec 2025,
+	// 56 years; Dec 1979 -> Dec 2025, 46 years).
+	cagrAll := (math.Pow(real[orPartialEnd]/real[orDecadeFirst-1], 1/float64(orPartialEnd-(orDecadeFirst-1))) - 1) * 100
+	if math.Abs(cagrAll-orRealCAGR) > 0.02 {
+		t.Errorf("real CAGR 1970-2025 is %+.2f %%/yr, plate says %+.2f", cagrAll, orRealCAGR)
 	}
-	if got := sum / float64(len(orDecadeAnn)); math.Abs(got-orDecadeMean) > 0.02 {
-		t.Errorf("mean of the windows %+.2f, plate %+.2f", got, orDecadeMean)
-	}
-	if got := exc / float64(len(orDecadeAnn)-1); math.Abs(got-orDecadeMeanEx70) > 0.02 {
-		t.Errorf("mean without 1970-79 %+.2f, plate %+.2f", got, orDecadeMeanEx70)
+	cagrEx70 := (math.Pow(real[orPartialEnd]/real[1979], 1/float64(orPartialEnd-1979)) - 1) * 100
+	if math.Abs(cagrEx70-orRealCAGREx70) > 0.02 {
+		t.Errorf("real CAGR 1980-2025 is %+.2f %%/yr, plate says %+.2f", cagrEx70, orRealCAGREx70)
 	}
 
 	// The counts the title makes: five windows in the red, three at double
@@ -227,10 +223,13 @@ func TestOrPlateRenders(t *testing.T) {
 	if strings.Contains(svg, "rotate") {
 		t.Error("every label stays horizontal")
 	}
-	if strings.Contains(svg, "—") {
-		t.Error("no em-dash")
+	if strings.Contains(svg, "\u2014") || strings.Contains(svg, "\u2013") {
+		t.Error("no em-dash or en-dash")
 	}
-	for _, want := range []string{"1970-79", "2015-24", "2020-25", "+21,6", "−7,2", "+14,6", "CPI américain"} {
+	if strings.Contains(svg, "le change du dollar s'ajoute") {
+		t.Error("the plate must not repeat the quotation-currency fallacy")
+	}
+	for _, want := range []string{"1970-79", "2015-24", "2020-25", "+21,6", "−7,2", "+14,6", "CAGR réel 1970-2025", "chevauchement de moitié", "l'or en euros déflaté par l'inflation européenne"} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate is missing %q", want)
 		}

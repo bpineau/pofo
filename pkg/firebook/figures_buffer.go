@@ -80,7 +80,7 @@ func figTraverseesMatelas() string {
 	b.WriteString(plateHead("le matelas de liquidités",
 		"Neuf traversées contre la portée du matelas"))
 	b.WriteString(plateDeck(
-		"mois passés sous le dernier sommet réel, 60/40 américain réel, 1953-2026"))
+		"mois passés sous le dernier sommet réel (borne haute, sommet à sommet), 60/40 américain réel, 1953-2026"))
 	legendChips(&b, 72, [][2]string{
 		{figAccent, "les 18 premiers mois"},
 		{figBlue, "de 18 à 36 mois"},
@@ -178,5 +178,7 @@ func figTraverseesMatelas() string {
 	b.WriteString(line(x0, yBot+8, x1, yBot+8, figRule, 1))
 	b.WriteString(sTxt((x0+x1)/2, yBot+46, 11, figMuted, "middle", "400",
 		"durée de l'épisode, du sommet réel au retour à ce sommet (mois)"))
-	return svg(640, int(yBot+62), b.String())
+	b.WriteString(sTxt(24, yBot+66, 9.5, figMuted, "start", "400",
+		"Borne haute (sommet à sommet) : avec un déclencheur écrit à −10 %, les mois peu profonds aux extrémités restent servis par le portefeuille."))
+	return svg(640, int(yBot+80), b.String())
 }

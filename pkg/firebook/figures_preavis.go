@@ -181,9 +181,11 @@ func figPreavis1966() string {
 	b.WriteString(mTxt(x0-10, yLow(preavisCeiling)+3.5, 10, figMuted, "end", "400",
 		frNum(preavisCeiling, 0)+" %"))
 
-	// The two dates the plate exists to separate, ruled through both registers.
+	// The two dates the plate exists to separate, ruled through each register
+	// separately so they never cross the inter-panel header or legend chips.
 	for _, yr := range []int{preavisFirstRed(), preavisRuinYear} {
-		b.WriteString(dashLine(xY(yr), upTop, xY(yr), lowBot, figMuted, 1, "3 4"))
+		b.WriteString(dashLine(xY(yr), upTop, xY(yr), upBase, figMuted, 1, "3 4"))
+		b.WriteString(dashLine(xY(yr), lowTop, xY(yr), lowBot, figMuted, 1, "3 4"))
 	}
 
 	// The capital path, filled: one point per year, from the opening million to
@@ -206,15 +208,26 @@ func figPreavis1966() string {
 	b.WriteString(line(x0, upBase, x1, upBase, figRule, 1))
 
 	// What was still in the account the day the light went red, which is the
-	// reading that makes the notice worth having.
+	// reading that makes the notice worth having. Opaque cream halos mask the
+	// underlying gridlines behind both upper-panel callouts.
 	red := preavisFirstRed()
-	b.WriteString(dotLabel(xY(red), yUp(preavisCapitalAt(red)), figBad,
+	rx, ry := xY(red), yUp(preavisCapitalAt(red))
+	fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="114.0" height="28.0" rx="2" fill="%s"/>`,
+		rx+5, ry-31, card)
+	b.WriteString(dotLabel(rx, ry, figBad,
 		fmt.Sprintf("premier rouge, %d", red),
 		frNum(preavisCapitalAt(red), 0)+" k€", "start"))
-	fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="4.2" fill="%s"/>`, x1, yUp(0), figBad)
-	b.WriteString(sTxt(x1, 168, 10, figSoft, "end", "600", "épuisement"))
-	b.WriteString(mTxt(x1, 181, 10.5, figBad, "end", "600",
-		fmt.Sprintf("%d", preavisRuinYear)))
+	// Exhaustion occurs on the 1994 partial withdrawal (39,6 k€), leaving 0 at
+	// the start of 1995 (x1). The red dot sits on the 1994 vertical rule and
+	// its label stays clear to the left of that rule over a cream halo.
+	exX, exY := xY(preavisRuinYear), yUp(preavisCapitalAt(preavisRuinYear))
+	fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="4.2" fill="%s"/>`, exX, exY, figBad)
+	fmt.Fprintf(&b, `<rect x="%.1f" y="141.0" width="168.0" height="31.0" rx="2" fill="%s"/>`,
+		exX-176, card)
+	b.WriteString(sTxt(exX-10, 153, 10, figSoft, "end", "600",
+		fmt.Sprintf("dernier virement %d (%s k€)", preavisRuinYear, frNum(preavisCapitalAt(preavisRuinYear), 1))))
+	b.WriteString(mTxt(exX-10, 167, 10, figBad, "end", "600",
+		fmt.Sprintf("épuisement %d · zéro en %d", preavisRuinYear, preavisRuinYear+1)))
 
 	// The staircase, one tread per year, drawn while it is on the scale.
 	exit := preavisExit()
@@ -253,12 +266,12 @@ func figPreavis1966() string {
 		fmt.Sprintf("préavis : %d ans", preavisNotice())))
 
 	b.WriteString(plateConclusion(470, fmt.Sprintf(
-		"Le plan condamné a prévenu %d ans à l'avance : premier rouge en %d, dernière ligne du compte en %d.",
-		preavisNotice(), preavisFirstRed(), preavisRuinYear)))
+		"Le plan condamné a prévenu %d ans à l'avance : rouge en %d, dernier virement en %d, zéro en %d.",
+		preavisNotice(), preavisFirstRed(), preavisRuinYear, preavisRuinYear+1)))
 	b.WriteString(plateFoot(488, []string{
 		"Millésime 1966, 60/40 américain réel, 1 M€ et un retrait de 4 % indexé sur l'inflation, appliqué sans aucune réaction. Tout est réel.",
 		"Seuils cités tels quels de « Quand s'inquiéter » : vert sous 4,3 %, orange de 4,3 à 5,2 %, rouge au-delà de 5,2 %,",
-		"confirmé sur deux points espacés. Le préavis se compte du premier rouge (1974) à l'année d'épuisement (1994).",
+		"confirmé sur deux points espacés. Préavis : du premier rouge (1974) à l'épuisement en 1994 (39,6 k€, zéro début 1995).",
 	}))
 	return svg(640, 534, b.String())
 }

@@ -156,20 +156,22 @@ func TestPreavisPlateRenders(t *testing.T) {
 		">vert : sous 4,3 %<", ">orange : 4,3 à 5,2 %<", ">rouge : au-delà de 5,2 %, confirmé<",
 		">4,3 %<", ">5,2 %<", ">9 %<", ">1 000<",
 		">premier rouge, 1974<", ">673 k€<",
-		">épuisement<", ">1994<", ">1966<", ">1974<",
+		">dernier virement 1994 (39,6 k€)<",
+		">épuisement 1994 · zéro en 1995<",
+		">1966<", ">1974<", ">1994<",
 		">préavis : 20 ans<",
 		">confirmé en 1975, hors de l'échelle dès 1979<",
 		">le voyant ne repasse plus jamais au vert<",
-		">Le plan condamné a prévenu 20 ans à l'avance : premier rouge en 1974, dernière ligne du compte en 1994.<",
+		">Le plan condamné a prévenu 20 ans à l'avance : rouge en 1974, dernier virement en 1994, zéro en 1995.<",
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate does not draw %q", want)
 		}
 	}
-	// The three bands and the three legend chips that name them, the filled
-	// capital path, and no other filled shape.
-	if n := strings.Count(svg, "<rect"); n != 6 {
-		t.Errorf("%d rectangles drawn, expected the three bands and their three chips", n)
+	// The three bands, three legend chips, and two cream halos behind the
+	// upper-panel callouts.
+	if n := strings.Count(svg, "<rect"); n != 8 {
+		t.Errorf("%d rectangles drawn, expected 8 (3 bands, 3 legend chips, 2 callout halos)", n)
 	}
 	if n := strings.Count(svg, "<path"); n != 1 {
 		t.Errorf("%d filled paths drawn, expected the capital area alone", n)
@@ -180,13 +182,15 @@ func TestPreavisPlateRenders(t *testing.T) {
 		t.Errorf("%d polylines drawn, the plate has the capital path and the staircase", n)
 	}
 	// One dot at each end of the story, plus the two readings that confirm the
-	// red: the exhaustion, the first red on the capital path, and the pair.
+	// red: the exhaustion (on the 1994 rule), the first red on the capital path,
+	// and the pair.
 	if n := strings.Count(svg, "<circle"); n != 4 {
 		t.Errorf("%d dots drawn, expected the four the plate poses", n)
 	}
-	// The two dated rules through both registers, the off-scale rail, and the
-	// staircase never leaves its panel.
-	if n := strings.Count(svg, "stroke-dasharray"); n != 3 {
-		t.Errorf("%d dashed strokes drawn, expected the two dated rules and the rail", n)
+	// The two dated rules (each broken into upper and lower register segments
+	// so neither crosses the inter-panel header or legend chips) plus the
+	// off-scale rail.
+	if n := strings.Count(svg, "stroke-dasharray"); n != 5 {
+		t.Errorf("%d dashed strokes drawn, expected 5 (two split dated rules + rail)", n)
 	}
 }

@@ -149,8 +149,8 @@ func figActionsRattrapent() string {
 	const (
 		x0, x1   = 62.0, 600.0
 		yTop     = 92.0  // 205
-		yBot     = 306.0 // 40
-		vLo, vHi = 40.0, 205.0
+		yBot     = 306.0 // 0
+		vLo, vHi = 0.0, 205.0
 	)
 	n := len(rattrapIndex) - 1 // 180 monthly steps, December 1972 to December 1987
 	px := func(i float64) float64 { return x0 + i/float64(n)*(x1-x0) }
@@ -176,10 +176,10 @@ func figActionsRattrapent() string {
 		b.WriteString(rattrapArea(a, rattrapGreen))
 	}
 
-	// Horizontal grid, then the year hairlines.
-	for _, g := range []float64{50, 100, 150, 200} {
+	// Horizontal grid starting honestly at 0, then the year hairlines.
+	for _, g := range []float64{0, 50, 100, 150, 200} {
 		gy := py(g)
-		if g != 100 {
+		if g != 100 && g != 0 {
 			b.WriteString(line(x0, gy, x1, gy, figGrid, 1))
 		}
 		b.WriteString(mTxt(x0-9, gy+3.5, 10, figMuted, "end", "400", fmt.Sprintf("%.0f", g)))
@@ -187,7 +187,7 @@ func figActionsRattrapent() string {
 	for y := 1973; y <= 1987; y += 2 {
 		gx := px(float64(12*(y-1973) + 1)) // January of that year
 		b.WriteString(line(gx, yTop, gx, yBot, figGrid, 1))
-		b.WriteString(mTxt(gx, 322, 10, figMuted, "middle", "400", fmt.Sprintf("%d", y)))
+		b.WriteString(mTxt(gx, 324, 10, figMuted, "middle", "400", fmt.Sprintf("%d", y)))
 	}
 	b.WriteString(line(x0, yBot, x1, yBot, figRule, 1))
 
@@ -198,38 +198,39 @@ func figActionsRattrapent() string {
 
 	b.WriteString(poly(curve, figAccent, 2.2, ""))
 
-	// The trough, read off the series.
+	// The trough, read off the series, annotated in the clean space below it.
 	tx, ty := curve[rattrapTrough][0], curve[rattrapTrough][1]
 	fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="3.4" fill="%s"/>`, tx, ty, figBad)
-	b.WriteString(dashLine(tx, ty-8, tx+14, 202, figBad, 1, "2 3"))
-	b.WriteString(sTxt(tx+18, 175, 11, figBad, "start", "600", "creux de septembre 1974"))
-	b.WriteString(mTxt(tx+18, 190, 10.5, figBad, "start", "400", "−52 % de pouvoir d'achat"))
+	b.WriteString(dashLine(tx, ty+6, tx+14, 274, figBad, 1, "2 3"))
+	b.WriteString(sTxt(tx+18, 278, 11, figBad, "start", "600", "creux de septembre 1974"))
+	b.WriteString(mTxt(tx+18, 293, 10.5, figBad, "start", "400", figMinus+"52 % de pouvoir d'achat"))
 
-	// The durable recovery, also read off the series.
+	// The durable recovery, also read off the series, using the exact phrase
+	// defined in the footnote below.
 	rx, ry := curve[rattrapBack][0], curve[rattrapBack][1]
 	fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="3.4" fill="%s"/>`, rx, ry, figGood)
-	b.WriteString(dashLine(rx, ry-8, rx-10, 148, figGood, 1, "2 3"))
-	b.WriteString(sTxt(rx-14, 122, 11, figGood, "end", "600", "janvier 1985 : au-dessus, pour de bon"))
-	b.WriteString(mTxt(rx-14, 137, 10.5, figGood, "end", "400", "12 ans et 1 mois plus tard"))
+	b.WriteString(dashLine(rx, ry-6, rx-10, 152, figGood, 1, "2 3"))
+	b.WriteString(sTxt(rx-14, 134, 11, figGood, "end", "600", "janvier 1985 : rattrapage durable"))
+	b.WriteString(mTxt(rx-14, 149, 10.5, figGood, "end", "400", "12 ans et 1 mois plus tard"))
 
 	// Direct end label instead of a legend.
 	last := curve[len(curve)-1]
 	b.WriteString(mTxt(x1+6, last[1]+4, 10.5, figDeep, "start", "600", "148"))
 
-	// The time spent under water, measured under the axis.
-	by := 340.0
+	// The time spent under water, measured under the axis with breathing room
+	// below the 1975-1983 year ticks.
+	by := 342.0
 	b.WriteString(line(x0, by, rx, by, figBad, 1.4))
-	b.WriteString(line(x0, by-4, x0, by+4, figBad, 1.4))
-	b.WriteString(line(rx, by-4, rx, by+4, figBad, 1.4))
-	b.WriteString(sTxt((x0+rx)/2, by-8, 10.5, figBad, "middle", "600",
+	b.WriteString(line(x0, by-5, x0, by, figBad, 1.4))
+	b.WriteString(line(rx, by-5, rx, by, figBad, 1.4))
+	b.WriteString(sTxt((x0+rx)/2, by+16, 10.5, figBad, "middle", "600",
 		"douze ans et un mois sous le pouvoir d'achat de départ"))
 
-	b.WriteString(sTxt(24, 368, 10, figMuted, "start", "400",
+	b.WriteString(plateFoot(384, []string{
 		fmt.Sprintf("Sur ces quinze ans, les prix américains sont multipliés par %s et l'indice nominal par %s : la courbe est déjà nette de cette hausse.",
-			frNum(rattrapCPIx, 1), frNum(rattrapNominalx, 1))))
-	b.WriteString(sTxt(24, 382, 10, figMuted, "start", "400",
-		"La chute finale est le krach d'octobre 1987, qui laisse encore l'indice 48 % au-dessus du départ."))
-	b.WriteString(sTxt(24, 396, 10, figMuted, "start", "400",
-		"« Durablement » : premier mois repassé au-dessus de 100 sans jamais y redescendre ensuite, vérifié jusqu'à aujourd'hui."))
-	return svg(640, 408, b.String())
+			frNum(rattrapCPIx, 1), frNum(rattrapNominalx, 1)),
+		"La chute finale est le krach d'octobre 1987, qui laisse encore l'indice 48 % au-dessus du départ.",
+		"« Rattrapage durable » : premier mois repassé au-dessus de 100 sans jamais y redescendre ensuite, vérifié jusqu'à aujourd'hui.",
+	}))
+	return svg(640, 428, b.String())
 }

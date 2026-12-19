@@ -165,11 +165,12 @@ func TestVivantRuinePartiAgreesWithTheArticle(t *testing.T) {
 	article := string(raw)
 	for _, want := range []string{
 		"::: figure vivant-ruine-parti",
-		"17,6 %", // gross ruin
-		"14,6 %", // lived ruin
+		frNum(vrpGross, 1) + " %", // gross ruin
+		frNum(vrpLived, 1) + " %", // lived ruin
+		frNum(vrpPeak, 1) + " %",  // year-37 instantaneous peak
 		"un sixième",
 		"près de trois couples sur quatre",
-		"8,1 %", // the same failures read for a couple aged 65
+		frNum(vrpLived65, 1) + " %", // the same failures read for a couple aged 65
 	} {
 		if !strings.Contains(article, want) {
 			t.Errorf("the article no longer carries %q, which the plate asserts", want)
@@ -181,7 +182,32 @@ func TestVivantRuinePartiAgreesWithTheArticle(t *testing.T) {
 			t.Errorf("the article is back to claiming %q, which the engine contradicts", gone)
 		}
 	}
-	if svg := FigureSVG("vivant-ruine-parti"); !strings.Contains(svg, "vivant et ruiné") {
-		t.Error("vivant-ruine-parti is not wired into the figures registry")
+}
+
+// The rendered plate obeys the book's drawing rules, distinguishes cumulative
+// lived ruin from the instantaneous year-37 peak, and states the 47/47 couple
+// approximation clearly.
+func TestVivantRuinePartiPlateRenders(t *testing.T) {
+	svg := FigureSVG("vivant-ruine-parti")
+	if !strings.HasPrefix(svg, "<svg viewBox=") {
+		t.Fatal("vivant-ruine-parti is not wired into the figures registry")
+	}
+	for _, banned := range []string{"\u2014", "\u2013", "rgba(", "opacity", "rotate(", "coupe tenue de 10 %"} {
+		if strings.Contains(svg, banned) {
+			t.Errorf("the plate contains forbidden or obsolete token %q", banned)
+		}
+	}
+	for _, want := range []string{
+		"vivant et ruiné",
+		"de ruine vécue cumulée (un jour vivant et ruiné)",
+		"pic instantané à l'année 37",
+		"le cumul atteint " + frNum(vrpLived, 1) + " %",
+		"couple simplifié à 47/47 ans",
+		"coupe de 10 % en marché baissier",
+		"Gompertz unisexe INSEE (population générale), couple 47/47 ans",
+	} {
+		if !strings.Contains(svg, want) {
+			t.Errorf("the plate does not draw %q", want)
+		}
 	}
 }

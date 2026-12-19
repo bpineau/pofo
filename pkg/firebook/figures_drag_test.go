@@ -115,17 +115,25 @@ func TestDragPlateRenders(t *testing.T) {
 				t.Errorf("the plate does not name %q", n)
 			}
 		}
-		want := fmt.Sprintf(">%s %%<", frNum(dragGeometric(a.sigma), 1))
+		want := fmt.Sprintf(">%s<", dragPtLabel(dragDrag(a.sigma)))
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate does not draw the reading %q", want)
 		}
 	}
 	for _, want := range []string{
-		">diversifier : moins de σ, +1,9 point de géométrique<",
-		">levier quotidien : deux fois le σ, −3,4 points<",
+		">Frein de volatilité (drag = σ² / 2), en points de rendement composé perdus chaque année<",
+		">diversifier : moins de σ, " + figMinus + "1,9 pt de drag<",
+		">levier ×2 : 2× le σ, +3,4 pts de drag<",
+		"indépendamment de la moyenne",
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate does not draw %q", want)
+		}
+	}
+	// Regression: never plot hypothetical 7,0 % cash or 2,5 % 2x returns.
+	for _, gone := range []string{">7,0 %<", ">2,5 %<"} {
+		if strings.Contains(svg, gone) {
+			t.Errorf("regression: plate still prints hypothetical return %q instead of drag = σ²/2", gone)
 		}
 	}
 	// One dot per posed point, and the two arrowheads: no other shape.

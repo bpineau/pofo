@@ -126,6 +126,8 @@ func TestInflationPlatePrintsTheUnroll(t *testing.T) {
 		"à l'année 19, avec 11 ans encore à financer", // the alert crossing
 		"6,1 %",                       // the nominal return both worlds earn
 		"la zone d'alerte : 8 à 10 %", // the band bengen-falaise names
+		"pris en début d'année",       // explains the 4,0 -> 4,4 % drift on the planned path
+		">4 %<", ">20 %<",             // % unit on the bottom panel's Y axis
 		"l'épisode : cinq ans à 8 %, puis retour à 2 %",                        // the article's own episode
 		"600 k€, 24 k€ par an indexés sur les prix (4,0 % au départ), 30 ans.", // the plan
 	}
@@ -142,7 +144,7 @@ func TestInflationPlatePrintsTheUnroll(t *testing.T) {
 		t.Errorf("the two price ends print differently: %.6f against %.6f",
 			drPrice[inflYears], epPrice[inflYears])
 	}
-	for _, banned := range []string{"rgba", "opacity", "—", "linearGradient"} {
+	for _, banned := range []string{"rgba", "opacity", "\u2014", "\u2013", "linearGradient"} {
 		if strings.Contains(svg, banned) {
 			t.Errorf("the plate uses %q, which the book bans", banned)
 		}

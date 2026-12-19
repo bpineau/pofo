@@ -102,10 +102,10 @@ func briqueRows() []briqueRow {
 			total: "4,0 à 6,0 %",
 		},
 		{
-			name: "Obligations euro", detail: "OAT ou Bund 10 ans, nominal",
+			name: "Obligations euro", detail: "Euro Aggregate, nominal",
 			bricks: []briqueSeg{{0, 3.20, figAccent, "3,20"}},
 			socle:  3.20, hasTerm: true, termLo: -2.00, termHi: -2.00, negVal: "−2,0",
-			note:  "inflation anticipée",
+			note:  "inflation anticipée (retranchée)",
 			total: "1,2 %",
 		},
 		{
@@ -219,9 +219,11 @@ func figBriquesEsperance() string {
 	b.WriteString(sTxt((xv(0)+xv(2.25))/2, 94, 9.5, figMuted, "middle", "400", "distribution"))
 	b.WriteString(sTxt((xv(2.25)+xv(4.0))/2, 94, 9.5, figMuted, "middle", "400", "croissance des bénéfices"))
 
-	b.WriteString(sTxt(24, 392, 10, figMuted, "start", "400",
-		"Briques pleines : ce que les prix affichent déjà. Sous la barre, le terme de valorisation, le seul disputé, qui porte toute la fourchette."))
-	return svg(640, 406, b.String())
+	b.WriteString(sTxt(24, 392, 9.5, figMuted, "start", "400",
+		"Actions : distribution lue dans les prix, bénéfices posés en hypothèse, valorisation disputée sous la barre."))
+	b.WriteString(sTxt(24, 406, 9.5, figMuted, "start", "400",
+		"Obligations : le rouge retranche l'inflation anticipée. Triangles noirs sous chaque ligne : bornes de la fourchette réelle."))
+	return svg(640, 420, b.String())
 }
 
 // --- Morningstar's staircase, and the conditions under it ---
@@ -309,7 +311,8 @@ func figEscalierMorningstar() string {
 	// the book's own working range, as a wash behind everything
 	fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>`,
 		x0, yr(3.5), x1-x0, yr(3.0)-yr(3.5), figWash)
-	b.WriteString(sTxt(x1-6, yr(3.12), 10, figMuted, "end", "400", "la fourchette de travail du livre : 3 à 3,5 %"))
+	b.WriteString(sTxt(x1-6, yr(3.12), 10, figMuted, "end", "400",
+		"fourchette du livre (horizon 50 ans) : 3 à 3,5 %"))
 
 	for _, g := range []float64{3.0, 3.5, 4.0} {
 		b.WriteString(line(x0, yr(g), x1, yr(g), figGrid, 1))

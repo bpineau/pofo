@@ -81,10 +81,10 @@ func tenirGap(t float64) float64 { return tenirBook(t) - tenirMarket(t) }
 // just after the shock against the book value it left.
 func tenirDrop() float64 { return tenirMarket(tenirShock)/tenirBook(tenirShock) - 1 }
 
-// tenirRecoveryMonth is the first month at which the printed price is back to
-// its pre-shock level. Nothing was lost by then and nothing had been lost
-// before; the four years are the ones the fund's holder spends looking at a
-// loss he will not take.
+// tenirRecoveryMonth is the first month (from purchase, t = 0) at which the
+// printed price is back to its pre-shock level (month 48 = year 4).
+// tenirRecoveryDelayMonths is the elapsed delay AFTER the shock at month 12
+// (36 months = 3 years).
 func tenirRecoveryMonth() int {
 	before := tenirBook(tenirShock)
 	for m := int(tenirShock * 12); m <= int(tenirHorizon*12); m++ {
@@ -93,6 +93,10 @@ func tenirRecoveryMonth() int {
 		}
 	}
 	return 0
+}
+
+func tenirRecoveryDelayMonths() int {
+	return tenirRecoveryMonth() - int(tenirShock*12)
 }
 
 // The plate's geometry.
@@ -130,7 +134,7 @@ func figTenirEcheance() string {
 	var b strings.Builder
 	b.WriteString(plateHead("tenir à échéance", "Deux comptabilités, une seule richesse"))
 	b.WriteString(plateDeck(
-		"Le même portefeuille obligataire à sept ans, après une hausse de deux points au douzième mois"))
+		"Un zéro-coupon (ou titre capitalisant) à sept ans acquis à 2 %, après un choc à 4 % au mois 12"))
 	legendChips(&b, 74, [][2]string{
 		{figDeep, "le titre détenu à échéance"},
 		{figBlue, "le fonds, valorisé au marché"},
@@ -187,20 +191,16 @@ func figTenirEcheance() string {
 		"même richesse finale : "+frNum(tenirFace(), 2)+" pour 100 investis"))
 
 	b.WriteString(plateConclusion(372,
-		"La perte est la même des deux côtés : affichée en prix chez l'un, invisible dans le coupon chez l'autre."))
+		"La perte est la même des deux côtés : affichée en prix chez l'un, invisible dans le rendement figé à 2 % chez l'autre."))
 	b.WriteString(plateFoot(394, []string{
-		"Arithmétique obligataire fermée, aucune donnée de marché. Capital 100, courbe plate à 2 % portée à 4 % " +
-			"au mois 12 puis stable,",
-		"horizon 7 ans, égal à la maturité restante. Le fonds valorise au marché : le prix tombe de " +
-			frNum(-tenirDrop()*100, 1) + " % au choc, puis",
-		"s'accrète au nouveau taux. Le titre reste au coût amorti : aucune baisse à l'écran, mais un coupon figé " +
-			"à 2 % quand le marché sert 4 %.",
-		"Les deux finissent sur le même nombre, au centime près : c'est le même actif, lu sur deux comptabilités. " +
-			"L'écart culmine à",
+		"Arithmétique obligataire fermée (zéro-coupon à 7 ans, aucune donnée de marché). Capital 100, taux plat 2 % porté à 4 % au mois 12,",
+		"sans coupons intermédiaires à réinvestir (un titre à coupon annuel de 2 % réinvesti à 4 % finirait à 115,80). Le fonds valorise au marché :",
+		"le prix tombe de " + frNum(-tenirDrop()*100, 1) + " % au choc, puis s'accrète à 4 %. Le titre au coût amorti n'affiche aucune baisse mais reste figé à 2 %.",
+		"Les deux finissent sur le même nombre, au centime près : c'est le même actif, lu sur deux comptabilités. L'écart culmine à",
 		frNum(tenirGap(tenirShock), 1) + " points juste après le choc, et il faut " +
-			fmt.Sprint(tenirRecoveryMonth()) + " mois au prix affiché pour retrouver son niveau d'avant.",
-		"L'égalité tient parce que l'horizon égale la maturité restante. Un fonds qui roule pour garder 7 ans de " +
-			"duration finit, lui, sous le titre.",
+			fmt.Sprint(tenirRecoveryDelayMonths()) + " mois après le choc (mois " +
+			fmt.Sprint(tenirRecoveryMonth()) + ") au prix affiché pour retrouver son niveau d'avant.",
+		"L'égalité tient parce que l'horizon égale la maturité restante. Un fonds qui roule pour garder 7 ans de duration finit, lui, sous le titre.",
 	}))
 	return svg(640, 490, b.String())
 }

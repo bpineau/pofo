@@ -42,51 +42,78 @@ func TestSinistresWorstMonthsAreTheAnnotatedOnes(t *testing.T) {
 	}
 }
 
-// The caption claims exactly two months out of 146 see both rows lose
-// heavily: March 2020 (forced sellers) and September 2022 (Ian on one side,
-// the rate shock on the other). That count is the plate's honest exception,
-// so it is guarded as such.
+// The caption claims 16 months out of 146 see both rows negative at all, and
+// exactly two months see both lose heavily (more than 2 % each): March 2020
+// (forced sellers) and September 2022 (Ian on one side, the rate shock on the
+// other). Both counts are guarded here.
 func TestSinistresSharedAccidentsAreTheTwoNamedMonths(t *testing.T) {
-	var shared []int
+	var bothNeg, sharedHeavy []int
 	for i := range ilsMonthlyBp {
-		if ilsMonthlyBp[i] <= -150 && eqMonthlyBp[i] <= -500 {
-			shared = append(shared, i)
+		if ilsMonthlyBp[i] < 0 && eqMonthlyBp[i] < 0 {
+			bothNeg = append(bothNeg, i)
+		}
+		if ilsMonthlyBp[i] <= -200 && eqMonthlyBp[i] <= -200 {
+			sharedHeavy = append(sharedHeavy, i)
 		}
 	}
-	if len(shared) != 2 || shared[0] != idxCovid || shared[1] != idxIan {
-		t.Errorf("months where both rows fall hard: %v, expected March 2020 (%d) and September 2022 (%d)",
-			shared, idxCovid, idxIan)
+	if len(bothNeg) != 16 {
+		t.Errorf("%d months where both rows are negative, the plate and article say 16", len(bothNeg))
+	}
+	if len(sharedHeavy) != 2 || sharedHeavy[0] != idxCovid || sharedHeavy[1] != idxIan {
+		t.Errorf("months where both rows lose > 2 %%: %v, expected March 2020 (%d) and September 2022 (%d)",
+			sharedHeavy, idxCovid, idxIan)
+	}
+	svg := figSinistresCalendrier()
+	for _, banned := range []string{"rgba(", "opacity", "\u2014", "\u2013", "rotate("} {
+		if strings.Contains(svg, banned) {
+			t.Errorf("sinistres-calendrier uses %q, banned in the book's figures", banned)
+		}
+	}
+	for _, want := range []string{
+		"+10 %", figMinus + "10 %", "plus de 2 %", "16 voient", "sept. 2022", "mars 2020",
+	} {
+		if !strings.Contains(svg, want) {
+			t.Errorf("sinistres-calendrier does not carry %q", want)
+		}
 	}
 }
 
 // The cash ladder plate is an ordering claim: every extra basis point of
 // yield is paid for with a deeper worst drawdown. Both series must therefore
-// rise together, and the printed numbers must reach the SVG.
+// rise together, the printed numbers must reach the SVG on a unified scale,
+// and the short-window crisis caveats must appear on the plate.
 func TestEchelleDuCashIsAMonotonicLadder(t *testing.T) {
-	rungs := []cashRung{
-		{"monétaire (ESTR)", "XEON, l'étalon", 0, -8},
-		{"obligataire ultra-court", "ERNX, crédit investment grade court", 27, -20},
-		{"CLO AAA en euro", "JCL0, depuis 2024-12", 127, -70},
-		{"CLO AAA en dollar", "JAAA, depuis 2020-10", 133, -260},
-	}
-	for i := 1; i < len(rungs); i++ {
-		if rungs[i].gainBp <= rungs[i-1].gainBp {
-			t.Errorf("rung %q does not pay more than %q", rungs[i].name, rungs[i-1].name)
+	for i := 1; i < len(cashLadderRungs); i++ {
+		if cashLadderRungs[i].gainBp <= cashLadderRungs[i-1].gainBp {
+			t.Errorf("rung %q does not pay more than %q", cashLadderRungs[i].name, cashLadderRungs[i-1].name)
 		}
-		if rungs[i].lossBp >= rungs[i-1].lossBp {
-			t.Errorf("rung %q does not risk more than %q", rungs[i].name, rungs[i-1].name)
+		if cashLadderRungs[i].lossBp >= cashLadderRungs[i-1].lossBp {
+			t.Errorf("rung %q does not risk more than %q", cashLadderRungs[i].name, cashLadderRungs[i-1].name)
 		}
 	}
 	svg := figEchelleDuCash()
-	for _, r := range rungs {
+	for _, banned := range []string{"rgba(", "opacity", "\u2014", "\u2013", "rotate("} {
+		if strings.Contains(svg, banned) {
+			t.Errorf("echelle-du-cash uses %q, banned in the book's figures", banned)
+		}
+	}
+	if strings.Contains(svg, ">-") {
+		t.Error("echelle-du-cash uses an ASCII hyphen for a negative number")
+	}
+	for _, r := range cashLadderRungs {
 		if !strings.Contains(svg, r.name) {
 			t.Errorf("the plate does not name the %q rung", r.name)
 		}
 		if r.gainBp > 0 && !strings.Contains(svg, fmt.Sprintf("+%d bp", r.gainBp)) {
 			t.Errorf("the plate does not print +%d bp", r.gainBp)
 		}
-		if !strings.Contains(svg, fmt.Sprintf("%d bp", r.lossBp)) {
-			t.Errorf("the plate does not print %d bp", r.lossBp)
+		if want := frMinus(float64(r.lossBp), 0) + " bp"; !strings.Contains(svg, want) {
+			t.Errorf("the plate does not print %s", want)
+		}
+	}
+	for _, want := range []string{"ERNE", "−4,5 %", "1:1"} {
+		if !strings.Contains(svg, want) {
+			t.Errorf("echelle-du-cash does not carry %q", want)
 		}
 	}
 }

@@ -128,8 +128,11 @@ func TestLexiqueMemoRestatesTheBook(t *testing.T) {
 	}
 }
 
-// The three-samples table agrees with the plate the same article carries: the
-// equal-weight world basket and the American bar of figSafemaxPays.
+// The three-samples table agrees with the two plates the same article carries:
+// row 2 reports the domestic broad-sample bootstrap (~22 % failure at 4 %,
+// 1,73 % at 5 % failure, matching echantillon-croise), while the equal-weight
+// world basket (3,3 %) and the American bar (3,75 %) from safemax-pays appear
+// in the prose right below the table.
 func TestAnarkulovaSamplesTableAgreesWithThePlate(t *testing.T) {
 	article := bookArticle(t, "anarkulova-cederburg")
 	rows := refsTableRows(t, article, "Trois échantillons circulent")
@@ -137,9 +140,27 @@ func TestAnarkulovaSamplesTableAgreesWithThePlate(t *testing.T) {
 		t.Fatalf("the table has %d rows, want 3", len(rows))
 	}
 
+	// Row 2 is the domestic broad-sample model, never conflated with the
+	// equal-weight world basket.
+	const wantBroad = "~25 % d'échec à 4 % ; 1,56 % à 5 % d'échec"
+	if got := rows[1][4]; !strings.Contains(got, wantBroad) {
+		t.Errorf("the broad-sample row says %q, want %q", got, wantBroad)
+	}
 	world := fmt.Sprintf("%s %%", frNum(safemaxWorld, 1))
-	if got := rows[1][4]; !strings.Contains(got, world) {
-		t.Errorf("the broad-sample row says %q, the plate's world basket is %s", got, world)
+	if strings.Contains(rows[1][4], world) {
+		t.Errorf("the broad-sample row conflates the domestic bootstrap with the equal-weight world basket %s", world)
+	}
+	// The equal-weight world basket rate (3,3 %) belongs in the prose right
+	// below the table, before the echantillon-croise figure.
+	afterTable := ""
+	if i := strings.Index(article, "La dernière colonne se lit avec précaution"); i >= 0 {
+		rest := article[i:]
+		if j := strings.Index(rest, "::: figure echantillon-croise"); j >= 0 {
+			afterTable = rest[:j]
+		}
+	}
+	if afterTable == "" || !strings.Contains(afterTable, world) || !strings.Contains(afterTable, "panier mondial équipondéré") {
+		t.Errorf("the prose right below the table must attribute %s to the equal-weight world basket", world)
 	}
 	var usa float64
 	for _, c := range safemaxCountries {

@@ -12,11 +12,13 @@ func TestClavierLeviersMatchesTheArticle(t *testing.T) {
 	article := bookArticle(t, "les-maths-du-4-pourcent")
 	for _, want := range []string{
 		"::: figure clavier-leviers",
+		"60/40 américain historique, 30 ans, retrait fixe indexé",
 		"Horizon de 50 ans → le bonus fond, la pénalité s'allège un peu, ~3,4 %",
 		"→ −0,5 à −1 point",
 		"étage 1 raboté d'un point",
-		"0,5 % de frais → −0,5, presque un pour un",
+		"0,5 % de frais → −0,3 à −0,35 point sur 30 ans",
 		"Règle flexible à plancher → +0,3 à +0,5",
+		"ces leviers ne s'additionnent pas",
 	} {
 		if !strings.Contains(article, want) {
 			t.Errorf("the article no longer reads %q: the plate draws that lever", want)
@@ -50,12 +52,26 @@ func TestClavierLeviersArithmetic(t *testing.T) {
 		}
 	}
 	// Sorted by absolute weight: the ranking is the message of the plate.
+	// Fees (−0,3 à −0,35, weight 0,325) must sit below the flexible rule (+0,3 à +0,5, weight 0,40).
 	weight := func(l cascadeLever) float64 { return math.Abs(l.near+l.far) / 2 }
 	for i := 1; i < len(cascadeLevers); i++ {
 		if weight(cascadeLevers[i]) > weight(cascadeLevers[i-1]) {
 			t.Errorf("lever %d (%s) outweighs the one above it (%s): re-sort the plate",
 				i, cascadeLevers[i].name, cascadeLevers[i-1].name)
 		}
+	}
+	if cascadeLevers[3].name != "Règle flexible à plancher" || cascadeLevers[4].name != "Frais de 0,5 % par an" {
+		t.Errorf("expected Règle flexible above Frais after 30-year fee correction, got %q then %q",
+			cascadeLevers[3].name, cascadeLevers[4].name)
+	}
+	// Pin the 30-year fee lever against the exact annuity formula: cutting the
+	// real return by 0.5 pt removes 0.346 pt (EOY) / 0.307 pt (BOY), not 0.50.
+	eoyDrop := amortRate(amortReal, 30) - amortRate(amortReal-0.5, 30)
+	boyDrop := amortRate(amortReal, 30)/(1+amortReal/100) - amortRate(amortReal-0.5, 30)/(1+(amortReal-0.5)/100)
+	fees := cascadeLevers[4]
+	if math.Abs(fees.near) > boyDrop+0.01 || math.Abs(fees.far) < eoyDrop-0.01 {
+		t.Errorf("30-year 0.5 %% fee drop is [%.3f, %.3f] pt (BOY..EOY), plate draws [%.2f, %.2f]",
+			boyDrop, eoyDrop, math.Abs(fees.near), math.Abs(fees.far))
 	}
 }
 
@@ -121,19 +137,25 @@ func TestClavierLeviersPlateReads(t *testing.T) {
 	svg := figClavierLeviers()
 	for _, want := range []string{
 		"Le clavier des leviers : ce que chaque hypothèse déplace",
+		"60/40 américain historique, 30 ans, retrait fixe indexé",
+		"borne prudente (plus petit écart), la teinte va jusqu'à la borne extrême",
 		">4,0 %<",
 		">CAPE élevé au départ<",
-		">−1,0<", ">−0,5 à −1,0<", ">−0,6<", ">−0,5<", ">+0,3 à +0,5<",
+		">−1,0<", ">−0,5 à −1,0<", ">−0,6<", ">+0,3 à +0,5<", ">−0,3 à −0,35<",
 		"taux de retrait obtenu, en % du capital de départ",
-		`viewBox="0 0 640 384"`,
+		"ces leviers ne s'additionnent pas",
+		`viewBox="0 0 640 398"`,
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate does not carry %q", want)
 		}
 	}
-	// The em-dash the book bans is spelled as an escape so this source file
-	// stays free of it.
-	for _, banned := range []string{"rgba(", "rotate(", "\u2014", "opacity"} {
+	if strings.Contains(svg, ">−0,5<") {
+		t.Error("regression: 0,5 % fees on 30 years must draw −0,3 à −0,35, not −0,5")
+	}
+	// The em-dash and en-dash the book bans are spelled as escapes so this
+	// source file stays free of them.
+	for _, banned := range []string{"rgba(", "rotate(", "\u2014", "\u2013", "opacity"} {
 		if strings.Contains(svg, banned) {
 			t.Errorf("the plate contains %q, which the book's figure rules forbid", banned)
 		}

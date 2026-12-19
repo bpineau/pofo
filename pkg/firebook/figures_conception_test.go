@@ -168,10 +168,13 @@ func TestRisquesBriquesRendersEveryLabel(t *testing.T) {
 			t.Errorf("label %q never reaches the plate", n.label)
 		}
 	}
-	for _, bad := range []string{"rgba(", "opacity=", "—"} {
+	for _, bad := range []string{"rgba(", "opacity=", "\u2014", "\u2013", "Devise refuge (le dollar)"} {
 		if strings.Contains(svg, bad) {
 			t.Errorf("the plate contains %q, which crengine or the house rules forbid", bad)
 		}
+	}
+	if !strings.Contains(svg, ">Devises hors euro<") {
+		t.Error("the plate should label the currency brick 'Devises hors euro'")
 	}
 	// One stroke per link, plus the accepted risk's dead-end stub.
 	if got := strings.Count(svg, "<path d=\"M "); got != len(cbLinks) {

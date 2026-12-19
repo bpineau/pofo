@@ -2,12 +2,12 @@
 
 FIRE : *Financial Independence, Retire Early*. Indépendance financière, retraite précoce.
 
-Derrière l'acronyme, une idée simple et ancienne : accumuler un capital suffisant pour que son rendement couvre vos dépenses, puis vivre de ce capital, avec ou sans travail, à l'âge que vous choisissez plutôt qu'à celui que fixe la loi. Cette page dresse la carte du sujet. D'où vient le mouvement, ce que recouvrent ses variantes (Lean, Fat, Barista, Coast), les ordres de grandeur qui structurent tout le reste, et ce que ce livre va vous apprendre à faire.
+Derrière l'acronyme, une idée simple et ancienne : accumuler un capital suffisant pour que son rendement couvre vos dépenses, puis vivre de ce capital, avec ou sans travail, à l'âge que vous choisissez plutôt qu'à celui que fixe la loi. Il faut d'emblée dissocier les deux moitiés du sigle. Le cœur du projet est le **FI** (l'indépendance financière, la liberté de choisir son emploi du temps), tandis que le **RE** (l'arrêt complet du travail salarié) reste une option que beaucoup n'activent que partiellement. Cette page dresse la carte du sujet. D'où vient le mouvement, ce que recouvrent ses variantes (Lean, Fat, Barista, Coast), les ordres de grandeur qui structurent tout le reste, et ce que ce livre va vous apprendre à faire.
 
 À la fin, vous saurez situer votre propre projet sur cette carte et par quel article continuer.
 
 ::: cle Le principe en une phrase
-Quand votre patrimoine investi atteint environ 25 à 33 fois vos dépenses annuelles, son rendement réel (après inflation) peut, avec une forte probabilité mais jamais une certitude, financer votre vie jusqu'au bout. Tout le reste du sujet, et tout ce livre, consiste à comprendre, affiner, sécuriser et vivre cette phrase.
+Quand votre patrimoine financier investi (hors résidence principale, qui réduit vos dépenses mais ne produit pas de retraits) atteint environ 25 à 33 fois vos dépenses annuelles, son rendement réel (après inflation) peut, avec une forte probabilité mais jamais une certitude, financer votre vie jusqu'au bout. Tout le reste du sujet, et tout ce livre, consiste à comprendre, affiner, sécuriser et vivre cette phrase.
 :::
 
 ## D'où ça vient
@@ -16,7 +16,7 @@ L'idée de vivre de ses rentes est aussi vieille que le capital, mais le mouveme
 
 **1992 : *Your Money or Your Life***. Le livre de Vicki Robin et Joe Dominguez pose le socle philosophique : l'argent est de l'énergie vitale échangée, chaque dépense s'évalue en heures de vie, et l'indépendance financière est le point où les revenus du capital croisent les dépenses. Pas encore de taux de retrait, mais déjà le graphique fondateur : deux courbes, dépenses et revenus passifs, et le croisement qui libère.
 
-**1994 : William Bengen**. Un conseiller financier californien publie dans le *Journal of Financial Planning* l'article qui invente le concept de taux de retrait sûr. Il rejoue toutes les retraites historiques américaines depuis 1926. Un retrait initial de 4 % du capital, réindexé sur l'inflation chaque année, a survécu à toutes les périodes de 30 ans, y compris celles commencées en 1929 ou en 1966. C'est la naissance de la règle des 4 % ([[etude-trinity]]).
+**1994 : William Bengen**. Un conseiller financier californien publie dans le *Journal of Financial Planning* l'article qui invente le concept de taux de retrait sûr. Il rejoue toutes les retraites historiques américaines depuis 1926. Pour un portefeuille composé de 50 à 75 % d'actions, un retrait initial de 4 % du capital, réindexé sur l'inflation chaque année, a survécu à toutes les périodes de 30 ans, y compris celles commencées en 1929 ou en 1966. C'est la naissance de la règle des 4 % ([[etude-trinity]]).
 
 **1998 : l'étude Trinity** confirme et popularise le résultat avec une grille de probabilités de succès par taux de retrait, allocation et horizon.
 
@@ -42,7 +42,7 @@ Le mouvement a produit un vocabulaire pour désigner des projets très différen
 
 Deux remarques importantes sur ce tableau.
 
-D'abord, **la difficulté n'est pas linéaire**. Passer de Lean à Fat ne multiplie pas seulement le capital cible par trois. Cela change la nature du problème. Un Lean FIRE à 20 000 €/an dispose de leviers énormes (géo-arbitrage, retour ponctuel au travail, [[retour-au-travail]]) parce qu'un SMIC couvre ses dépenses. Un Fat FIRE à 100 000 €/an ne peut pas « se rattraper » par un petit boulot : sa sécurité doit être entièrement dans le plan.
+D'abord, **la difficulté n'est pas linéaire, et les marges s'inversent**. Passer de Lean à Fat ne multiplie pas seulement le capital cible par trois. Cela change la nature des leviers disponibles. Un Lean FIRE à 20 000 €/an dispose d'un levier de revenu puissant (géo-arbitrage, c'est-à-dire vivre dans une région moins chère, ou retour ponctuel au travail, [[retour-au-travail]]) parce qu'un emploi proche du SMIC couvre l'essentiel de ses dépenses. En revanche, son budget est déjà près du plancher, avec très peu de marge de compression en cas de crise. Un Fat FIRE à 100 000 €/an vit l'asymétrie inverse : un petit boulot ne pèse presque rien face à son budget, mais il dispose généralement d'une large poche de dépenses discrétionnaires qu'il peut réduire temporairement pendant une mauvaise décennie ([[flexibilite-realite]]).
 
 Ensuite, **Barista et Coast sont des amortisseurs de risque de séquence**, pas seulement des styles de vie. Quelques années de revenus partiels au début de la retraite réduisent drastiquement les retraits pendant la fenêtre la plus dangereuse ([[sequence-des-rendements]]). C'est mathématiquement l'un des outils les plus puissants du sujet, on y reviendra dans [[revenus-complementaires]].
 
@@ -60,11 +60,11 @@ Le moteur du FIRE n'est pas le rendement, c'est le **taux d'épargne**, pour une
 | 80 % | ~5,5 ans |
 
 ::: exemple Un couple concret
-Léa et Sam, 32 ans, gagnent 5 400 € nets par mois à deux et en dépensent 3 200. Taux d'épargne : 41 %. Cible à 4 % : 3 200 × 12 × 25 = 960 000 €. Avec 90 000 € déjà investis et 2 200 €/mois d'épargne à 5 % réel, ils atteignent la cible vers 50 ans ; à 4 % réel, vers 52 ans. S'ils réduisent leurs dépenses de 400 €/mois, la cible tombe à 840 000 € et l'épargne monte à 2 600 €/mois : l'indépendance avance de 3 à 4 ans. C'est la double détente. Pour aller plus loin sur le calcul de la cible : [[combien-il-vous-faut]].
+Léa et Sam, 32 ans, gagnent 5 400 € nets par mois à deux et en dépensent 3 200. Taux d'épargne : 41 %. Cible à 4 % : 3 200 × 12 × 25 = 960 000 € (ordre de grandeur brut, hors impôts sur les retraits et avant ajustement pour un horizon long). Avec 90 000 € déjà investis et 2 200 €/mois d'épargne à 5 % réel, ils atteignent la cible vers 50 ans ; à 4 % réel, vers 52 ans. S'ils réduisent leurs dépenses de 400 €/mois, la cible tombe à 840 000 € et l'épargne monte à 2 600 €/mois : l'indépendance avance de 3 à 4 ans. C'est la double détente. Pour aller plus loin sur le calcul de la cible : [[combien-il-vous-faut]].
 :::
 
 ::: attention Le rendement ne vous sauvera pas
-La tentation classique du débutant : compenser une épargne faible par un portefeuille « agressif ». Sur 15 ans d'accumulation, passer de 5 % à 7 % de rendement espéré gagne 2 à 3 ans... quand tout va bien, et expose à des séquences bien pires. Passer de 20 % à 35 % d'épargne gagne 12 ans, sans aléa. L'ordre des priorités est sans ambiguïté : dépenses, puis revenus, puis seulement l'optimisation du portefeuille.
+La tentation classique du débutant est de compenser une épargne faible par un portefeuille « agressif ». À partir d'un même point de départ (20 % d'épargne, cible 25x, soit environ 37 ans à 5 % réel), passer de 5 % à 7 % de rendement réel espéré gagne environ 6 ans... quand tout va bien, et expose à des séquences bien pires (sur un horizon plus court de 15 ans d'accumulation, le même écart ne gagne que 2 à 3 ans). Passer de 20 % à 35 % d'épargne gagne 12 ans, soit le double, sans aucun aléa de marché. L'ordre des priorités est sans ambiguïté : dépenses, puis revenus, puis seulement l'optimisation du portefeuille.
 :::
 
 ## Ce que le FIRE n'est pas

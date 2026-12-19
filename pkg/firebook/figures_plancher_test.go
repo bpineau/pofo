@@ -168,16 +168,15 @@ func TestMillesimesSoutenablesStats(t *testing.T) {
 // House rules the renderer cannot catch on its own.
 func TestMillesimesSoutenablesPlateHygiene(t *testing.T) {
 	s := figMillesimesSoutenables()
-	if strings.Contains(s, "—") {
-		t.Error("the plate contains an em-dash")
+	for _, banned := range []string{"\u2014", "\u2013", "rgba(", "opacity", "rotate("} {
+		if strings.Contains(s, banned) {
+			t.Errorf("the plate contains forbidden token %q", banned)
+		}
 	}
-	if strings.Contains(s, "rgba(") || strings.Contains(s, "opacity") {
-		t.Error("the plate uses rgba or opacity, which crengine paints solid black")
+	if strings.Contains(s, "données mensuelles") {
+		t.Error("regression: Bengen 1994 used annual Ibbotson data, not monthly data")
 	}
-	if strings.Contains(s, "rotate") {
-		t.Error("the plate rotates a label, the house rules forbid it")
-	}
-	for _, want := range []string{"la règle", "4,0 %", "médiane", "5,9 %", "1966", "3,67 %", "Bengen"} {
+	for _, want := range []string{"la règle", "4,0 %", "médiane", "5,9 %", "1966", "3,67 %", "Bengen", "données annuelles Ibbotson"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("the plate no longer says %q", want)
 		}

@@ -12,7 +12,11 @@ Tous les termes du livre (et du jargon des forums), définis en quelques phrases
 
 **Anarkulova-Cederburg** : les travaux qui recalculent le taux de retrait sur le siècle des pays développés (38 pays). Le 4 % rigide y échoue ~17 % du temps. La borne prudente moderne. [[anarkulova-cederburg]]
 
+**Apport-cession (150-0 B ter)** : régime de report d'imposition de la plus-value lors de l'apport des titres d'une société à une holding avant cession (durci par la loi de finances pour 2026, qui porte le remploi à 70 % en 3 ans et la conservation à 5 ans). [[dirigeants-et-societes]]
+
 **Assiette PUMa** : les revenus du capital soumis à la cotisation subsidiaire maladie du rentier sans activité. [[taxe-puma]]
+
+**Assurance-vie (AV)** : enveloppe française à fiscalité douce après 8 ans (abattement annuel sur les gains de 4 600 € seul ou 9 200 € en couple, taux réduit d'IR de 7,5 % plus 17,2 % de prélèvements sociaux sous 150 k€ de primes nettes par assuré) et régime successoral spécifique avant 70 ans (article 990 I du CGI). [[enveloppes-francaises]], [[succession-et-transmission]]
 
 **Backwardation / contango** : les deux pentes possibles d'une courbe de contrats à terme. Rouler ses positions rapporte en backwardation (les échéances lointaines cotent sous le spot) et coûte en contango, ce qui condamne les trackers matières premières naïfs. [[global-macro]]
 
@@ -20,7 +24,7 @@ Tous les termes du livre (et du jargon des forums), définis en quelques phrases
 
 **Bengen (règle de)** : le retrait fixe indexé sur l'inflation. La règle fondatrice (1994) et l'étalon de toutes les comparaisons. [[retrait-fixe-bengen]], [[etude-trinity]]
 
-**Beta slippage** : ce que la remise à niveau quotidienne du levier ajoute au volatility drag. Un produit ×L à reset quotidien paie L² fois le frein de l'indice, pas L : pour un ×2, quatre fois. Joue dans les deux sens, contre vous en marché haché, pour vous en tendance suivie. [[rendements-arithmetiques-geometriques]], [[levier-et-marges]]
+**Beta slippage** : le surcoût lié à la remise à niveau quotidienne d'un levier ×L par rapport à un levier statique (L(L−1) × σ²/2 en plus du drag linéaire). Au total, un produit ×L à reset quotidien paie L² fois le volatility drag de l'indice, soit quatre fois pour un ×2. Il joue dans les deux sens par rapport à un levier statique : contre vous en marché haché, pour vous en tendance suivie. [[rendements-arithmetiques-geometriques]], [[levier-et-marges]]
 
 
 **Bond tent (tente obligataire)** : monter la part obligataire à l'approche du départ, la redescendre pendant la première décennie. Le sommet de prudence sur la fenêtre fragile. [[glidepaths]]
@@ -51,7 +55,9 @@ Tous les termes du livre (et du jargon des forums), définis en quelques phrases
 
 **Crédits de mortalité** : la part des rentes financée par les décès des autres assurés. Ils croissent avec l'âge. La raison de passer en rente tard. [[rentes-et-annuites]]
 
-**CSM (cotisation subsidiaire maladie)** : le vrai nom de la taxe PUMa. Elle vaut ~6,5 % des revenus du capital du rentier sans activité, au-delà d'une franchise. [[taxe-puma]]
+**CSM (cotisation subsidiaire maladie)** : le vrai nom de la taxe PUMa. Elle vaut ~6,5 % des revenus du capital du rentier sans activité, au-delà d'une franchise individuelle de 0,5 PASS (~24 k€, soit ~48 k€ en couple sur capital commun). [[taxe-puma]]
+
+**CTO (compte-titres ordinaire)** : enveloppe sans plafond ni contrainte géographique, imposée à la réalisation au PFU (31,4 % en 2026) ou sur option globale au barème progressif, et dont les plus-values latentes (IR et prélèvements sociaux) sont purgées par donation ou succession. En société à l'IS, les OPCVM et ETF y subissent le mark-to-market fiscal annuel de l'article 209-0 A du CGI. [[enveloppes-francaises]], [[flat-tax-et-imposition]], [[dirigeants-et-societes]]
 
 **Décennie perdue (Lost decade)** : le modèle de stress à régime baissier collant, dont la profondeur croît avec la volatilité saisie. Un test d'endurance, pas un scénario probable. [[rendre-monte-carlo-pertinent]], [[la-machine-pofo]]
 
@@ -59,13 +65,15 @@ Tous les termes du livre (et du jargon des forums), définis en quelques phrases
 
 **Décumulation** : la phase où l'on vit du capital. L'objet de ce livre. Un problème différent de l'accumulation (l'ordre des rendements s'y met à compter). [[les-trois-phases]]
 
-**df (degrés de liberté)** : le paramètre d'épaisseur des queues de la loi Student-t du modèle central. Plus df est bas, plus les années extrêmes sont fréquentes (df 5, ~10 fois plus d'années catastrophiques qu'en loi normale). [[queues-epaisses]], [[la-machine-pofo]]
+**Démembrement** : séparation juridique de la propriété entre usufruit (usage et revenus) et nue-propriété (propriété à terme), outil central de transmission anticipée selon le barème fiscal de l'article 669 du CGI. [[succession-et-transmission]]
+
+**df (degrés de liberté)** : le paramètre qui règle l'épaisseur des queues de la loi Student-t. Plus df est bas, plus les années extrêmes sont fréquentes (à df 5, une année catastrophique à −30 % réel est environ 3 fois plus probable qu'en loi normale ou à df 30). [[queues-epaisses]], [[la-machine-pofo]]
 
 **Die With Zero** : la thèse de Perkins. Mourir riche est un échec. Dans sa version raisonnable, des time buckets datés et de la générosité du vivant, appliqués à l'excédent d'un plan sûr. [[depenses-en-retraite]]
 
 **Drawdown** : la baisse depuis le dernier sommet. En réel pour un rentier. Le déclencheur standard du buffer (10-20 %). [[recharger-ou-pas]]
 
-**Duration** : la sensibilité d'une obligation aux taux (≈ % de perte par point de hausse). Elle ne garantit ni un rendement ni un capital à une date donnée. [[obligations-en-retrait]]
+**Duration** : la sensibilité d'une obligation ou d'un fonds obligataire aux taux (≈ % de perte par point de hausse). Pour un fonds à duration constante, elle ne garantit ni un rendement ni un capital à une date donnée ; seule une obligation individuelle (ou un fonds à échéance) détenue jusqu'à sa maturité immunise un flux daté. [[obligations-en-retrait]], [[echelle-obligataire]]
 
 ## E-G
 
@@ -76,6 +84,8 @@ Tous les termes du livre (et du jargon des forums), définis en quelques phrases
 **Équivalent certain** : le revenu garanti que vous accepteriez en échange d'un plan risqué. Le convertisseur universel entre distributions, qui dégonfle les belles moyennes à queue laide. [[decider-sous-incertitude]]
 
 **ERN (Early Retirement Now)** : le blog de Karsten Jeske et sa série Safe Withdrawal Rate (plus de 60 volets). La référence quantitative moderne du sujet. [[serie-ern]]
+
+**Exit tax** : imposition des plus-values latentes lors du transfert du domicile fiscal hors de France (pour les patrimoines mobiliers dépassant les seuils légaux), assortie d'un sursis de paiement et d'un dégrèvement après conservation des titres. [[expatriation-fiscale]]
 
 **Fan chart (cône)** : la distribution des richesses simulées par date, en bandes de percentiles. Une pile de coupes, pas un faisceau de chemins. [[lire-un-fan-chart]]
 
@@ -123,13 +133,21 @@ Tous les termes du livre (et du jargon des forums), définis en quelques phrases
 
 **OMY (One More Year)** : le syndrome de l'année de plus. Reporter le départ faute d'un chiffre qui « suffise ». Le regret n° 1 des vétérans. Se traite par des critères écrits à froid. [[une-annee-de-plus]]
 
-**Part de Merton** : la fraction risquée optimale du cycle de vie, (μ − r)/(γσ²), constante et indépendante de l'horizon. Pour les aversions humaines plausibles, elle dessine le plateau 50-80 %. [[theorie-du-cycle-de-vie]], [[allocation-actions-obligations]]
+**Part de Merton** : la fraction risquée optimale du cycle de vie, (μ − r)/(γσ²), appliquée à la **richesse totale** (capital humain et valeur actualisée des pensions compris, et non au seul portefeuille financier). Pour les aversions humaines plausibles, elle dessine le plateau 50-80 %. [[theorie-du-cycle-de-vie]], [[allocation-actions-obligations]]
+
+**PASS (plafond annuel de la Sécurité sociale)** : référence revalorisée chaque année (48 060 € en 2026) qui fixe les seuils de la taxe PUMa (0,5 PASS de franchise capital, 0,2 PASS d'activité) et plusieurs plafonds de cotisations et de retraite. [[taxe-puma]], [[retraite-legale]]
+
+**PEA (plan d'épargne en actions)** : enveloppe dédiée aux actions européennes et ETF éligibles, plafonnée à 150 000 € de versements par personne. Exonérée d'IR après 5 ans (prélèvements sociaux de 18,6 % en 2026 sur les gains, hors assiette PUMa après 5 ans), elle sert de « serre fiscale » à laisser composer en dernier sauf arbitrage PUMa. [[enveloppes-francaises]], [[taxe-puma]]
+
+**PER (plan d'épargne retraite)** : enveloppe de capitalisation à versements déductibles du revenu imposable (pertinente en TMI élevée), fiscalisée à la sortie à l'âge légal, avec un déblocage anticipé précieux à 0 % d'IR à l'expiration des droits chômage (ARE). [[enveloppes-francaises]]
 
 **Permanent Portfolio** : les quatre quarts de Browne (actions, obligations longues, or, cash). L'archétype tous-temps. Un gagnant par régime, rééquilibré. [[portefeuilles-tous-temps]]
 
+**PFU (prélèvement forfaitaire unique / flat tax)** : imposition forfaitaire par défaut des revenus du capital en France, portée à 31,4 % en 2026 sur la plupart des revenus mobiliers (12,8 % d'IR + 18,6 % de prélèvements sociaux, les 17,2 % de PS restant maintenus sur l'assurance-vie et le foncier). [[flat-tax-et-imposition]]
+
 **Plancher (de dépenses)** : le budget tenable cinq ans, moral compris. La capacité de flexibilité du plan. Testé (le trimestre d'essai), jamais déclaré. [[flexibilite-realite]], [[combien-il-vous-faut]]
 
-**PMP (prix moyen pondéré)** : le prix d'acquisition fiscal d'une ligne. La friction d'une vente = taux × (1 − PMP/cours). Elle reflète l'historique de la ligne : une ligne achetée 40 et vendue 100 porte 60 % de gain dès le premier retrait. [[flat-tax-et-imposition]]
+**PMP (prix moyen pondéré)** : le prix d'acquisition fiscal d'une ligne en CTO. Lorsque le cours dépasse le PMP, la friction d'une vente vaut taux × (1 − PMP/cours) ; en dessous, la vente constate une moins-value. En PEA et en assurance-vie, la part de gain se calcule globalement à l'échelle de l'enveloppe, pas ligne par ligne. [[flat-tax-et-imposition]]
 
 **Point mort (breakeven)** : l'écart taux nominal − taux réel. L'inflation anticipée par le marché. La seule prévision qui engage de l'argent. [[obligations-indexees]], [[suivre-inflation]]
 
@@ -143,13 +161,13 @@ Tous les termes du livre (et du jargon des forums), définis en quelques phrases
 
 **Prime de variance** : l'écart persistant entre volatilité implicite (le prix de l'assurance) et volatilité réalisée, 2-4 points en moyenne. Ce que l'acheteur de protection paie en trop, et ce que le vendeur encaisse. [[long-volatility]]
 
-**Prior broad-sample** : les paramètres de rendement par défaut du simulateur (µ 4,5 %, σ 13 %, queues épaisses, un portefeuille d'actions mondiales, pas vos fonds), vers lesquels il ramène vos curseurs quand l'historique est plus court que l'horizon, et que le bouton « Broad-sample prior » impose d'un coup (rien à voir avec la colonne Broad sample). Les paramètres effectivement simulés peuvent donc différer de ceux que vous avez saisis. [[la-machine-pofo]]
+**Prior broad-sample** : les paramètres de repli prudents du simulateur (μ 4,5 %, σ 13 %, df 4, un portefeuille d'actions mondiales, distincts des valeurs par défaut 5 % / 11 % / df 5 au lancement en mode paramétrique), vers lesquels il rapproche vos statistiques en mode portefeuille quand l'historique est plus court que l'horizon, et que le bouton « Broad-sample prior » impose d'un coup (rien à voir avec la colonne Broad sample). Les paramètres effectivement simulés en mode portefeuille peuvent donc différer des statistiques brutes de vos fonds. [[la-machine-pofo]]
 
 **Probabilité de ruine** : la fraction des futurs simulés où le portefeuille ne peut plus financer le retrait prévu avant l'horizon, sous une règle mécanique. Une propriété du couple plan + modèle. Se lit modèle par modèle, en ordre de grandeur et en ordinal. [[ruine-et-probabilites]]
 
 **PUMa** : la Protection Universelle Maladie. La couverture santé de tout résident stable. Et, par métonymie, la cotisation (CSM) qui la finance chez le rentier. [[taxe-puma]], [[sante-et-protection-sociale]]
 
-**Quadruplé (français)** : les quatre bénéfices d'une petite activité de rentier. Le revenu, la PUMa éteinte (~9,6 k€), les 4 trimestres (~7,2 k€), la séquence amortie. [[retour-au-travail]]
+**Quadruplé (français)** : les quatre bénéfices d'une petite activité de rentier. Le revenu (souvent logé dans la tranche à 0 % d'IR si le capital reste au PFU), la PUMa éteinte (~9,6 k€ de revenu retenu), les 4 trimestres (~7,2 k€ retenus), la séquence amortie. [[retour-au-travail]]
 
 **Rebalancing premium (diversification return)** : le supplément de rendement géométrique qu'un panier décorrélé et rééquilibré gagne sur la moyenne de ses composants, environ la moitié de la variance économisée (0,2-0,5 point/an typique). [[pourquoi-la-diversification-marche]]
 
@@ -163,7 +181,7 @@ Tous les termes du livre (et du jargon des forums), définis en quelques phrases
 
 **Return stacking** : loger un levier modéré dans des fonds construits pour cela (90/60, actions + trend) afin de détenir les diversifiants en plus du cœur, pas à sa place. Tout étage empilé rapporte son rendement moins le cash. [[return-stacking]]
 
-**Réversion** : la fraction de pension versée au conjoint survivant. La base sous conditions, la complémentaire à 60 %. Une partie de la protection du survivant. [[retraite-legale]], [[couple-et-famille]]
+**Réversion** : la fraction de pension versée au conjoint survivant (**mariage uniquement**, ni PACS ni concubinage). En base, 54 % sous conditions de ressources dès 55 ans ; en complémentaire Agirc-Arrco, 60 % sans condition de ressources mais perdue en cas de remariage. Une partie de la protection du survivant. [[retraite-legale]], [[couple-et-famille]]
 
 **Risque de séquence** : avec des retraits, l'ordre des rendements compte autant que leur moyenne. Les pertes précoces deviennent permanentes. Le concept central du livre. [[sequence-des-rendements]]
 
@@ -175,23 +193,35 @@ Tous les termes du livre (et du jargon des forums), définis en quelques phrases
 
 **Séquence stress** : le modèle à sticky bears (Markov, moyenne préservée, mais volatilité accrue en régime baissier). L'écart avec le central mesure surtout le prix de l'ordre dans votre plan. [[rendre-monte-carlo-pertinent]], [[la-machine-pofo]]
 
-**σ (sigma)** : la volatilité annualisée (écart-type des rendements) du moteur. Sa traînée σ²/2 sépare moyenne arithmétique et géométrique (le volatility drag). Plus basse que la vol « une année » des brochures. [[rendements-arithmetiques-geometriques]], [[queues-epaisses]]
+**σ (sigma)** : la volatilité annualisée (écart-type des rendements) du moteur. Sa traînée σ²/2 sépare moyenne arithmétique et géométrique (le volatility drag). Calculée sur des rendements mensuels, elle ressort plus basse que la volatilité quotidienne annualisée des brochures. [[rendements-arithmetiques-geometriques]], [[queues-epaisses]], [[la-machine-pofo]]
 
-**Sourire (retirement smile)** : la forme des dépenses réelles. Hautes au début, déclinantes vingt ans, remontant à la fin (santé). Le besoin constant sur-provisionne de 10-20 %. [[depenses-en-retraite]]
+**Small-cap value (SCV)** : facteur actions combinant petites capitalisations et valorisations basses, seul tilt actions présentant un dossier historique robuste et une affinité avec l'inflation en phase de retrait, au prix d'une tracking error parfois décennale. [[facteurs-fama-french]], [[portefeuilles-tous-temps]]
 
-**Student-t (df)** : la loi à queues épaisses du modèle central. df règle la fréquence des années extrêmes (df 5, ~10 fois plus d'années catastrophiques qu'en loi normale). [[queues-epaisses]]
+**Sourire (retirement smile)** : la forme des dépenses réelles. Hautes au début, déclinantes vingt ans, remontant à la fin (santé et dépendance). Le besoin constant sur-provisionne de 10-20 %. [[depenses-en-retraite]]
+
+**Student-t (loi de)** : la famille de lois symétriques à queues épaisses utilisée par le modèle central, qui corrige la courbe en cloche normale trop aveugle aux krachs. Réglée par μ, σ et df (à df 5, environ 3 fois plus d'années catastrophiques à −30 % réel qu'en loi normale). [[queues-epaisses]], [[la-machine-pofo]]
 
 **SWR (Safe Withdrawal Rate)** : le taux de retrait « sûr ». Jamais une constante. Une fonction du cadre (horizon, échantillon, valorisations, marges). [[la-regle-des-4-pourcents]]
 
-**Taux courant (de retrait)** : retrait annuel net des pensions et revenus / portefeuille du moment. Le voyant central du pilotage, gradué en vert-orange-rouge. [[quand-s-inquieter]]
+**Taux courant (de retrait)** : retrait annuel brut (impôts et CSM compris, net des pensions et autres revenus) / portefeuille du moment. Le voyant central du pilotage, gradué en vert-orange-rouge. [[quand-s-inquieter]]
+
+**Taux plein** : liquidation de la pension de retraite sans décote, obtenue soit par le nombre requis de trimestres, soit automatiquement à 67 ans quelle que soit la durée cotisée. [[retraite-legale]]
+
+**TER (Total Expense Ratio)** : frais courants annuels affichés par un fonds ou un ETF. Composante connue mais incomplète du coût réel, qui se mesure par la tracking difference. [[etf-ucits-europeens]]
 
 **Time buckets** : dater ses envies par fenêtres physiologiques (avant 60, avant 75...). Ce qui est daté se finance maintenant. L'outil central de Die With Zero. [[depenses-en-retraite]]
+
+**TMI (tranche marginale d'imposition)** : taux du barème progressif de l'impôt sur le revenu appliqué au dernier euro imposable (0 %, 11 %, 30 %, 41 %, 45 % en France). En phase de pont sans salaire, une TMI basse ouvre la fenêtre de lissage fiscal. [[flat-tax-et-imposition]]
 
 **TPAW** : Total Portfolio Allocation and Withdrawal. L'ABW complet des Bogleheads. Allocation et retrait calculés sur la richesse totale, pensions actualisées comprises. [[amortissement-abw]]
 
 **Tracking difference** : la performance d'un fonds moins celle de son indice. La vraie mesure du coût d'un ETF (le TER n'en est qu'un morceau). [[etf-ucits-europeens]]
 
+**Trimestre (retraite)** : unité de durée d'assurance validée par le revenu d'activité soumis à cotisations (150 SMIC horaires bruts, soit 1 803 € en 2026 par trimestre, plafonné à 4 par an), qui conditionne le taux plein et la proratisation de la pension de base. [[retraite-legale]], [[retour-au-travail]]
+
 **Trinity (étude)** : la grille de 1998 (taux × allocation × horizon → % de succès historique). L'origine du langage de la probabilité de ruine. [[etude-trinity]]
+
+**UCITS** : directive européenne encadrant les fonds et ETF grand public (ségrégation des actifs, diversification, liquidité quotidienne), norme standard des briques du portefeuille européen. [[etf-ucits-europeens]]
 
 **Utilité (espérance d')** : le critère qui pèse chaque niveau de richesse par ce qu'il vaut vraiment pour vous, et non en euros bruts. Sa concavité fonde l'aversion au risque. Le couple percentile 5 et médiane en est un raccourci pratique, pas un équivalent. [[decider-sous-incertitude]]
 
@@ -218,8 +248,8 @@ Quinze nombres traversent tout le livre. Les voici rassemblés, avec le terme qu
 | 18-36 mois | La taille utile du matelas de liquidités | Buffer | Matelas |
 | ±20 %, coupes de 10 % | Le corridor et l'ajustement standard | Guardrails | Guyton-Klinger |
 | 10-20 % | Ce que sur-provisionne un plan à besoin constant | Sourire | Dépenses |
-| ~6,5 % au-delà de ~24 k€ | La cotisation du rentier sans activité | CSM | Taxe PUMa |
-| ~7,2 k€ puis ~9,6 k€ | L'activité qui valide 4 trimestres, puis celle qui éteint la CSM | Quadruplé | Barista |
+| ~6,5 % au-delà de ~24 k€ | La cotisation du rentier sans activité (franchise 0,5 PASS par personne, soit ~48 k€ en couple sur capital commun) | CSM | Taxe PUMa |
+| ~7,2 k€ puis ~9,6 k€ | Revenu d'activité cotisé / après abattement (600 SMIC horaires pour 4 trimestres ; 0,2 PASS pour éteindre la CSM) | Quadruplé | Barista |
 
 ---
 

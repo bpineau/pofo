@@ -135,13 +135,14 @@ func figTousTempsEchange() string {
 	ip := m(gb.cagr, iso)
 	b.WriteString(dashLine(gp[0], gp[1]+8, ip[0], ip[1]-5, figDeep, 1.2, "4 4"))
 	fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="3.6" fill="none" stroke="%s" stroke-width="1.6"/>`, ip[0], ip[1], figDeep)
-	b.WriteString(mTxt(ip[0]+9, ip[1]+4, 10.5, figDeep, "start", "600", ttNum(iso, 0)+" %"))
-	// The block hangs to the right of the fund's own dashed line, far enough
-	// from it to clear the All-Weather label on its left: the two points sit on
-	// the same line once the small-value leg pays its costs.
-	b.WriteString(sTxt(gp[0]+22, gp[1]+45, 11, figDeep, "start", "600", "à rendement égal,"))
-	b.WriteString(sTxt(gp[0]+22, gp[1]+59, 11, figDeep, "start", "600", "un plongeon presque"))
-	b.WriteString(sTxt(gp[0]+22, gp[1]+73, 11, figDeep, "start", "600", "deux fois plus profond"))
+	// Place −40 % above-right of the circle so the downward-sloping blue ladder
+	// never crosses the label.
+	b.WriteString(mTxt(ip[0]+10, ip[1]-6, 10.5, figDeep, "start", "600", ttNum(iso, 0)+" %"))
+	// The block hangs to the right of the fund's own dashed line, well above
+	// the −40 % reading and clear of All-Weather on its left.
+	b.WriteString(sTxt(gp[0]+22, gp[1]+34, 11, figDeep, "start", "600", "à rendement égal,"))
+	b.WriteString(sTxt(gp[0]+22, gp[1]+48, 11, figDeep, "start", "600", "un plongeon presque"))
+	b.WriteString(sTxt(gp[0]+22, gp[1]+62, 11, figDeep, "start", "600", "deux fois plus profond"))
 
 	// the family, above the whole ladder. Every name sits over its point; the
 	// three pairs of numbers go where the neighbours leave room. Browne's and
@@ -162,7 +163,7 @@ func figTousTempsEchange() string {
 	}
 
 	b.WriteString(sTxt(24, 380, 9.5, figMuted, "start", "400",
-		"US, 1972-2024, en réel, rééquilibrage annuel. Reconstruction sur le S&amp;P 500, les Treasuries, l'or, les T-bills et le small value,"))
+		"US, 1972-2024, en réel, rééquilibrage annuel. S&amp;P 500, Treasuries (7-10 ans sur l'échelle), or, T-bills et small value,"))
 	b.WriteString(sTxt(24, 394, 9.5, figMuted, "start", "400",
 		"ce dernier net de 1,0 point de coûts par an, le prix qu'un vrai fonds paie et pas le portefeuille académique."))
 	b.WriteString(sTxt(24, 408, 9.5, figMuted, "start", "400",

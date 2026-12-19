@@ -324,7 +324,7 @@ func TestTenteTransfertRenders(t *testing.T) {
 		}
 	}
 	// The banned list holds the em-dash as an escape, so this file carries none.
-	for _, banned := range []string{"rgba(", "opacity", "\u2014", "rotate("} {
+	for _, banned := range []string{"rgba(", "opacity", "\u2014", "\u2013", "rotate(", "60/40"} {
 		if strings.Contains(s, banned) {
 			t.Errorf("the plate uses %q, which the plate system forbids", banned)
 		}

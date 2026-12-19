@@ -32,34 +32,34 @@ type errCost struct {
 //	      Flex {Threshold: 0.20, Cut: 0.10}, no tax, no buffer.
 //
 // Each variant changes exactly ONE field: NeedAnnual (42000 for spending
-// underestimated by 20 %, 40000 for the 4 % rate, 39200 for the 12 % tax and
-// PUMa friction the article puts at 8-20 %, 45000 for the rate a 40 % cut would
-// justify at the reference ruin, solved with decumul.WithdrawalAxis), Cashflows
-// (nil for the forgotten pension) or Source (equity weight 0 for the all-bond
-// portfolio). TestErreursPlateMatchesTheEngine re-runs all of them.
+// underestimated by 20 %, 40000 for the 4 % rate, 35000/0.88 = 39773 for the
+// 12 % tax and PUMa friction gross-up the article puts at 8-20 %, 45000 for the
+// rate a 40 % cut would justify at the reference ruin, solved with
+// decumul.WithdrawalAxis), Cashflows (nil for the forgotten pension) or Source
+// (equity weight 0 for the all-bond portfolio).
+// TestErreursPlateMatchesTheEngine re-runs all of them.
 //
-// Sampling noise at these path counts is +-0.17 point at 95 %, and the ranking
-// is unchanged across seeds; the two smallest gaps (+10.9 vs +9.6 and +7.5 vs
-// +6.2) are an order of magnitude wider than that.
-const errCostRef = 19.13 // ruin (%) of the clean reference plan
+// Sampling noise at these path counts is +-0.18 point at 95 %, and the ranking
+// is unchanged across seeds.
+const errCostRef = 21.55 // ruin (%) of the clean reference plan
 
 // errCostEquity/errCostCutEquity/errCostCutRef are the all-equity mirror of the
 // mono-regime error: on the ruin axis it does not show (it is slightly BELOW
 // the reference), it shows in the number of years lived under a cut budget.
 const (
-	errCostEquity    = 18.17 // ruin (%) of the same plan run 100 % equities
-	errCostCutRef    = 20.81 // mean years with a cut budget (broke years included), reference 60/40
-	errCostCutEquity = 24.05 // mean years with a cut budget (broke years included), 100 % equities
+	errCostEquity    = 21.05 // ruin (%) of the same plan run 100 % equities
+	errCostCutRef    = 22.11 // mean years with a cut budget (broke years included), reference 60/40
+	errCostCutEquity = 25.63 // mean years with a cut budget (broke years included), 100 % equities
 )
 
 // errCosts is the measured ranking, most expensive first.
 var errCosts = []errCost{
-	{"Portefeuille mono-régime, tout obligataire", "0 % d'actions au lieu de 60 %", 39.48, false},
-	{"Flexibilité surestimée", "4,5 % au lieu de 3,5 %, le taux qu'une coupe de 40 % justifierait", 35.71, false},
-	{"Dépenses sous-estimées de 20 %", "42 k€/an au lieu de 35 k€", 30.05, false},
-	{"Pension oubliée", "aucune pension comptée dans le plan", 28.70, true},
-	{"Taux de 4 % au lieu de 3,5 %", "40 k€/an au lieu de 35 k€", 26.60, false},
-	{"Fiscalité et PUMa ignorées", "12 % de friction non budgétée, soit 39,2 k€ à sortir", 25.29, false},
+	{"Portefeuille mono-régime, tout obligataire", "0 % d'actions au lieu de 60 %", 42.33, false},
+	{"Flexibilité surestimée", "4,5 % au lieu de 3,5 %, le taux qu'une coupe de 40 % justifierait", 37.82, false},
+	{"Dépenses sous-estimées de 20 %", "42 k€/an au lieu de 35 k€", 32.54, false},
+	{"Pension oubliée", "aucune pension comptée dans le plan", 31.18, true},
+	{"Taux de 4 % au lieu de 3,5 %", "40 k€/an au lieu de 35 k€", 29.14, false},
+	{"Fiscalité et PUMa ignorées", "12 % de friction non budgétée (35 / 0,88), soit 39,8 k€ à sortir", 28.76, false},
 }
 
 // figCoutDesErreurs ranks the six errors of the article that can be measured
@@ -69,7 +69,7 @@ var errCosts = []errCost{
 // the page announces is not the order the engine finds, which is the point of
 // putting the plate at the top of the article.
 func figCoutDesErreurs() string {
-	x := func(v float64) float64 { return 24 + v/45*(596-24) }
+	x := func(v float64) float64 { return 24 + v/50*(596-24) }
 	const (
 		top   = 90.0 // first row's label baseline
 		pitch = 52.0
@@ -82,16 +82,27 @@ func figCoutDesErreurs() string {
 	b.WriteString(plateHead("erreurs classiques", "Six erreurs, un même plan, un coût mesuré"))
 
 	// vertical grid, behind everything
-	for _, g := range []float64{0, 10, 20, 30, 40} {
+	for _, g := range []float64{0, 10, 20, 30, 40, 50} {
 		b.WriteString(line(x(g), 72, x(g), axisY, figGrid, 1))
 		b.WriteString(mTxt(x(g), 409, 10, figMuted, "middle", "400", fmt.Sprintf("%.0f", g)))
 	}
 	b.WriteString(line(24, axisY, 596, axisY, figRule, 1))
 	b.WriteString(sTxt(24, 64, 10.5, figMuted, "start", "400", "probabilité de ruine du plan (%)"))
 
-	// the clean plan: the spine every bar is read against
-	b.WriteString(dashLine(x(errCostRef), 72, x(errCostRef), axisY, figDeep, 1.2, "3 3"))
-	b.WriteString(sTxt(x(errCostRef)+7, 64, 10.5, figDeep, "start", "600",
+	// the clean plan: the spine every bar is read against, interrupted across
+	// every row's text lines so it never strikes through a word (such as
+	// "justifierait" on row 2)
+	rx := x(errCostRef)
+	b.WriteString(dashLine(rx, 68, rx, 77, figDeep, 1.2, "3 3"))
+	for i := range errCosts {
+		y := barTop(i)
+		yEnd := y + barH0 + 3
+		if i == len(errCosts)-1 {
+			yEnd = axisY
+		}
+		b.WriteString(dashLine(rx, y-3, rx, yEnd, figDeep, 1.2, "3 3"))
+	}
+	b.WriteString(sTxt(rx+7, 64, 10.5, figDeep, "start", "600",
 		"le plan propre : "+frNum(errCostRef, 1)+" % de ruine"))
 
 	for i, e := range errCosts {
@@ -104,8 +115,8 @@ func figCoutDesErreurs() string {
 		b.WriteString(sTxt(24, top+pitch*float64(i)+13, 10, figMuted, "start", "400", e.change))
 		// the reference share of the bar, then the cost the error adds
 		fmt.Fprintf(&b, `<rect x="24" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>`,
-			y, x(errCostRef)-24, barH0, figWash)
-		b.WriteString(barH(x(errCostRef), x(e.ruin), y, barH0, fill))
+			y, rx-24, barH0, figWash)
+		b.WriteString(barH(rx, x(e.ruin), y, barH0, fill))
 		b.WriteString(mTxt(x(e.ruin)+8, y+11.5, 10.5, ink, "start", "600",
 			"+"+frNum(e.ruin-errCostRef, 1)+" pts"))
 		if e.inverse {
@@ -114,10 +125,10 @@ func figCoutDesErreurs() string {
 	}
 
 	for i, s := range []string{
-		"Plan de référence : 1 M€, 35 k€/an réels (3,5 %), 50 ans, 60/40, pension de 14 k€/an à l'année 20, coupe tenue de 10 %.",
-		"Modèle empirique : 16 pays, 1870-2020, blocs de 10 ans, 200 000 tirages. Une seule entrée change par barre.",
-		"Le tout-actions, lui, ne se voit pas sur cet axe (" + frNum(errCostEquity, 1) + " %) : il coûte " +
-			frNum(errCostCutEquity, 0) + " années de budget coupé sur 50, contre " + frNum(errCostCutRef, 1) + ".",
+		"Référence : 1 M€, 35 k€/an réels (3,5 %, coupe de 10 % en marché baissier), 50 ans, 60/40, pension 14 k€/an à l'an 20.",
+		"Crash-test broad-sample (60/40 domestique, 16 pays, 1870-2020, 200 000 tirages), pas le risque central mondial.",
+		"Une seule entrée change par barre. Tout-actions (" + frNum(errCostEquity, 1) + " %) : " +
+			frNum(errCostCutEquity, 0) + " années coupées sur 50, contre " + frNum(errCostCutRef, 1) + ".",
 	} {
 		b.WriteString(sTxt(24, 431+float64(i)*14, 9.5, figMuted, "start", "400", s))
 	}

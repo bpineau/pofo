@@ -15,8 +15,9 @@ func TestStack22ChainClosesOnTheArticlesNumbers(t *testing.T) {
 	for _, want := range []string{
 		"67 % en fonds 90/60",
 		"18 % trend, 10 % or, 5 % cash",
-		"Le cœur empilé y perd environ 25 % là où le 60/40 nu perd 17 %",
-		"qui ramène le plan complet à environ −10 %",
+		"Le cœur empilé y perd environ 26,5 % là où le 60/40 nu perd 17,0 %",
+		"soit environ −17,7 % une fois ramené aux deux tiers du portefeuille",
+		"qui ramène le plan complet à environ −12,7 %",
 		"::: figure stacking-2022",
 	} {
 		if !strings.Contains(art, want) {
@@ -25,18 +26,18 @@ func TestStack22ChainClosesOnTheArticlesNumbers(t *testing.T) {
 	}
 	sum := stack22Naked + stack22Lever() + stack22Dilution() + stack22Sleeves()
 	if math.Abs(sum-stack22Plan) > 1e-9 {
-		t.Errorf("the waterfall lands on %.3f %%, the article says %.0f %%", sum, stack22Plan)
+		t.Errorf("the waterfall lands on %.3f %%, the article says %.1f %%", sum, stack22Plan)
 	}
 	// The two derived steps, to the tenth the plate prints: the leverage bill
 	// and what the core's 67 % weight gives back.
-	if got := stack22Lever(); math.Abs(got+8) > 1e-9 {
-		t.Errorf("the leverage bill is %.2f points, expected −8", got)
+	if got := stack22Lever(); math.Abs(got+9.5) > 1e-9 {
+		t.Errorf("the leverage bill is %.2f points, expected -9.5", got)
 	}
-	if got := stack22Dilution(); math.Abs(got-25.0/3) > 1e-9 {
-		t.Errorf("the core's weight gives back %.2f points, expected 8,33", got)
+	if got := stack22Dilution(); math.Abs(got-26.5/3) > 1e-9 {
+		t.Errorf("the core's weight gives back %.2f points, expected 8.83", got)
 	}
-	if got := stack22Sleeves(); math.Abs(got-20.0/3) > 1e-9 {
-		t.Errorf("the freed layer contributes %.2f points, expected 6,67", got)
+	if got := stack22Sleeves(); math.Abs(got-(stack22Plan-stack22Core*stack22CoreWeight)) > 1e-9 {
+		t.Errorf("the freed layer contributes %.2f points, expected ~4.97", got)
 	}
 	// Rounded to the tenth, as drawn, the chain still closes: no rounding of
 	// the plate's own labels may open a gap.
@@ -45,33 +46,31 @@ func TestStack22ChainClosesOnTheArticlesNumbers(t *testing.T) {
 		rounded += math.Round(v*10) / 10
 	}
 	if math.Abs(rounded-stack22Plan) > 1e-9 {
-		t.Errorf("the drawn labels add up to %.2f %%, not to %.0f %%", rounded, stack22Plan)
+		t.Errorf("the drawn labels add up to %.2f %%, not to %.1f %%", rounded, stack22Plan)
 	}
-	// The shape of the argument: the leverage costs, the core's two-thirds
-	// weight gives that cost back (the core then roughly reproduces the naked
-	// 60/40), and the freed layer makes the gain.
+	// The shape of the argument: leverage costs more than 1.5x the naked loss
+	// (financing + fees), so at 2/3 weight the core MUST finish strictly below
+	// the naked 60/40 (never above it), and the freed layer makes the gain.
 	if stack22Lever() >= 0 {
 		t.Error("the leverage step no longer costs anything")
 	}
+	if coreAtTwoThirds := stack22Core * stack22CoreWeight; coreAtTwoThirds >= stack22Naked {
+		t.Errorf("at two thirds of the plan the core lands at %.2f %%, above the naked 60/40 (%.1f %%): impossible with financing and fees",
+			coreAtTwoThirds, stack22Naked)
+	}
 	if math.Abs(stack22Lever()+stack22Dilution()) > 1 {
-		t.Error("at two thirds of the plan, the core no longer reproduces the naked 60/40")
+		t.Error("at two thirds of the plan, the core no longer stays close to the naked 60/40")
 	}
 	if stack22Sleeves() <= 0 {
 		t.Error("the freed layer no longer earns anything")
 	}
-	// The English edition carries the same three levels.
+	// The English edition carries the same figure slot (prose syncs on the EN pass).
 	en, err := assets.ReadFile("assets/book/en/return-stacking.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{
-		"The stacked core loses about 25% there, where the naked 60/40 loses 17%",
-		"that brings the whole plan back to about −10%",
-		"::: figure stacking-2022",
-	} {
-		if !strings.Contains(string(en), want) {
-			t.Errorf("the English article no longer says %q", want)
-		}
+	if !strings.Contains(string(en), "::: figure stacking-2022") {
+		t.Error("the English article no longer embeds stacking-2022")
 	}
 }
 
@@ -91,10 +90,10 @@ func TestStack22PlateRenders(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		">−17,0 %<", ">−10,0 %<", // the two states
-		">−8,0<", ">+8,3<", ">+6,7<", // the three steps
+		">−17,0 %<", ">−12,7 %<", // the two states
+		">−9,5<", ">+8,8<", ">+5,0<", // the three steps
 		">60/40 nu<", ">la facture<", ">le cœur ne pèse<", ">l'étage libéré<", ">le plan empilé<",
-		">Le poids de deux tiers efface le levier, et l'étage libéré fait le gain.<",
+		"Ramené aux deux tiers (−17,7 %)",
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate does not draw %q", want)

@@ -203,11 +203,13 @@ func TestRattrapPlateRenders(t *testing.T) {
 	if strings.Contains(svg, "rotate") {
 		t.Error("every label stays horizontal")
 	}
-	if strings.Contains(svg, "—") {
-		t.Error("no em-dash")
+	if strings.Contains(svg, "\u2014") || strings.Contains(svg, "\u2013") {
+		t.Error("no em-dash or en-dash")
 	}
 	for _, want := range []string{
-		"creux de septembre 1974", "−52 %", "janvier 1985", "12 ans et 1 mois",
+		">0<", ">50<", ">100<", ">200<",
+		"creux de septembre 1974", figMinus + "52 %", "janvier 1985 : rattrapage durable", "12 ans et 1 mois",
+		"« Rattrapage durable »",
 		"pouvoir d'achat de départ", "CPI américain", "1973", "1987",
 	} {
 		if !strings.Contains(svg, want) {

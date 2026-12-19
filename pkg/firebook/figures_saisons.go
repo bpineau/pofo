@@ -39,7 +39,7 @@ var saisonDefs = []saisonDef{
 	{figAccent, "prospérité", "prospérité : actions, small value"},
 	{figBad, "inflation", "inflation : or, matières premières, trend"},
 	{figBlue, "déflation", "déflation : obligations longues, intermédiaires"},
-	{figGreen, "récession et liquidité", "récession et liquidité : cash, courtes, volatilité longue"},
+	{figGreen, "récession et liquidité", "récession et liquidité : cash, obligations courtes"},
 }
 
 // saisonSeg is one sleeve of one recipe: the weight the article gives it, in
@@ -243,13 +243,13 @@ func figTousTempsSaisons() string {
 	b.WriteString(sTxt(x0, y0+bh+14, 10.5, figBad, "start", "600",
 		"rien contre l'inflation, rien pour la liquidité : deux saisons sur quatre"))
 	// and the Dragon's sleeve that cannot be bought
-	b.WriteString(sTxt(x0, bot+14, 10.5, figSoft, "start", "600",
-		"hachures : la volatilité longue n'existe pas en format UCITS accessible"))
+	b.WriteString(sTxt(x0, bot+14, 10, figSoft, "start", "600",
+		"hachures : volatilité longue active (chocs extrêmes, hors UCITS accessible)"))
 
 	for i, ln := range []string{
 		"Poids : ceux des paragraphes de l'article. Saisons : lecture éditoriale de la correspondance de Browne, un actif ne comptant",
-		"que pour une seule saison, celle où il est le premier gagnant. L'or couvre aussi les crises de confiance et le cash sert aussi",
-		"de munition au rééquilibrage : ni l'un ni l'autre n'est compté deux fois.",
+		"que pour une seule saison, celle où il est le premier gagnant. La volatilité longue active du Dragon protège contre",
+		"les chocs extrêmes plutôt que la liquidité monétaire ; ni l'or ni le cash ne sont comptés deux fois.",
 	} {
 		b.WriteString(sTxt(24, bot+40+14*float64(i), 9.5, figMuted, "start", "400", ln))
 	}

@@ -7,27 +7,24 @@ import (
 )
 
 // The taxe-puma plate draws nothing but the closed formula of article D. 380-1.
-// This pins the formula on every amount the article quotes in prose, so figure
-// and article can never drift apart: change one and this test fails.
+// This pins both the single-person formula and the married/PACS couple formula
+// on every amount the article quotes in prose, so figure and article can never
+// drift apart: change one and this test fails.
 func TestCSMMatchesTheArticle(t *testing.T) {
 	for _, tc := range []struct {
 		name             string
 		capital, activit float64
 		want, tol        float64
 	}{
-		// "un rentier sans activité avec 60 000 € [...] paie une CSM ~ 2 340 €/an"
-		{"60 k€ sans activité", 60000, 0, 2340, 5},
-		// "avec 120 000 €, [...] elle grimpe à ~ 6 240 €"
-		{"120 k€ sans activité", 120000, 0, 6240, 5},
-		// "le maximum théorique, assiette plafonnée, atteint ~23 400 €/an"
+		// "Une personne seule sans activité avec 60 000 € [...] paie une CSM ≈ 2 340 €/an"
+		{"personne seule, 60 k€", 60000, 0, 2340, 5},
+		// "Avec 120 000 €, [...] elle grimpe à ≈ 6 240 €"
+		{"personne seule, 120 k€", 120000, 0, 6240, 5},
+		// "pour une personne seule aux mêmes 70 000 €, la facture monterait à ~3 000 €/an"
+		{"personne seule, 70 k€", 70000, 0, 3000, 15},
+		// "Le maximum théorique par personne, assiette plafonnée, atteint ~23 400 €/an"
 		{"assiette plafonnée", 10 * csmPASS, 0, 23400, 40},
-		// version A of the household example: "~70 k€/an [...] ~3 000 €/an"
-		{"version A, 70 k€", 70000, 0, 3000, 15},
-		// version B: "les revenus réalisés tombent à ~32 k€/an [...] ~520 €/an"
-		{"version B, 32 k€", 32000, 0, 520, 5},
-		// version C: "~10 k€/an [...] la CSM tombe à zéro"
-		{"version C, 10 k€ d'activité", 70000, 10000, 0, 0},
-		// "environ 9 600 €/an de revenus d'activité annulent la CSM intégralement"
+		// "Environ 9 600 €/an de revenus d'activité annulent la CSM intégralement"
 		{"au seuil exact", 120000, csmSwitch * csmPASS, 0, 0},
 		// below the franchise, nothing is owed whatever the activity
 		{"sous la franchise", 24000, 0, 0, 0},
@@ -35,6 +32,30 @@ func TestCSMMatchesTheArticle(t *testing.T) {
 		if got := csm(tc.capital, tc.activit); math.Abs(got-tc.want) > tc.tol {
 			t.Errorf("%s: CSM %.0f €, l'article dit %.0f €", tc.name, got, tc.want)
 		}
+	}
+
+	// Married/PACS couple rule (art. L. 380-2, D. 380-1 and D. 380-2 CSS):
+	// Léa & Sam share joint capital 50/50, each with their own 0,5 PASS
+	// franchise (48 060 € combined), and one spouse above 0,2 PASS exempts both.
+	// - Version A (70 000 € joint, 0 activity): 2 * 713 = 1 426 €/an -> ~17 100 € over 12y
+	// - Version B (32 000 € joint, 0 activity): 16 000 € each < 24 030 € -> 0 €/an
+	// - Version C (70 000 € joint, Sam at 15 000 * 0.66 = 9 900 €): 0 €/an for both
+	verA := csmCouple(70000, 0, 0)
+	if math.Abs(verA-1426.10) > 1 {
+		t.Errorf("couple version A (70 k€): CSM %.2f €/an, attendu 1 426 €/an", verA)
+	}
+	if bridgeA := 12 * verA; math.Abs(bridgeA-17100) > 50 {
+		t.Errorf("couple version A sur 12 ans: %.0f €, l'article dit ~17 100 €", bridgeA)
+	}
+	if verB := csmCouple(32000, 0, 0); verB != 0 {
+		t.Errorf("couple version B (32 k€): CSM %.2f €/an, attendu 0 €", verB)
+	}
+	if verC := csmCouple(70000, 0, 15000*(1-microAbattementBNC)); verC != 0 {
+		t.Errorf("couple version C (Sam ~9 900 €): CSM %.2f €/an, attendu 0 €", verC)
+	}
+	// Single-person comparison mentioned in the same example (~36 000 € over 12y).
+	if singleBridge := 12 * csm(70000, 0); math.Abs(singleBridge-36000) > 500 {
+		t.Errorf("personne seule sur 12 ans (70 k€): %.0f €, l'article dit ~36 000 €", singleBridge)
 	}
 
 	// The thresholds the plate labels, and the rounded values the article gives
@@ -55,16 +76,6 @@ func TestCSMMatchesTheArticle(t *testing.T) {
 		t.Errorf("étalement %.0f € contre %.0f € en une fois, l'article dit l'inverse", spread, once)
 	}
 
-	// Twelve years of bridge: "~3 000 €/an × 12 ans ~ 36 000 €" against
-	// "~520 €/an ~ 6 200 €", so organizing is worth "~30 000 €".
-	naive, tidy := 12*csm(70000, 0), 12*csm(32000, 0)
-	if math.Abs(naive-36000) > 500 || math.Abs(tidy-6200) > 300 {
-		t.Errorf("pont de 12 ans: %.0f € contre %.0f €, l'article dit 36 000 € contre 6 200 €", naive, tidy)
-	}
-	if gain := naive - tidy; math.Abs(gain-30000) > 800 {
-		t.Errorf("l'organisation vaut %.0f €, l'article dit ~30 000 €", gain)
-	}
-
 	// The taper is linear and hits zero exactly at the threshold, never below.
 	half := csm(120000, csmSwitch*csmPASS/2)
 	if math.Abs(half-csm(120000, 0)/2) > 0.5 {
@@ -72,6 +83,16 @@ func TestCSMMatchesTheArticle(t *testing.T) {
 	}
 	if got := csm(1e9, 2*csmSwitch*csmPASS); got != 0 {
 		t.Errorf("CSM %.0f € au double du seuil d'activité, attendu 0", got)
+	}
+
+	// Pin the couple example against taxe-puma.md.
+	art := bookArticle(t, "taxe-puma")
+	for _, want := range []string{
+		"1 426 €/an", "17 100 €", "0 €/an", "48 060 €",
+	} {
+		if !strings.Contains(art, want) {
+			t.Errorf("taxe-puma.md ne dit plus %q", want)
+		}
 	}
 }
 
@@ -95,9 +116,14 @@ func TestPumaPlateRamp(t *testing.T) {
 	}
 
 	svg := figPumaInterrupteur()
-	for _, banned := range []string{"rgba", "opacity", "—", "linearGradient"} {
+	for _, banned := range []string{"rgba", "opacity", "\u2014", "\u2013", "linearGradient", "rotate("} {
 		if strings.Contains(svg, banned) {
 			t.Errorf("the plate contains %q", banned)
+		}
+	}
+	for _, want := range []string{"personne seule", "Couple marié ou pacsé", "2 × 0,5 PASS", "48 060 €"} {
+		if !strings.Contains(svg, want) {
+			t.Errorf("the plate does not carry %q", want)
 		}
 	}
 	// Every cell above the franchise and left of the switch is painted, and no

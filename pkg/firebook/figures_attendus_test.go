@@ -85,13 +85,19 @@ func TestBriquesEsperanceArithmetic(t *testing.T) {
 	}
 
 	svg := figBriquesEsperance()
-	for _, s := range []string{"2,5 à 4,0 %", "4,0 à 6,0 %", "1,2 %", "distribution", "croissance des bénéfices"} {
+	for _, s := range []string{
+		"2,5 à 4,0 %", "4,0 à 6,0 %", "1,2 %", "distribution", "croissance des bénéfices",
+		"Euro Aggregate, nominal", "inflation anticipée (retranchée)",
+		"bénéfices posés en hypothèse", "Triangles noirs sous chaque ligne",
+	} {
 		if !strings.Contains(svg, s) {
 			t.Errorf("plate does not print %q", s)
 		}
 	}
-	if strings.Contains(svg, "rgba(") {
-		t.Error("plate uses rgba, which crengine paints solid black")
+	for _, banned := range []string{"\u2014", "\u2013", "rgba(", "opacity", "rotate(", "Briques pleines : ce que les prix affichent déjà"} {
+		if strings.Contains(svg, banned) {
+			t.Errorf("plate contains forbidden or obsolete token %q", banned)
+		}
 	}
 }
 
@@ -156,13 +162,19 @@ func TestEscalierMorningstarSteps(t *testing.T) {
 		}
 	}
 	svg := figEscalierMorningstar()
-	for _, s := range []string{"3,3 %", "3,8 %", "4,0 %", "3,7 %", "3,9 %", "37,6", "28,2", "29,8", "35,7", "38,6", "2021", "2025"} {
+	for _, s := range []string{
+		"3,3 %", "3,8 %", "4,0 %", "3,7 %", "3,9 %",
+		"37,6", "28,2", "29,8", "35,7", "38,6", "2021", "2025",
+		"horizon 50 ans",
+	} {
 		if !strings.Contains(svg, s) {
 			t.Errorf("plate does not print %q", s)
 		}
 	}
-	if strings.Contains(svg, "rgba(") {
-		t.Error("plate uses rgba, which crengine paints solid black")
+	for _, banned := range []string{"\u2014", "\u2013", "rgba(", "opacity", "rotate("} {
+		if strings.Contains(svg, banned) {
+			t.Errorf("plate contains forbidden token %q", banned)
+		}
 	}
 	// the tint must stay a solid hex, monotone in the CAPE
 	if capeTint(28) == capeTint(39) {

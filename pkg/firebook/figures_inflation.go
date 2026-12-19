@@ -119,9 +119,8 @@ func figVictimesRegimes() string {
 	const (
 		plotL, plotR = 112.0, 492.0
 		lo, hi       = -1.75, 1.30 // decades, x 1/56 to x 20
-		top, bottom  = 78.0, 368.0
-		colCum       = 558.0
-		colYear      = 620.0
+		colCum       = 556.0
+		colYear      = 624.0
 	)
 	x := func(mult float64) float64 {
 		return plotL + (math.Log10(mult)-lo)/(hi-lo)*(plotR-plotL)
@@ -133,21 +132,17 @@ func figVictimesRegimes() string {
 	b.WriteString(sTxt(colCum, 64, 9.5, figMuted, "end", "600", "cumulé"))
 	b.WriteString(sTxt(colYear, 64, 9.5, figMuted, "end", "600", "par an"))
 
-	// decade gridlines, dashed, plus the x 1 line as a solid rule since it is
-	// the frontier between a capital preserved and a capital eaten
-	for _, g := range []float64{0.1, 10} {
-		b.WriteString(dashLine(x(g), top, x(g), bottom, figRule, 1, "2 4"))
-	}
-	b.WriteString(line(x(1), top, x(1), bottom, figRule, 1.2))
-	b.WriteString(mTxt(x(0.1), 384, 10, figMuted, "middle", "400", "×1/10"))
-	b.WriteString(mTxt(x(1), 384, 10, figMuted, "middle", "400", "×1"))
-	b.WriteString(sTxt(x(1)+9, 384, 9.5, figMuted, "start", "400", "(capital intact)"))
-	b.WriteString(mTxt(x(10), 384, 10, figMuted, "middle", "400", "×10"))
-
 	for i, reg := range victimesRegimes {
 		bandTop := 84 + 72*float64(i)
 		span := fmt.Sprintf("%d-%d · %d ans", reg.From, reg.To, reg.To-reg.From+1)
 		b.WriteString(victimeBandHead(bandTop+11, reg.Name, span))
+		// Decade gridlines (×1/10, ×1, ×10) clipped to the asset rows of each
+		// band so the ×1/10 rule never strikes through the band headers.
+		rowTop, rowBot := bandTop+18, bandTop+64
+		for _, g := range []float64{0.1, 10} {
+			b.WriteString(dashLine(x(g), rowTop, x(g), rowBot, figRule, 1, "2 4"))
+		}
+		b.WriteString(line(x(1), rowTop, x(1), rowBot, figRule, 1.2))
 		for j, r := range reg.Rows {
 			y := bandTop + 26 + 16*float64(j)
 			partial := r.Years < reg.To-reg.From+1
@@ -177,15 +172,21 @@ func figVictimesRegimes() string {
 			}
 			b.WriteString(mTxt(colCum, y+3.5, 10.5, figInk, "end", "600", frSignedNum(cum, dec)+" %"+star))
 			perYear := (math.Pow(r.Mult, 1/float64(r.Years)) - 1) * 100
-			b.WriteString(mTxt(colYear, y+3.5, 10.5, figMuted, "end", "400", frSignedNum(perYear, 1)+" %"))
+			b.WriteString(mTxt(colYear, y+3.5, 10.5, figMuted, "end", "400", frSignedNum(perYear, 1)+" %"+star))
 		}
 	}
 
-	b.WriteString(sTxt(24, 406, 11, figSoft, "start", "600",
+	b.WriteString(mTxt(x(0.1), 382, 10, figMuted, "middle", "400", "×1/10"))
+	b.WriteString(mTxt(x(1), 382, 10, figMuted, "middle", "400", "×1"))
+	b.WriteString(sTxt(x(1)+9, 382, 9.5, figMuted, "start", "400", "(capital intact)"))
+	b.WriteString(mTxt(x(10), 382, 10, figMuted, "middle", "400", "×10"))
+
+	b.WriteString(sTxt(24, 404, 11, figSoft, "start", "600",
 		"Dans les quatre régimes, l'action finit devant l'obligation nominale, sans être épargnée pour autant."))
-	b.WriteString(sTxt(24, 424, 9.5, figMuted, "start", "400",
-		"Rendements réels annuels français du panel Jorda-Schularick-Taylor (R6), capitalisés année par année."))
-	b.WriteString(sTxt(24, 438, 9.5, figMuted, "start", "400",
-		"* Monétaire 1914-1958 : sept années manquent au panel (1915-1921, les pires). La vraie destruction est plus forte."))
-	return svg(640, 452, b.String())
+	b.WriteString(plateFoot(422, []string{
+		"Rendements réels annuels français (bruts d'impôt) du panel Jorda-Schularick-Taylor (R6, clos en 2020).",
+		"Régimes de l'article : 1950-1958 se recoupe, 1971-1972 (transition) est hors régimes, l'année pivot 1985 figure deux fois.",
+		"* Monétaire 1914-1958 : 7 années manquent (1915-1921, les pires), biaisant cumulé (−95,2 %*) et annuel (−7,7 %*).",
+	}))
+	return svg(640, 466, b.String())
 }

@@ -192,10 +192,11 @@ func figTenteTransfert() string {
 	fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="3.0" fill="%s"/>`, px0+236, 114.0, figBlue)
 	b.WriteString(sTxt(px0+246, 118, 10, figSoft, "start", "400", "les trente-trois autres"))
 
-	// The two ends, named and numbered, each label set clear of the curve.
-	b.WriteString(mTxt(x(1)+10, y(tenteCohorts[0].gain)-26, 11, figDeep, "start", "600",
+	// The two ends, named and numbered, each label set clear of the curve and
+	// above the zero-crossing dashed line at y = 128.
+	b.WriteString(mTxt(x(1), 106, 11, figDeep, "start", "600",
 		"1973 : "+tentePts(tenteCohorts[0].gain)+" pt"))
-	b.WriteString(sTxt(x(1)+10, y(tenteCohorts[0].gain)-14, 10, figMuted, "start", "400",
+	b.WriteString(sTxt(x(1), 120, 10, figMuted, "start", "400",
 		"le meilleur cas de la tente"))
 	last := tenteCohorts[len(tenteCohorts)-1]
 	b.WriteString(sTxt(px1-24, y(last.gain)-30, 10, figMuted, "end", "400",
@@ -231,7 +232,7 @@ func figTenteTransfert() string {
 		"Taux de retrait réel constant maximal sur trente ans, calculé millésime par millésime, "+
 			"rééquilibrage annuel, hors fiscalité."))
 	b.WriteString(sTxt(24, 434, 9.5, figMuted, "start", "400",
-		"60/40 américain réel reconstruit (S&amp;P 500 + Treasuries 5 ans, déflatés CPI-U) : "+
+		"Séries américaines réelles reconstruites (S&amp;P 500 et Treasuries 5 ans, déflatés CPI-U) : "+
 			"43 départs seulement, de 1954 à 1996."))
 	return svg(640, 446, b.String())
 }

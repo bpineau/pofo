@@ -103,10 +103,11 @@ func coupeEUR(v float64) string {
 // or it does not, and half a point of initial withdrawal rate decides which.
 func figCoupeExigeeTenable() string {
 	const (
-		yBot, yTop = 340.0, 132.0
+		yBot, yTop = 356.0, 148.0
 		vMax       = 118.0 // headroom above the 100 % line for the off-scale marks
 		dMax       = 26.6
 	)
+	wearFill := mixHex("#fffdf9", figAccent, 0.05) // lighter solid tint for the 5-12y wear zone
 	type panel struct {
 		px0, px1 float64
 		first    int
@@ -127,27 +128,38 @@ func figCoupeExigeeTenable() string {
 	b.WriteString(plateDeck(
 		fmt.Sprintf("millésime %d, 60/40 américain réel, plan de trente ans", coupeVintage)))
 
-	// The legend carries the plate's honesty: one measured object, one claim.
+	// The legend distinguishes the measured curve from the chapter's two
+	// editorial regimes: solid <= 5 years (tenable with effort) vs dashed
+	// 5-12 years (wear zone up to the 12-year wall).
 	b.WriteString(line(24, 77, 38, 77, figBad, 2.6))
 	b.WriteString(line(42, 77, 56, 77, figBlue, 2.6))
 	b.WriteString(sTxt(62, 81, 10, figSoft, "start", "400",
 		"exigé par le marché : la coupe minimale qui évite la ruine (calculé, en % du train de vie)"))
-	fmt.Fprintf(&b, `<rect x="24" y="90" width="32" height="11" fill="%s"/>`, figWash)
-	b.WriteString(line(24, 90, 56, 90, figAccent, 1.6))
-	b.WriteString(sTxt(62, 99, 10, figSoft, "start", "400",
-		"tenable par un ménage : 15 % au plus, douze ans au plus (affirmation de ce chapitre, pas une mesure)"))
+	fmt.Fprintf(&b, `<rect x="24" y="89" width="32" height="11" fill="%s"/>`, figWash)
+	b.WriteString(line(24, 89, 56, 89, figAccent, 2.2))
+	b.WriteString(sTxt(62, 98, 10, figSoft, "start", "400",
+		"tenable avec effort : 15 % au plus, ≤ 5 ans (trait plein)"))
+	fmt.Fprintf(&b, `<rect x="24" y="105" width="32" height="11" fill="%s"/>`, wearFill)
+	b.WriteString(dashLine(24, 105, 56, 105, figAccent, 1.5, "3 3"))
+	b.WriteString(sTxt(62, 114, 10, figSoft, "start", "400",
+		"zone d'usure : 5 à 12 ans (pointillés, mur à 12 ans) ; affirmation de ce chapitre, pas une mesure"))
 
 	for pi, p := range panels {
 		m := mapper(0.4, dMax, 0, vMax, p.px0, p.px1, yBot, yTop)
 		x := func(d float64) float64 { return m(d, 0)[0] }
 		y := func(v float64) float64 { return m(0.4, v)[1] }
 
-		b.WriteString(sTxt(p.px0, 116, 11.5, figInk, "start", "600", p.title))
+		b.WriteString(sTxt(p.px0, 134, 11.5, figInk, "start", "600", p.title))
 
-		// The tenable zone, first, so every mark sits on top of it.
+		// The two sub-zones: 0-5y (tenable with effort, darker wash) and
+		// 5-12y (wear zone up to the 12-year wall, lighter solid wash).
 		fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>`,
-			p.px0, y(coupeTenableDepth), x(float64(coupeTenableWall))-p.px0,
+			p.px0, y(coupeTenableDepth), x(float64(coupeTenableEasy))-p.px0,
 			y(0)-y(coupeTenableDepth), figWash)
+		fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>`,
+			x(float64(coupeTenableEasy)), y(coupeTenableDepth),
+			x(float64(coupeTenableWall))-x(float64(coupeTenableEasy)),
+			y(0)-y(coupeTenableDepth), wearFill)
 
 		for _, g := range []float64{25, 50, 75} {
 			b.WriteString(line(p.px0, y(g), p.px1, y(g), figGrid, 1))
@@ -160,8 +172,8 @@ func figCoupeExigeeTenable() string {
 		// Spending nothing at all: the ceiling of the whole question.
 		b.WriteString(dashLine(p.px0, y(100), p.px1, y(100), figRule, 1.2, "4 4"))
 
-		// The zone's two edges: solid where the chapter says the cut holds,
-		// dashed where it says it only holds with effort, then the wall.
+		// The zone's two edges: solid up to 5 years (tenable with effort),
+		// dashed between 5 and 12 years (wear zone), then the dashed 12y wall.
 		b.WriteString(line(p.px0, y(coupeTenableDepth), x(float64(coupeTenableEasy)),
 			y(coupeTenableDepth), figAccent, 2.2))
 		b.WriteString(dashLine(x(float64(coupeTenableEasy)), y(coupeTenableDepth),
@@ -183,7 +195,7 @@ func figCoupeExigeeTenable() string {
 				col = figDeep
 			}
 			b.WriteString(line(x(float64(t)), yBot, x(float64(t)), yBot+4, figRule, 1))
-			b.WriteString(mTxt(x(float64(t)), 356, 10, col, "middle", "400", fmt.Sprintf("%d", t)))
+			b.WriteString(mTxt(x(float64(t)), 372, 10, col, "middle", "400", fmt.Sprintf("%d", t)))
 		}
 
 		if pi == 0 {
@@ -228,15 +240,15 @@ func figCoupeExigeeTenable() string {
 			b.WriteString(dashLine(x(5.0), y(60), x(3.3), y(20), figMuted, 1, "2 3"))
 		}
 
-		b.WriteString(sTxt((p.px0+p.px1)/2, 398, 10.5, p.color, "middle", "600", p.verdict))
+		b.WriteString(sTxt((p.px0+p.px1)/2, 414, 10.5, p.color, "middle", "600", p.verdict))
 	}
 
-	b.WriteString(sTxt(320, 374, 10, figMuted, "middle", "400",
+	b.WriteString(sTxt(320, 390, 10, figMuted, "middle", "400",
 		fmt.Sprintf("durée de la coupe, en années ; elle démarre en %d, l'année où le portefeuille passe 20 %% sous son sommet", coupeTrigger)))
-	b.WriteString(sTxt(24, 420, 9.5, figMuted, "start", "400",
+	b.WriteString(sTxt(24, 436, 9.5, figMuted, "start", "400",
 		fmt.Sprintf("Plan de %d ans sur 1 M€ de capital : %s par an à gauche, %s à droite, en euros constants, hors fiscalité.",
 			coupeYears, coupeEUR(coupeSpend45), coupeEUR(coupeSpend40))))
-	b.WriteString(sTxt(24, 434, 9.5, figMuted, "start", "400",
+	b.WriteString(sTxt(24, 450, 9.5, figMuted, "start", "400",
 		"60/40 américain réel (S&amp;P 500, Treasuries 5 ans, déflatés CPI-U), reconstruction du livre."))
-	return svg(640, 446, b.String())
+	return svg(640, 464, b.String())
 }

@@ -54,6 +54,11 @@ var replayIncome1973 = [][]float64{
 	{24.0, 19.6, 14.5, 16.3, 17.8, 15.4, 14.1, 13.4, 13.9, 12.4, 14.4, 15.3, 15.6, 18.4, 20.3, 19.5, 20.0, 22.8, 21.1, 24.6, 24.4, 25.1, 23.2, 28.1, 30.0, 35.0, 40.1, 41.9, 38.6, 35.1, 30.0, 33.2, 33.1, 31.6, 32.9, 32.5, 25.8, 27.7, 29.0, 28.2},
 }
 
+// replayMean1973 is the exact engine mean real income of each rule (k€/yr),
+// kept separately from the 1-decimal-rounded replayIncome1973 path so the
+// small-multiple subtitle never diverges by 0,1 from the article's table.
+var replayMean1973 = []float64{24.0, 22.0, 23.5, 25.6, 21.4, 30.8, 24.5}
+
 // --- 1985: the opposite problem ---
 
 var replayIndex1985 = []float64{
@@ -73,6 +78,8 @@ var replayIncome1985 = [][]float64{
 	{24.0, 28.3, 31.4, 30.0, 30.9, 35.2, 32.5, 37.9, 37.7, 38.6, 35.8, 43.3, 46.3, 54.0, 61.9, 64.6, 59.6, 54.1, 46.2, 51.2, 51.1, 48.7, 50.7, 50.2, 39.8, 42.6, 44.7, 43.5, 45.2, 50.4, 52.7, 50.5, 50.8, 54.2, 50.1, 56.9, 61.3, 63.4, 48.9, 53.5},
 }
 
+var replayMean1985 = []float64{24.0, 23.8, 46.6, 32.9, 47.2, 58.2, 46.3}
+
 // --- 2000: the one still running ---
 
 var replayIndex2000 = []float64{
@@ -90,12 +97,14 @@ var replayIncome2000 = [][]float64{
 	{24.0, 22.1, 20.1, 17.2, 19.0, 19.0, 18.1, 18.8, 18.6, 14.8, 15.8, 16.6, 16.1, 16.8, 18.7, 19.6, 18.8, 18.9, 20.1, 18.6, 21.1, 22.8, 23.5, 18.1, 19.9, 21.4},
 }
 
+var replayMean2000 = []float64{24.0, 21.9, 19.2, 19.5, 19.5, 23.8, 19.2}
+
 // figReplayMarche1973 and its siblings draw the weather: what the reference
 // portfolio itself did, with not one euro withdrawn.
 func figReplayMarche1973() string {
 	return replayMarketPlate("janvier 1973", "La crise d'abord : le portefeuille sans un seul retrait",
 		1973, replayIndex1973, 700,
-		"Creux à 65 fin 1974, et il faut attendre 1983 pour repasser durablement au-dessus de 100.")
+		"Creux à 66 (−34 %) fin 1974, et il faut attendre 1983 pour repasser durablement au-dessus de 100.")
 }
 
 func figReplayMarche1985() string {
@@ -107,7 +116,7 @@ func figReplayMarche1985() string {
 func figReplayMarche2000() string {
 	return replayMarketPlate("janvier 2000", "Celle qu'on vit : une décennie perdue, puis le rattrapage",
 		2000, replayIndex2000, 300,
-		"Treize ans pour retrouver la valeur réelle de départ, et le plan en compte encore quatorze.")
+		"Onze ans (jusqu'à fin 2010) pour retrouver durablement 100, et le plan en compte encore quatorze.")
 }
 
 // replayMarketPlate draws one era's untouched portfolio: a single line, year
@@ -166,26 +175,26 @@ func replayMarketPlate(kicker, title string, start int, idx []float64, ymax floa
 // weather: one panel per rule, one common scale, the plan as a dotted line.
 func figReplayRevenus1973() string {
 	return replayIncomePlate("janvier 1973", "Sept revenus dans la même crise",
-		1973, replayIncome1973, 56,
+		1973, replayIncome1973, replayMean1973, 56,
 		"Le fixe ne bouge jamais et finit à 20 k€ de capital. Les autres coupent, plus ou moins tôt, plus ou moins fort.")
 }
 
 func figReplayRevenus1985() string {
 	return replayIncomePlate("janvier 1985", "Sept revenus dans le même vent arrière",
-		1985, replayIncome1985, 85,
+		1985, replayIncome1985, replayMean1985, 85,
 		"Personne ne manque d'argent. La question devient : qui a osé dépenser ce que le portefeuille pouvait payer ?")
 }
 
 func figReplayRevenus2000() string {
 	return replayIncomePlate("janvier 2000", "Sept revenus dans la décennie perdue",
-		2000, replayIncome2000, 34,
+		2000, replayIncome2000, replayMean2000, 34,
 		"Vingt-six ans sur quarante. Six règles sur sept ont déjà fait vivre le ménage en dessous de son plan.")
 }
 
 // replayIncomePlate draws the seven income paths as small multiples: four
 // panels then three, sharing one scale, each with the planned income as a
 // dotted reference and its own average and worst year in the sub-title.
-func replayIncomePlate(kicker, title string, start int, income [][]float64, ymax float64, note string) string {
+func replayIncomePlate(kicker, title string, start int, income [][]float64, means []float64, ymax float64, note string) string {
 	const (
 		left    = 24.0
 		colW    = 142.0
@@ -213,13 +222,13 @@ func replayIncomePlate(kicker, title string, start int, income [][]float64, ymax
 		y := func(v float64) float64 { return top + panelH - v/ymax*panelH }
 
 		// Panel title and its two numbers.
-		lo, hi, sum := vals[0], vals[0], 0.0
+		lo := vals[0]
 		for _, v := range vals {
-			lo, hi, sum = min(lo, v), max(hi, v), sum+v
+			lo = min(lo, v)
 		}
 		b.WriteString(sTxt(px, top-22, 10, figInk, "start", "600", replayRuleNames[i]))
 		b.WriteString(mTxt(px, top-10, 9.5, figMuted, "start", "400",
-			fmt.Sprintf("moy. %s · pire %s", frNum(sum/float64(len(vals)), 1), frNum(lo, 1))))
+			fmt.Sprintf("moy. %s · pire %s", frNum(means[i], 1), frNum(lo, 1))))
 
 		// A hairline every decade, so a reader can place 2000 or 2008 inside a
 		// panel, with the last two digits of the year underneath.

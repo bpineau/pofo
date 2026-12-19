@@ -95,13 +95,14 @@ func TestImmobilierPlateRenders(t *testing.T) {
 		"Du brut d'annonce au net-net : la cascade",
 		"loyer net avant impôt",
 		"récupérables", "foncière", "et impayés", "LMNP au réel", "aucun impôt",
+		"Hors CapEx / gros travaux, CFE et renouvellement du mobilier",
 		euroFR(immoGestion()), euroFR(immoPreTax() - immoNetNu()),
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate does not draw %q", want)
 		}
 	}
-	if strings.Contains(svg, "—") { // the em-dash, banned book-wide
+	if strings.Contains(svg, "\u2014") { // the em-dash, banned book-wide
 		t.Error("no em-dash in a figure")
 	}
 	if strings.Contains(svg, "rgba(") || strings.Contains(svg, "opacity") {

@@ -108,10 +108,16 @@ func TestMourirRicheFigureMatchesTheEngine(t *testing.T) {
 				mourirRicheFirst+i, v)
 		}
 	}
-	// The closing line: the quarter given up escaped ruin in exactly one
-	// vintage, and merely grew the estate in every other one.
-	if zeros != 1 {
-		t.Errorf("the closing line claims one ruin avoided, the record has %d ruins", zeros)
+	// The closing line: one ruin avoided at 30 years, plus three near-zero
+	// vintages under 0.10x (0.040, 0.090, 0.099).
+	nearZero := 0
+	for _, v := range mourirRicheSpent {
+		if v > 0 && v <= 0.10 {
+			nearZero++
+		}
+	}
+	if nearZero != 3 {
+		t.Errorf("%d vintages finish between 0 and 0.10x at 4 %%, expected 3", nearZero)
 	}
 	for i := range mourirRicheSpent {
 		if mourirRicheThrift[i] <= mourirRicheSpent[i] {
@@ -128,17 +134,23 @@ func TestMourirRicheFigureMatchesTheEngine(t *testing.T) {
 // carry the counts it claims.
 func TestMourirRicheFigureRenders(t *testing.T) {
 	s := figMourirRiche()
-	if strings.Contains(s, "—") { // the em-dash, banned book-wide
-		t.Error("the plate contains an em-dash")
+	if strings.Contains(s, "\u2014") || strings.Contains(s, "\u2013") {
+		t.Error("the plate contains a banned typographic dash")
 	}
 	if strings.Contains(s, "rgba(") || strings.Contains(s, "opacity") {
 		t.Error("the plate uses rgba or opacity, which crengine paints solid black")
 	}
-	for _, want := range []string{"25 sur 43", "12 sur 43", "41 sur 43", "19 sur 43",
-		"2,6 fois la mise", "1,9 fois la mise", "1966"} {
+	for _, want := range []string{
+		"25 sur 43", "12 sur 43", "41 sur 43", "19 sur 43",
+		"2,6 fois la mise", "1,9 fois la mise", "1966",
+		"échelle logarithmique", "22ᵉ rang sur 43", "3 autres rasent zéro sous 0,1x",
+	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("the plate does not state %q", want)
 		}
+	}
+	if strings.Contains(s, "22ᵉ millésime") {
+		t.Error("the plate still says '22e millésime' instead of '22e rang'")
 	}
 	if fn, ok := figures["mourir-riche"]; !ok || fn == nil {
 		t.Error("the plate is not registered as mourir-riche")

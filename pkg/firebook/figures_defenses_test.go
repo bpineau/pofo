@@ -157,19 +157,42 @@ func TestDefensesGridMatchesTheData(t *testing.T) {
 	}
 }
 
-// The legend's euro correction, recomputed from the bundled exchange rate.
+// The legend's 2022 euro gold figures, recomputed offline from bundled XAUUSD,
+// bundled EURUSD (eurusd-long.csv) and bundled French HICP (^HICP-FR).
 func TestDefensesGoldInEurosMatchesTheData(t *testing.T) {
 	frozenAgainstData(t)
-	fx, err := marketdata.NewClient("").Fetch(t.Context(), "EURUSD=X", time.Time{})
+	offline := marketdata.NewOfflineClient("")
+	fx, err := offline.Fetch(t.Context(), "EURUSD=X", time.Time{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	from := defensesAsOf(t, fx, defensesDay(t, defensesEpisodes[3].from))
-	to := defensesAsOf(t, fx, defensesDay(t, defensesEpisodes[3].to))
-	got := (from/to - 1) * 100
-	if math.Abs(got-defensesGoldEUR) > 0.05 {
-		t.Errorf("the dollar's 2022 rise gave a euro holder %.2f points, the plate says %.2f",
-			got, defensesGoldEUR)
+	hicp, err := offline.Fetch(t.Context(), "^HICP-FR", time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	xau, ok, err := marketdata.ReadSimdataFS(datasets.Simdata(), "XAUUSD")
+	if err != nil || !ok {
+		t.Fatalf("read XAUUSD: ok=%v err=%v", ok, err)
+	}
+	from, to := defensesDay(t, defensesEpisodes[3].from), defensesDay(t, defensesEpisodes[3].to)
+	xauRatio := defensesAsOf(t, xau, to) / defensesAsOf(t, xau, from)
+	usdInEUR := defensesAsOf(t, fx, from) / defensesAsOf(t, fx, to)
+	nomEUR := (xauRatio*usdInEUR - 1) * 100
+	if math.Abs(nomEUR-defensesGoldEURNom) > 0.15 {
+		t.Errorf("2022 gold nominal in EUR is %+.2f %%, the plate says %+.2f %%",
+			nomEUR, defensesGoldEURNom)
+	}
+	hicpByMonth := map[string]float64{}
+	for _, p := range hicp.Points {
+		if p.Date.Day() == 1 {
+			hicpByMonth[p.Date.Format("2006-01")] = p.Close
+		}
+	}
+	frInf := hicpByMonth[to.Format("2006-01")] / hicpByMonth[from.Format("2006-01")]
+	realEUR := ((xauRatio*usdInEUR)/frInf - 1) * 100
+	if math.Abs(realEUR-defensesGoldEURReal) > 0.15 {
+		t.Errorf("2022 gold real in EUR (FR HICP) is %+.2f %%, the plate says %+.2f %%",
+			realEUR, defensesGoldEURReal)
 	}
 }
 
@@ -317,7 +340,8 @@ func TestDefensesPlateRenders(t *testing.T) {
 	for _, want := range []string{
 		"déflaté par l'IPC américain",
 		"Le BTOP50 commence fin 1986 (case vide, jamais extrapolée)",
-		"L'or perd 6 % en dollars réels en 2022, mais la hausse du dollar rend 6,2 points",
+		"Obligations indexées (TIPS/OATi) absentes : aucune série longue disponible avant 1997.",
+		"Or en 2022 : −6 % en dollars réels, mais +6 % en euros nominaux (−1 % réel IPCH France, proche de 0 % IPC).",
 	} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate does not carry the note %q", want)

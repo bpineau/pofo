@@ -70,7 +70,7 @@ func TestErreursPlateMatchesTheEngine(t *testing.T) {
 		{"Taux de 4 % au lieu de 3,5 %",
 			func(p decumul.Plan) decumul.Plan { p.NeedAnnual = 40000; return p }},
 		{"Fiscalité et PUMa ignorées",
-			func(p decumul.Plan) decumul.Plan { p.NeedAnnual = 39200; return p }},
+			func(p decumul.Plan) decumul.Plan { p.NeedAnnual = 35000.0 / 0.88; return p }},
 	} {
 		var want float64
 		found := false
@@ -127,22 +127,59 @@ func TestErreursPlateMatchesTheEngine(t *testing.T) {
 }
 
 // The tax bar is the only variant whose size comes from the article's own prose
-// rather than from a model: the household spends the 12 % friction it did not
-// budget. This checks the arithmetic and that the article still states the band
-// that 12 % sits in.
+// rather than from a model: the household must gross up its net spending by
+// dividing by (1 - friction), so 35 000 / 0.88 = 39 773 (39,8 k€). This checks
+// the arithmetic and that the article states the same band and gross-up.
 func TestErreursFrictionMatchesTheArticle(t *testing.T) {
 	frozenAgainstData(t)
-	if got := 35000 * 1.12; math.Abs(got-39200) > 1e-9 {
-		t.Errorf("35 k€ raised by 12 %% = %.0f, the plate says 39 200", got)
+	gross := 35000.0 / (1 - 0.12)
+	if math.Round(gross) != 39773 {
+		t.Errorf("35 k€ grossed up at 12 %% friction = %.2f, expected 39 773", gross)
+	}
+	if frNum(gross/1000, 1) != "39,8" {
+		t.Errorf("35 k€ / 0.88 prints %s k€, the plate says 39,8 k€", frNum(gross/1000, 1))
 	}
 	raw, err := assets.ReadFile("assets/book/fr/erreurs-classiques-fire.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"8 à 20 %"} {
+	for _, want := range []string{"8 à 20 %", "39 773", "39,8 k€"} {
 		if !strings.Contains(string(raw), want) {
-			t.Errorf("the article no longer states the friction band %q the plate's 12 %% comes from", want)
+			t.Errorf("the article no longer states %q, which the plate draws", want)
 		}
+	}
+}
+
+// The rendered plate obeys the book's drawing rules, shows the grossed-up tax
+// withdrawal, names the broad-sample crash-test, and breaks its reference spine
+// so no vertical rule crosses any row's text.
+func TestErreursPlateRenders(t *testing.T) {
+	svg := FigureSVG("cout-des-erreurs")
+	if !strings.HasPrefix(svg, "<svg viewBox=") {
+		t.Fatal("the plate must render an SVG")
+	}
+	for _, banned := range []string{"\u2014", "\u2013", "rgba(", "opacity", "rotate("} {
+		if strings.Contains(svg, banned) {
+			t.Errorf("the plate uses %q, which the book's figures never do", banned)
+		}
+	}
+	for _, want := range []string{
+		"39,8 k€",
+		"35 / 0,88",
+		"Crash-test broad-sample",
+		"coupe de 10 % en marché baissier",
+		"payée en années de travail",
+	} {
+		if !strings.Contains(svg, want) {
+			t.Errorf("the plate does not draw %q", want)
+		}
+	}
+	if strings.Contains(svg, "39,2 k€") {
+		t.Error("regression: the plate still uses the wrong 35 * 1.12 = 39,2 k€ tax formula")
+	}
+	// Reference spine interrupted between bars (header stub + 6 bar segments).
+	if n := strings.Count(svg, "stroke-dasharray"); n != len(errCosts)+1 {
+		t.Errorf("%d dashed spine segments, expected %d (interrupted across row text)", n, len(errCosts)+1)
 	}
 }
 

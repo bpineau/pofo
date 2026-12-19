@@ -17,28 +17,34 @@ const trendCorrWindow = 252
 
 // trendCorrRecord recomputes, from pkg/datasets alone, the whole series the
 // conditional-correlation plate freezes: the Pearson correlation of the daily
-// returns of the bundled trend programme (CTA) and of the S&P 500 (SP500) over
-// the trailing 252 days both series quote, read at every month end from January
-// 2001 and excluding the final incomplete month. It returns the month key of
-// each reading (year*12 + month - 1) and the correlation itself.
+// returns of the bundled SG Trend Index (TREND-PURE-NET-USD, refdata) and of
+// the S&P 500 total return (SP500, simdata) over the trailing 252 days both
+// series quote, read at every completed month end from January 2001. It
+// returns the month key of each reading (year*12 + month - 1) and the
+// correlation itself.
 func trendCorrRecord(t *testing.T) (months []int, corr []float64) {
 	t.Helper()
 	frozenAgainstData(t)
-	read := func(id string) *marketdata.Series {
-		s, ok, err := marketdata.ReadSimdataFS(datasets.Simdata(), id)
-		if err != nil || !ok {
-			t.Fatalf("bundled %s simdata: ok=%v err=%v", id, ok, err)
-		}
-		return s
+	tr, ok, err := marketdata.ReadSimdataFS(datasets.Refdata(), "TREND-PURE-NET-USD")
+	if err != nil || !ok {
+		t.Fatalf("bundled TREND-PURE-NET-USD refdata: ok=%v err=%v", ok, err)
 	}
-	p, err := marketdata.NewPanel(marketdata.Daily, read("CTA"), read("SP500"))
+	sp, ok, err := marketdata.ReadSimdataFS(datasets.Simdata(), "SP500")
+	if err != nil || !ok {
+		t.Fatalf("bundled SP500 simdata: ok=%v err=%v", ok, err)
+	}
+	p, err := marketdata.NewPanel(marketdata.Daily, tr, sp)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for i := trendCorrWindow - 1; i < p.Len()-1; i++ {
+	for i := trendCorrWindow - 1; i < p.Len(); i++ {
 		end := p.Ends[i]
-		if p.Ends[i+1].Month() == end.Month() {
-			continue // wait for the next month to confirm the final common close
+		if i+1 < p.Len() {
+			if p.Ends[i+1].Month() == end.Month() {
+				continue // wait for the next month to confirm the final common close
+			}
+		} else if end.AddDate(0, 0, 1).Month() == end.Month() {
+			continue // exclude a trailing incomplete month
 		}
 		k := end.Year()*12 + int(end.Month()) - 1
 		if k < trendCorrStart {
@@ -149,15 +155,15 @@ func TestTrendCorrHeadlineNumbers(t *testing.T) {
 // label, and nothing running past the frozen viewBox.
 func TestTrendCorrPlateRespectsTheHouseRules(t *testing.T) {
 	svg := figTrendCorrelation()
-	if !strings.Contains(svg, `viewBox="0 0 640 384"`) {
+	if !strings.Contains(svg, `viewBox="0 0 640 422"`) {
 		t.Error("the plate's viewBox moved: recheck the rendered PNG before freezing it")
 	}
-	for _, banned := range []string{"rgba(", "opacity", "—", "rotate("} {
+	for _, banned := range []string{"rgba(", "opacity", "\u2014", "\u2013", "rotate(", "mars 2022"} {
 		if strings.Contains(svg, banned) {
-			t.Errorf("the plate uses %q, banned in the book's figures", banned)
+			t.Errorf("the plate uses %q, banned in this figure", banned)
 		}
 	}
-	for _, want := range []string{"MANAGED FUTURES", "moyenne", "acheteur d'actions", "vendeur d'actions", "programmes réels"} {
+	for _, want := range []string{"MANAGED FUTURES", "SG Trend Index", "moyenne", "acheteur d'actions", "vendeur d'actions", "programmes réels"} {
 		if !strings.Contains(svg, want) {
 			t.Errorf("the plate no longer carries %q", want)
 		}

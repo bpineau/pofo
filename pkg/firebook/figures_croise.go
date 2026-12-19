@@ -52,17 +52,17 @@ type croiseStep struct {
 // BOTH crossings of the five percent rule are inside the plate: the broad
 // sample is already over it at two.
 var croiseGrid = []croiseStep{
-	{1.50, 0.00, 4.08}, {1.75, 0.00, 5.10}, {2.00, 0.00, 6.17}, {2.25, 0.00, 7.51},
-	{2.50, 0.00, 8.72}, {2.75, 0.00, 10.24}, {3.00, 0.00, 12.01}, {3.25, 0.00, 14.04},
-	{3.50, 0.00, 16.34}, {3.75, 0.00, 18.88}, {4.00, 3.33, 21.96}, {4.25, 9.17, 25.61},
-	{4.50, 12.50, 30.00}, {4.75, 20.00, 34.59}, {5.00, 25.83, 38.94},
+	{1.50, 0.00, 4.73}, {1.75, 0.00, 5.96}, {2.00, 0.00, 7.24}, {2.25, 0.00, 8.65},
+	{2.50, 0.00, 10.38}, {2.75, 0.00, 12.01}, {3.00, 0.00, 13.98}, {3.25, 0.00, 16.04},
+	{3.50, 0.00, 18.74}, {3.75, 0.00, 21.45}, {4.00, 3.33, 24.82}, {4.25, 9.17, 28.34},
+	{4.50, 12.50, 32.25}, {4.75, 20.00, 36.35}, {5.00, 25.83, 40.55},
 }
 
 // The two safe rates the plate marks, in percent: where each curve crosses the
 // five percent failure rule. Frozen from the solver, recomputed by the guard.
 const (
 	croiseSafeUS    = 4.07
-	croiseSafeBroad = 1.73
+	croiseSafeBroad = 1.56
 )
 
 // The band where the article says the gap explodes, and where every plan is
@@ -93,7 +93,7 @@ func croiseRatio() float64 {
 const (
 	croX0, croX1   = 84.0, 566.0
 	croTop, croBot = 112.0, 312.0
-	croRuinHi      = 40.0
+	croRuinHi      = 42.0
 )
 
 func croiseScales() (rate, ruin figScale) {
@@ -137,7 +137,7 @@ func figEchantillonCroise() string {
 	b.WriteString(poly(usPts, figDeep, 2.6, ""))
 	// The name hangs to the left of the steep end of its curve, which a name
 	// set to the right of it would cross.
-	b.WriteString(sTxt(rate.Map(4.55), ruin.Map(35), 10.5, figBad, "end", "600",
+	b.WriteString(sTxt(rate.Map(4.45), ruin.Map(37), 10.5, figBad, "end", "600",
 		"le siècle développé"))
 	b.WriteString(sTxt(rate.Map(2.5), ruin.Map(3), 10.5, figDeep, "start", "600",
 		"le siècle américain"))
@@ -155,7 +155,7 @@ func figEchantillonCroise() string {
 		x := rate.Map(c.rate)
 		fmt.Fprintf(&b, `<circle cx="%.1f" cy="%.1f" r="4.5" fill="%s"/>`, x, ry, c.color)
 		// Each rate is written on the side of the rule its curve leaves free.
-		anchor, dx := "middle", 0.0
+		anchor, dx := "start", 6.0
 		if c.dy > 0 {
 			anchor, dx = "start", 8
 		}

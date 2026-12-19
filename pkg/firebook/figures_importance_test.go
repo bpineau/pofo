@@ -178,13 +178,15 @@ func TestImportancePlateRenders(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		">les dix premières années : 69 % de l'issue<",
-		">les deux premières années : 19 %<",
-		">les vingt dernières : 5 % en tout<",
+		">Part relative de l'influence linéaire de chaque année sur l'issue finale<",
+		">les dix premières années : 71 % de l'issue<",
+		">les deux premières années : 20 %<",
+		">les vingt dernières : 6 % en tout<",
 		">année de retraite  →<",
-		"Le quart le plus court de l'horizon porte 69 % du résultat",
+		"Le quart le plus court de l'horizon porte 71 % du résultat",
+		"200 000 trajectoires, graine fixe",
 		"la concentration tombe à 59 % pour la première décennie",
-		"Le texte annonce 70 % environ, la mesure en donne 69",
+		"Le texte annonce 70 % environ, la mesure en donne 71",
 		"sous-estime le risque de séquence",
 	} {
 		if !strings.Contains(svg, want) {

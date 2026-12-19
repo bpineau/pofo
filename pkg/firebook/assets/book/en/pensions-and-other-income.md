@@ -29,6 +29,10 @@ $15k a year of income in a plan that spends $50k does not "cut withdrawals by 30
 
 **4. It is an implicit bond allocation.** This is the TPAW reading ([[amortization-based-withdrawal]]). A pension of $20k a year, discounted, is worth $300k to $450k of inflation-linked government bonds inside your total wealth. At the same overall risk, the **visible** portfolio can therefore carry more stocks ([[stock-bond-allocation]], on covering the floor). The fifty-year-old with a pension coming who holds 40% bonds out of caution is usually under-invested. The caution was already in the pension.
 
+::: figure financement-empile
+Stacked funding sources over 50 years ($50k/yr net real budget, retirement at 45). Transition benefits and side income cushion the early fragile window, the portfolio carries the bridge peak alone between ages 55 and 66, and public pensions at 67 cut the net portfolio draw by 44%.
+:::
+
 ## Modeling a flow: three numbers and their traps
 
 Three numbers describe any outside income. An annual amount, a start year, an end year. Enter the amount **net** and in constant dollars, so after tax and assuming it follows inflation (a fixed nominal amount loses a third of its value over twenty years at 2%), like everything else in a withdrawal plan ([[inflation-and-withdrawal-rates]]). The arithmetic that follows is disarmingly simple. Each year the flow comes off the need, and the portfolio funds only the difference. Two shapes cover everything. The **lifelong** flow has no end year: that is a pension or an annuity. The **dated** flow has one: rent on a property you will sell, a stretch of work, unemployment benefits. Any serious simulator offers both, and running without them means running a plan that is not yours.

@@ -172,8 +172,11 @@ func TestBruitsPlateRenders(t *testing.T) {
 	}
 	for _, want := range []string{
 		">le chiffre affiché : 3,6 %<",
-		">fenêtres historiques<",
+		">votre portefeuille : 0 à 7,8 %<",
+		">crash-tests (hors portefeuille)<",
+		">monde · 24,8 %<",
 		">décennie perdue<",
+		"fenêtres historiques (0 %), bootstrap (2,5 %), Student-t (3,7 %), stress (7,8 %)",
 		">probabilité de ruine, en %<",
 		"la ruine se lit en ordinal, pas en cardinal",
 		"Les trois bruits se cumulent, ils ne s'annulent pas",
@@ -183,9 +186,13 @@ func TestBruitsPlateRenders(t *testing.T) {
 			t.Errorf("the plate does not carry %q", want)
 		}
 	}
-	// Three bars, and the six column ticks inside the widest one.
+	// Three bars (<path> for the two narrow bands and the crash-test right half
+	// of band 3, plus a <rect> for band 3's portfolio-model left half).
 	if n := strings.Count(svg, "<path"); n != len(bruitBands) {
 		t.Errorf("%d bars drawn, expected one per noise", n)
+	}
+	if n := strings.Count(svg, "<rect"); n != 1 {
+		t.Errorf("%d portfolio-model segment rectangles drawn, expected 1", n)
 	}
 	if n := strings.Count(svg, "<circle"); n != 1 {
 		t.Errorf("%d dots drawn, expected the displayed figure alone", n)

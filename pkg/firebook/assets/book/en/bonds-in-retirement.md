@@ -11,12 +11,40 @@ One. A bond's price moves **the opposite way** from rates, in proportion to its 
 
 ## The mechanics, no more than needed
 
-**Price and rates.** A bond is a stream of fixed cash flows. When market rates rise, those old fixed flows are worth less, so the price falls. It falls by exactly what it takes to bring the buyer's yield back to today's rate. Duration measures that sensitivity. It runs around 2 for a short-term fund, around 7 for the standard aggregate, 15 to 20 for long government funds. It is also, roughly, the horizon after which a single rate shock fades out. Hold a bond fund for roughly its duration in years and you earn about the YTM you bought at. Rate rises along the way hurt the price, but reinvesting the coupons at the new rates pays them back. Hence one basic consistency rule: the sleeve's duration must stay at or below the horizon it serves. Money earmarked for the next three years of withdrawals and parked in duration 15 is a bet on rates, not a reserve.
+**Price, maturity and duration.** A bond is a listed loan: an issuer borrows par, pays a fixed coupon, and repays at maturity. When market rates rise, those old fixed flows are worth less, so the price falls by what it takes to bring the buyer's yield back to today's rate. **Duration** is the weighted average life of all flows, coupons included, and measures that sensitivity: around 2 for a short-term fund, around 7 for the standard aggregate, 15 to 20 for long government funds. It is also, roughly, the horizon after which a single rate shock fades out. Hold a bond fund for roughly its duration in years and you earn about the YTM you bought at. Rate rises along the way hurt the price, but reinvesting the coupons at the new rates pays them back. Hence one basic consistency rule: the sleeve's duration must stay at or below the horizon it serves. Money earmarked for the next three years of withdrawals and parked in duration 15 is a bet on rates, not a reserve.
+
+::: figure duration-choc
+One point of rates, five different pains (excluding convexity). The price moves by about the duration for every point of rate change, in both directions. Money market barely feels it, the aggregate swings plus or minus 7%, the 30-year zero plus or minus 29%. Choosing your duration means setting that dial, not forecasting rates.
+:::
+
+**The yield curve.** Line up one issuer's yields from 3 months to 30 years and you get the yield curve. Its normal shape slopes up, because the long end pays a **term premium**, historically 1 to 2 points at the very long end ([[risk-premia]]). It flattens or inverts when the market expects rate cuts. For a retiree the curve is a price list showing what the market pays for each extra year of rate risk.
 
 **Funds against individual bonds, a false debate.** "I hold my bond to maturity, so I never lose" is the most stubborn illusion in the asset class. Holding to maturity locks in the nominal yield you were promised. If rates have risen, you take the same loss the fund took, as an opportunity cost. You collect 2% while the market pays 4, instead of a visible drop in price. For one and the same position, final wealth is identical; only the accounting changes. A fund that keeps renewing its bonds can end up elsewhere than the bond held to maturity, though, if rates move more than once. The constant-duration fund and the bond held to maturity are two legitimate tools for two jobs. The fund serves permanent sleeves, the shock absorber you rebalance. The individual bond, or a dated-maturity fund, serves dated liabilities. That is the ladder principle, covered in [[bond-ladders]].
 
 ::: figure tenir-echeance
 A seven-year bond position, a two-point rate shock in the twelfth month, and the same position under two accountings: the fund marks to market and prints an 11% fall at once, the bond held to maturity stays at amortized cost and prints nothing, but pays 2% while the market pays 4. The band between the two curves is the same loss under its two names. At maturity the two accountings of this same position give the same number.
+:::
+
+**Rolling ETFs, target-maturity funds, zero-coupons: the vehicle changes things.** A rolling bond ETF keeps its duration roughly constant forever and earns a small roll-down bonus on an upward-sloping curve. Dated-maturity ETFs (iBonds and equivalents) let duration melt to zero and liquidate, making them natural ladder rungs ([[bond-ladders]]). A zero-coupon pays no coupon before maturity, so duration equals maturity, reinvestment risk vanishes, and rate sensitivity reaches plus or minus 29% per point on a 30-year zero (long STRIPS lost 40 to 50% in 2022).
+
+::: figure duration-vehicules
+Remaining duration is the weighted average life of the flows still to come, which is the price's sensitivity to rates. The rolling ETF renews its band and keeps its duration forever, while the dated fund and the zero-coupon watch theirs melt to zero on the day they hand the capital back (pure arithmetic, coupon and yield set at 3%, duration measured each year after the coupon).
+:::
+
+## The species, issuer by issuer
+
+Every bond yield is assembled from four blocks: the real risk-free rate, expected inflation, the term premium, and the **credit spread**. Core sovereigns (US Treasuries, German Bunds, gilts) are the crisis havens; peripheral sovereigns add spread risk; inflation-linked bonds (TIPS, OATi) write the contract in real terms ([[inflation-linked-bonds]]); investment grade credit adds spread that widens in recessions; high yield, emerging debt and CoCos behave like equities in a crisis ([[false-defensive-assets]]).
+
+::: figure obligations-rendements
+What each species pays, in real terms and in ballpark numbers (the 2024-2026 window, [[expected-returns]]). Going down the list you first add duration (the term premium), then credit (the spread). Every notch of extra yield is paid for, in rate risk first, in correlation to stocks second. The high end of the range is never free.
+:::
+
+## Inflation, deflation: what each species takes
+
+Two textbook shocks organize bond behavior ([[market-regimes]]). In a deflationary shock (2008, 2020), core nominals gain in proportion to duration while credit and high yield fall alongside stocks. In an inflation shock (1973, 2022), long nominals take severe losses while short bonds reinvest faster and short linkers hold up best. No species wins in both shocks.
+
+::: figure obligations-regimes
+Five species, two shocks, no double winner (stylized real returns over the year of the shock, 2008 for deflation, 2022 for inflation). Long nominals shine on one side and sink on the other. Short linkers hold up best across both regimes, the only ones that follow prices. Credit loses on both sides, through the spread in a recession and through duration in inflation.
 :::
 
 

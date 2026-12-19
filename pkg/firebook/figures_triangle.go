@@ -78,7 +78,7 @@ var triCorr = [][]float64{
 	{0.94, 0.85, 0.86},
 	{-0.12, -0.13, -0.13, -0.09},
 	{0.14, 0.06, 0.07, 0.24, 0.23},
-	{-0.08, -0.10, -0.09, -0.05, 0.11, 0.18},
+	{-0.07, -0.10, -0.09, -0.04, 0.11, 0.18},
 }
 
 // triEquityRows is the number of leading rows that are equity funds: the block
@@ -242,13 +242,15 @@ func figTriangleCorrelations() string {
 	b.WriteString(mTxt(cellX(0)+triCellW/2, cellY(0)+triCellH/2+3.6, 10, figMuted, "middle", "400", "1"))
 
 	// The equity block, outlined as the staircase it is, two pixels clear of
-	// the cells so the frame reads as a frame.
+	// the cells so the frame reads as a frame. Each vertical riser drops straight
+	// from the right edge of the previous step (cellX(i-1) + pad).
 	const pad = 2.5
-	var stair [][2]float64
+	stair := [][2]float64{{cellX(0) - pad, cellY(1) - pad}}
 	for i := 1; i < triEquityRows; i++ {
-		stair = append(stair,
-			[2]float64{cellX(i-1) - pad, cellY(i) - pad},
-			[2]float64{cellX(i) + pad, cellY(i) - pad})
+		if i > 1 {
+			stair = append(stair, [2]float64{cellX(i-1) + pad, cellY(i) - pad})
+		}
+		stair = append(stair, [2]float64{cellX(i) + pad, cellY(i) - pad})
 	}
 	stair = append(stair,
 		[2]float64{cellX(triEquityRows-1) + pad, cellY(triEquityRows) + pad},
@@ -298,11 +300,12 @@ func figTriangleCorrelations() string {
 
 	for i, s := range []string{
 		"Sept séries en dollars : MSCI World, S&amp;P 500, marché américain toutes tailles, développés hors US (Ken French),",
-		"Treasuries 20 ans et plus, or au comptant, trend (rendements nets de programmes réels, SG Trend Index, puis le fonds depuis mars 2022).",
+		"Treasuries 20 ans et plus, or au comptant, trend (programmes réels SG Trend Index, puis le fonds depuis mars 2022).",
 		"Prendre des actions vraiment différentes n'y change rien : le small value américain reste à 0,79 du fonds monde.",
-		"Ces corrélations sont des moyennes de période : par tranches de dix ans (la dernière depuis 2021), actions monde / obligations longues vont de −0,42 à +0,58.",
+		"Ces corrélations sont des moyennes de période : par tranches de dix ans (la dernière depuis 2021),",
+		"la corrélation actions monde / obligations longues va de −0,42 à +0,58.",
 	} {
 		b.WriteString(sTxt(24, 392+float64(i)*14, 9.5, figMuted, "start", "400", s))
 	}
-	return svg(640, 452, b.String())
+	return svg(640, 466, b.String())
 }

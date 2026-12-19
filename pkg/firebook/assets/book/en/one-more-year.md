@@ -25,6 +25,10 @@ Anyone approaching the exit is boxed in on three sides.
 
 **What it costs.** A year of your life. And not any year: one out of the best slice you have left. Here is the statistic that belongs on the wall of every open-plan office in the movement. Healthy life expectancy at birth, the years lived without activity limits, runs to roughly 64 or 65 in rich countries, far below total life expectancy. It is not the age your health will end, but a reminder: the go-go years of someone who retires at 45, the demanding trips, the sport, the physical projects ([[spending-in-retirement]]), are not unlimited, and every year you postpone takes one of them. The full accounting of one OMY at 45 fits on a line: plus 0.25 points of withdrawal rate on a plan already sound at 4% failure, against one of those years. Put that way, the trade is rarely a good one.
 
+::: figure omy-rendements
+Diminishing returns of working one more year (Student-t simulation, 40,000 paths, +4% real growth and +$30k savings per extra year). On a tight plan (4.0%), the first two extra years buy real safety; on an already sound plan (3.3%), the fifth year shaves only 0.6 points off failure while median bequest swells by more than $2M.
+:::
+
 ::: science Rational OMY exists: the three cases
 Honesty demands the opposite list, three setups where the extra year is a good buy.
 
