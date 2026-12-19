@@ -167,17 +167,28 @@ func hedgeToEUR(name string, local *marketdata.Series, f Fetcher, from time.Time
 
 // hedgeUSDOnCalendar hedges a USD donor chain into EUR on usd's own trading
 // calendar using marketdata.Series.Hedge, accruing the USD cash leg from
-// irxLvl (annualized percent rate) onto usd's dates and reading EUR cash from
-// eurIdx.
-func hedgeUSDOnCalendar(name string, usd, irxLvl, eurIdx *marketdata.Series) (*marketdata.Series, error) {
+// usdRateLvl (annualized percent rate) onto usd's dates and reading EUR cash
+// from eurIdx. When usdRateLvl is the spliced overnight rate (usdOvernight,
+// SOFR/FedFunds), accrual uses the money-market ACT/360 convention matching
+// eurOvernightDaily; bill-rate callers (^IRX) keep cashAccrual's ACT/365.25.
+func hedgeUSDOnCalendar(name string, usd, usdRateLvl, eurIdx *marketdata.Series) (*marketdata.Series, error) {
 	if usd == nil || len(usd.Points) < 2 {
 		return nil, fmt.Errorf("%s: too few quotes to hedge", name)
 	}
 	dates := usd.Dates()
 	usdCashVals := make([]float64, len(dates))
 	usdCashVals[0] = 1
+	act360 := usdRateLvl != nil && usdRateLvl.Symbol == usdOvernight
 	for i := 1; i < len(dates); i++ {
-		usdCashVals[i] = usdCashVals[i-1] * (1 + cashAccrual(irxLvl, dates[i-1], dates[i]))
+		var r float64
+		if act360 {
+			if lvl, _, ok := usdRateLvl.At(dates[i-1]); ok {
+				r = lvl / 100 * dates[i].Sub(dates[i-1]).Hours() / 24 / 360
+			}
+		} else {
+			r = cashAccrual(usdRateLvl, dates[i-1], dates[i])
+		}
+		usdCashVals[i] = usdCashVals[i-1] * (1 + r)
 	}
 	usdCash, err := marketdata.NewSeries("USD-CASH", dates, usdCashVals)
 	if err != nil {
@@ -202,6 +213,28 @@ func hedgeUSDOnCalendar(name string, usd, irxLvl, eurIdx *marketdata.Series) (*m
 	out.FullySimulated = false
 	out.Warnings = nil
 	return out, nil
+}
+
+// hedgeUSDToEUR hedges a USD series into EUR on usd's own trading calendar
+// using daily overnight interest rates on both sides: EUR overnight (^ESTR
+// from 2019-10, ^EONIA 1999-01..2019-09, daily-interpolated EURCASH-EUR
+// before) minus USD overnight (^SOFR from 2018-04, ^FEDFUNDS 1954/2000->,
+// ^IRX before). Pairing two overnight OIS proxies tracks 1-month FX-forward
+// carry cleanly, avoiding both the 2007-2012 3-month EURIBOR bank-credit
+// spread over risk-free US T-bills (+1.62 pts in 2007, +1.01 pts in 2008)
+// and month-end stair-step jumps before 2009. When overnight rate feeds are
+// unavailable (for example in offline tests), both legs fall back cleanly to
+// EURCASH-EUR and ^IRX.
+func hedgeUSDToEUR(f Fetcher, name string, usd *marketdata.Series, from time.Time) (*marketdata.Series, error) {
+	usdRate, err := financed(extend(f)).Fetch(usdOvernight, from)
+	if err != nil {
+		return nil, err
+	}
+	eurIdx, err := eurOvernightDaily(f, from)
+	if err != nil {
+		return nil, err
+	}
+	return hedgeUSDOnCalendar(name, usd, usdRate, eurIdx)
 }
 
 // ilsFeeLoad is the management-and-expense load of each vehicle in this family,

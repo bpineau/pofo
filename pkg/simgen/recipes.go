@@ -1598,12 +1598,16 @@ func wintonRecipe() Recipe {
 // Winton's management fee alone where the doctrine is the whole ongoing charge
 // (what is in the price), and the two Return Stacked funds a superseded list.
 const (
-	wintonTER  = 0.0110
-	rsstTER    = 0.0099
-	rsbtTER    = 0.0101
-	mateTER    = 0.0097
-	maetUSDTER = 0.0097
-	maetEURTER = 0.0095
+	wintonTER      = 0.0110
+	rsstTER        = 0.0099
+	rsbtTER        = 0.0101
+	mateTER        = 0.0097
+	maetUSDTER     = 0.0097
+	maetEURTER     = 0.0095
+	ahltTargetVol  = 0.15 // American Beacon AHL Trend ETF (US02368W3097, NYSE Arca, 2023-08->)
+	ahlpxTargetVol = 0.10 // American Beacon AHL Managed Futures Strategy Fund (2014-08->)
+	mateTrendVol   = 0.12 // US MATE trend sleeve (0.80x AHLT / 1.20x AHLPX, measured on 2025-12..2026-12)
+	maetTrendVol   = 0.10 // UCITS MAET trend sleeve (0.67x AHLT / 1.00x AHLPX)
 )
 
 // manTrendNotional is the Man AHL Trend Core overlay notional per unit of
@@ -1859,15 +1863,33 @@ func trimToAnchor(f Fetcher, ref TrendAnchor, s *marketdata.Series) (*marketdata
 	return out, nil
 }
 
-// msciWorldShapeID is the Yahoo daily MSCI World PRICE index (1972→). Its
+// msciWorldShapeID is the Yahoo daily MSCI World PRICE index (1972->). Its
 // levels lag total return by the dividend yield (it carries no income), so
 // it never sets levels: it only supplies the intra-month daily shape behind
 // the monthly net-TR anchors (see anchorShape).
 const msciWorldShapeID = "^990100-USD-STRD"
 
+// Yahoo's ^990100-USD-STRD daily history carries three verified timestamp and
+// print defects across mid-1994 through early 2005:
+//   - 1994-06..2001-08: shifted +1 trading day late (lag0 corr vs ^GSPC ~0.00,
+//     lag-1 corr 0.78..0.91 across seven straight years).
+//   - 2001-09: stale 2001-09-10 close (968.10) repeated on 2001-09-18 and
+//     2001-09-24, producing a +13.11% / -7.15% ghost round trip.
+//   - 2004-04..2005-02: shifted +2 trading days late (lag0 -0.06, lag-2 0.81).
+//
+// Inside [msciShapePatchStart, msciShapePatchEnd], msciWorldShape substitutes
+// a NY-close Vanguard developed-world composite (55% VFINX + 30% VEURX +
+// 15% VPACX, all daily from 1990-06, mCorr 0.9966 vs MSCIWORLD-USD) for the
+// intra-month path while keeping MSCIWORLD-USD month-end anchors and the clean
+// pre-1994-06 and post-2005-03 ^990100-USD-STRD segments untouched.
+var (
+	msciShapePatchStart = time.Date(1994, 6, 1, 0, 0, 0, 0, time.UTC)
+	msciShapePatchEnd   = time.Date(2005, 3, 31, 0, 0, 0, 0, time.UTC)
+)
+
 // msciWorld returns the Build shared by the MSCI World trackers (IWDA,
 // URTH): the monthly net total-return index served as MSCIWORLD-USD
-// refdata (1969→) sets the levels, the daily price index supplies the
+// refdata (1969->) sets the levels, msciWorldShape supplies the clean daily
 // intra-month shape from 1972, and the tracker's TER is deducted last.
 // The refdata file stays embedded/local, so without it everything falls
 // back to the given fetchable proxy Build; without the daily shape the
@@ -1877,7 +1899,106 @@ const msciWorldShapeID = "^990100-USD-STRD"
 // The >300-point guards distinguish the real long series from an
 // accidental short fetch of the same symbol.
 func msciWorld(annualFee float64, fallback func(Fetcher, time.Time) (*marketdata.Series, error)) func(Fetcher, time.Time) (*marketdata.Series, error) {
-	return shapedIndex("MSCIWORLD-USD", msciWorldShapeID, annualFee, fallback)
+	return shapedIndexWith("MSCIWORLD-USD", msciWorldShape, annualFee, fallback)
+}
+
+func msciWorldShape(f Fetcher, from time.Time) (*marketdata.Series, error) {
+	raw, err := f.Fetch(msciWorldShapeID, from)
+	if err != nil || raw == nil || len(raw.Points) <= 300 {
+		return raw, err
+	}
+	base := &marketdata.Series{
+		Symbol:   raw.Symbol,
+		Name:     raw.Name,
+		Source:   raw.Source,
+		Currency: raw.Currency,
+		Points:   despike(raw.Points),
+	}
+	if len(base.Points) <= 300 ||
+		base.Last().Date.Before(msciShapePatchStart) ||
+		base.First().Date.After(msciShapePatchEnd) {
+		return base, nil
+	}
+	patchFrom := msciShapePatchStart.AddDate(0, 0, -15)
+	patch, perr := composite("MSCI World daily shape (Vanguard NY-close)", []Leg{
+		{ID: "VFINX", Weight: 0.55},
+		{ID: "VEURX", Weight: 0.30},
+		{ID: "VPACX", Weight: 0.15},
+	}, "", 0)(f, patchFrom)
+	if perr != nil || patch == nil || len(patch.Points) < 1000 {
+		return base, nil
+	}
+	return patchShapeWindow(base, patch, msciShapePatchStart, msciShapePatchEnd), nil
+}
+
+// patchShapeWindow replaces base's daily shape over [from, to] (inclusive)
+// with patch's returns, chaining levels continuously at both boundaries so
+// neither seam introduces a jump. Returns base unchanged if patch cannot cover
+// the overlap cleanly.
+func patchShapeWindow(base, patch *marketdata.Series, from, to time.Time) *marketdata.Series {
+	if base == nil || patch == nil || len(base.Points) < 2 || len(patch.Points) < 2 {
+		return base
+	}
+	var before, after []marketdata.Point
+	for _, p := range base.Points {
+		switch {
+		case p.Date.Before(from):
+			before = append(before, p)
+		case p.Date.After(to):
+			after = append(after, p)
+		}
+	}
+	var mid []marketdata.Point
+	patchStart := from
+	if len(before) == 0 && base.First().Date.After(patchStart) {
+		patchStart = base.First().Date
+	}
+	patchEnd := to
+	if len(after) == 0 && base.Last().Date.Before(patchEnd) {
+		patchEnd = base.Last().Date
+	}
+	for _, p := range patch.Points {
+		if !p.Date.Before(patchStart) && !p.Date.After(patchEnd) && p.Close > 0 {
+			mid = append(mid, p)
+		}
+	}
+	if len(mid) < 2 {
+		return base
+	}
+
+	out := &marketdata.Series{
+		Symbol:   base.Symbol,
+		Name:     base.Name,
+		Source:   base.Source,
+		Currency: base.Currency,
+		Points:   make([]marketdata.Point, 0, len(before)+len(mid)+len(after)),
+	}
+	out.Points = append(out.Points, before...)
+
+	scaleMid := 1.0
+	if len(before) > 0 {
+		anchor := before[len(before)-1]
+		p0, _, ok := patch.At(anchor.Date)
+		if !ok || p0 <= 0 {
+			p0 = mid[0].Close
+		}
+		scaleMid = anchor.Close / p0
+	}
+	for _, p := range mid {
+		out.Points = append(out.Points, marketdata.Point{Date: p.Date, Close: p.Close * scaleMid})
+	}
+	if len(after) > 0 {
+		lastMid := out.Points[len(out.Points)-1]
+		b0, _, ok := base.At(lastMid.Date)
+		if !ok || b0 <= 0 {
+			b0 = after[0].Close
+		}
+		scaleAfter := lastMid.Close / b0
+		for _, p := range after {
+			out.Points = append(out.Points, marketdata.Point{Date: p.Date, Close: p.Close * scaleAfter})
+		}
+	}
+	return out
 }
 
 // btop50IndexRecipe serves the managed-futures reference AS ITSELF, the way
@@ -2006,6 +2127,18 @@ func sp500Index(annualFee float64, fallback func(Fetcher, time.Time) (*marketdat
 // into the next month, sliding the whole reconstruction (this is exactly how a
 // naive blend understated the 2022 drawdown by ten points).
 func shapedIndex(anchorID, shapeID string, annualFee float64, fallback func(Fetcher, time.Time) (*marketdata.Series, error)) func(Fetcher, time.Time) (*marketdata.Series, error) {
+	return shapedIndexWith(anchorID, func(f Fetcher, from time.Time) (*marketdata.Series, error) {
+		shape, err := f.Fetch(shapeID, from)
+		if err != nil || shape == nil || len(shape.Points) <= 300 {
+			return shape, err
+		}
+		cp := *shape
+		cp.Points = despike(shape.Points)
+		return &cp, nil
+	}, annualFee, fallback)
+}
+
+func shapedIndexWith(anchorID string, fetchShape func(Fetcher, time.Time) (*marketdata.Series, error), annualFee float64, fallback func(Fetcher, time.Time) (*marketdata.Series, error)) func(Fetcher, time.Time) (*marketdata.Series, error) {
 	return func(f Fetcher, from time.Time) (*marketdata.Series, error) {
 		anchor, err := f.Fetch(anchorID, from)
 		var out *marketdata.Series
@@ -2013,8 +2146,7 @@ func shapedIndex(anchorID, shapeID string, annualFee float64, fallback func(Fetc
 			out, err = fallback(f, from)
 		} else {
 			out = anchor
-			if shape, serr := f.Fetch(shapeID, shapeStart(anchor, from)); serr == nil && shape != nil && len(shape.Points) > 300 {
-				shape.Points = despike(shape.Points)
+			if shape, serr := fetchShape(f, shapeStart(anchor, from)); serr == nil && shape != nil && len(shape.Points) > 300 {
 				out = shapedSeries(alignMonthEnd(anchorID, anchor, shape), shape)
 			}
 			out, err = afterFee(out, annualFee)
@@ -3080,14 +3212,12 @@ var (
 	// 13.3% monthly vol, right on FOLOW's 10-15% target) with Man AHL
 	// Diversified behind it (1996-03..2000-01).
 	folowDonors = []string{pureTrendIndex, ahlDiversified}
-	// ahlDonors backs the Man AHL Trend Core overlay: Man AHL's own US 40-Act
-	// fund AHLPX (10% target vol, NY 16:00 close, 2014-08->), extended over
-	// 2000-01..2014-08 by the daily pure-trend composite TREND-PURE-NET-USD
-	// (matching every other managed-futures chain in pofo and avoiding both
-	// LU0503879685's undensified 2010-2011 weekly era and Man AHL Diversified's
-	// 2000-2014 single-manager survivorship windfall), then Man AHL Diversified
-	// behind 2000-01 (1996-03..2000-01).
-	ahlDonors = []string{"AHLPX", pureTrendIndex, ahlDiversified}
+	// ahlBaseDonors backs the 10%-vol Man AHL Trend Core base chain anchored on
+	// AHLPX (12-year overlap so TREND-PURE-NET-USD is never calibrated on
+	// AHLT's short 3-year window); ahlOverlayBuild then scales excess returns to
+	// targetVol and grafts live AHLT (US02368W3097, 2023-08->, 15% target vol)
+	// on top at targetVol/0.15.
+	ahlBaseDonors = []string{"AHLPX", pureTrendIndex, ahlDiversified}
 )
 
 // trendFeeLoad is the documented MANAGEMENT-AND-EXPENSE load of every vehicle
@@ -3162,6 +3292,7 @@ var (
 var trendFeeLoad = map[string]float64{
 	"ASFYX":        0.0145,
 	"RYMFX":        0.0199,
+	"AHLT":         0.0096, // American Beacon AHL Trend ETF (Man Active Trend live overlay head donor)
 	"AHLPX":        0.0191, // American Beacon AHL Managed Futures Investor (Man Active Trend overlay anchor)
 	"AQMIX":        0.0129,
 	ahlDiversified: 0.0274,
@@ -3405,7 +3536,7 @@ func mfehRecipe() Recipe {
 		ID:   "MFEH",
 		Name: "iMGP DBi Managed Futures EUR-hedged: the USD chain, hedged to EUR",
 		Method: "the same USD donor chain as the UCITS USD class (the US-listed DBMF from 2019, the net all-styles composite half-projected onto the fund's ten futures 2000-03, the raw composite before it, Man AHL Diversified 1996-03, fee-aligned to the 0.75%/yr UCITS load) " +
-			"hedged to EUR via the FX-hedge identity (− USD cash ^IRX + EUR cash EURCASH-EUR); real MFEH grafted from its 2026-05 inception",
+			"hedged to EUR via the FX-hedge identity (- USD overnight SOFR/FedFunds + EUR overnight ESTR/EONIA, ^IRX/EURCASH-EUR before); real MFEH grafted from its 2026-05 inception",
 		Donors: append([]string{"DBMF"}, dbiDonors...),
 		Build:  mfehBuild,
 		// ValidateAgainst deliberately empty at 2026-08: the class is weeks
@@ -3425,15 +3556,7 @@ func mfehBuild(f Fetcher, from time.Time) (*marketdata.Series, error) {
 	if err != nil {
 		return nil, err
 	}
-	irxLvl, err := extend(f).Fetch(cfg.CashID, from)
-	if err != nil {
-		return nil, err
-	}
-	eurIdx, err := f.Fetch("EURCASH-EUR", from)
-	if err != nil {
-		return nil, err
-	}
-	return hedgeUSDOnCalendar("iMGP DBi Managed Futures (EUR-hedged)", usd, irxLvl, eurIdx)
+	return hedgeUSDToEUR(f, "iMGP DBi Managed Futures (EUR-hedged)", usd, from)
 }
 
 // campbellB is the EUR-hedged accumulating B class of the Campbell sub-fund of
@@ -3508,8 +3631,8 @@ func campbellRecipe() Recipe {
 	return Recipe{
 		ID:   campbellB,
 		Name: "U Access (IRL) Campbell Absolute Return B EUR: the net all-styles composite, hedged to EUR",
-		Method: "the published net all-styles managed-futures composite (TREND-ALLSTYLES-NET-USD, 2000-01→, where the file starts), volatility-matched to the class (1.01x) and lifted 0.55%/yr from its constituents' estimated 2.00%/yr load, so levered, to the class's 1.48%/yr ongoing charge, " +
-			"hedged to EUR via the FX-hedge identity (− USD cash ^IRX + EUR cash EURCASH-EUR); no pure-trend donor and nothing before the index, the fund being an absolute-return book and the deeper donors being shared with the two other trend legs; real IE00BKYBHJ61 grafted from its 2020-06 inception",
+		Method: "the published net all-styles managed-futures composite (TREND-ALLSTYLES-NET-USD, 2000-01->, where the file starts), volatility-matched to the class (1.01x) and lifted 0.55%/yr from its constituents' estimated 2.00%/yr load, so levered, to the class's 1.48%/yr ongoing charge, " +
+			"hedged to EUR via the FX-hedge identity (- USD overnight SOFR/FedFunds + EUR overnight ESTR/EONIA, ^IRX/EURCASH-EUR before); no pure-trend donor and nothing before the index, the fund being an absolute-return book and the deeper donors being shared with the two other trend legs; real IE00BKYBHJ61 grafted from its 2020-06 inception",
 		Donors:          campbellDonors,
 		Build:           campbellBuild,
 		ValidateAgainst: campbellB,
@@ -3530,15 +3653,7 @@ func campbellBuild(f Fetcher, from time.Time) (*marketdata.Series, error) {
 	if err != nil {
 		return nil, err
 	}
-	irxLvl, err := extend(f).Fetch(cfg.CashID, from)
-	if err != nil {
-		return nil, err
-	}
-	eurIdx, err := f.Fetch("EURCASH-EUR", from)
-	if err != nil {
-		return nil, err
-	}
-	return hedgeUSDOnCalendar("Campbell Absolute Return (EUR-hedged)", usd, irxLvl, eurIdx)
+	return hedgeUSDToEUR(f, "Campbell Absolute Return (EUR-hedged)", usd, from)
 }
 
 // folowRecipe backcasts the BNP Paribas Easy Managed Futures UCITS ETF
@@ -3578,7 +3693,7 @@ func folowRecipe() Recipe {
 		Name: "BNP Paribas Easy Managed Futures: pure-trend composite and Man AHL, hedged to EUR",
 		Method: "the published net pure-trend composite (TREND-PURE-NET-USD, 2000-01->, at k=1.00 matching FOLOW's 10-15% volatility target, lifted +1.40%/yr from its constituents' estimated 2.00%/yr load to FOLOW's 0.60%/yr TER) " +
 			"extended by real NAVs of Man AHL Diversified (1996-03..2000-01, matched-clock scaled ~0.86x to the composite, +1.76%/yr fee uplift, weekly NAVs projected onto the 12.5% TSMOM daily texture), " +
-			"hedged to EUR via the FX-hedge identity (- USD cash ^IRX + EUR cash EURCASH-EUR); real FOLOW (EEAU.DE) grafted from 2026-06",
+			"hedged to EUR via the FX-hedge identity (- USD overnight SOFR/FedFunds + EUR overnight ESTR/EONIA, ^IRX/EURCASH-EUR before); real FOLOW (EEAU.DE) grafted from 2026-06",
 		Donors:          folowDonors,
 		Build:           folowBuild,
 		ValidateAgainst: "FOLOW",
@@ -3596,15 +3711,7 @@ func folowBuild(f Fetcher, from time.Time) (*marketdata.Series, error) {
 	if err != nil {
 		return nil, err
 	}
-	irxLvl, err := extend(f).Fetch(cfg.CashID, from)
-	if err != nil {
-		return nil, err
-	}
-	eurIdx, err := f.Fetch("EURCASH-EUR", from)
-	if err != nil {
-		return nil, err
-	}
-	return hedgeUSDOnCalendar("BNP Paribas Easy Managed Futures (EUR-hedged)", usd, irxLvl, eurIdx)
+	return hedgeUSDToEUR(f, "BNP Paribas Easy Managed Futures (EUR-hedged)", usd, from)
 }
 
 // withSeries serves pre-built in-memory series alongside a base Fetcher so
@@ -3621,50 +3728,71 @@ func (w withSeries) Fetch(id string, from time.Time) (*marketdata.Series, error)
 	return w.base.Fetch(id, from)
 }
 
-// ahlOverlayBuild builds the funded Man AHL Trend Core donor chain shared by
-// MATE (US), IE000GZJ7UA4 (MAET UCITS USD) and IE000BS31R00 (MAET-EUR UCITS
-// EUR-hedged).
+// ahlOverlayBuild builds the funded Man AHL Trend Core donor chain at
+// targetVol (12% for US MATE, 10% for UCITS MAET USD/EUR).
 //
 // DONOR CHAIN. Both MATE and MAET are sub-advised by AHL Partners LLP (Man
-// AHL). From 2014-08 onward the overlay rides Man AHL's own live daily 10%-vol
-// fund AHLPX (NY 16:00 close, zero monthly-trim lag; against MATE's full first
-// year 2025-12..2026-12, 1.00*VFINX + 1.00*(AHLPX - SOFR) tracks MATE at 0.89
-// daily, 0.94 weekly and 0.98 monthly). Over 2000-01..2014-08 it splices the
-// daily pure-trend composite TREND-PURE-NET-USD (scaled ~0.85x to AHLPX's 10%
-// vol target), avoiding Man AHL Diversified's 2000-2014 single-manager
-// survivorship windfall (+3.7 pt/yr above SG Trend) and keeping 2000-2014 daily
-// without weekly-densification artifacts. Behind 2000-01 (1996-03..2000-01) it
-// falls back to Man AHL Diversified plc (IE0000360275, matched-clock scaled
-// ~0.65x via volMatchMatched with weekly NAVs projected onto the 10% TSMOM
-// daily texture), matching every other managed-futures chain in pofo.
+// AHL). From 2023-08 onward the overlay rides Man AHL's own US-listed pure-
+// trend ETF AHLT (US02368W3097, 15% target vol), scaled by targetVol/0.15
+// (0.80x for MATE, 0.67x for MAET): against MATE's isolated trend sleeve
+// (MATE - VFINX) over 2025-12..2026-12, AHLT correlates at 0.93 weekly with
+// a 0.80 volatility ratio (versus 0.79 weekly for AHLPX). Over 2014-08..2023-08
+// it splices Man AHL's 40-Act mutual fund AHLPX (10% target vol, NY 16:00
+// close), scaled by targetVol/0.10 (1.20x for MATE, 1.00x for MAET). AHLPX
+// also serves as the 12-year calibration anchor for pre-2014 donors so SG
+// Trend is never calibrated on AHLT's short 3-year window: TREND-PURE-NET-USD
+// covers 2000-01..2014-08 (~0.85x to AHLPX, avoiding Man AHL Diversified's
+// 2000-2014 single-manager survivorship windfall), and Man AHL Diversified plc
+// (IE0000360275, matched-clock scaled ~0.65x and densified on TSMOM texture)
+// covers 1996-03..2000-01.
 //
 // FEE CONVENTION (HOMOGENEOUS WITH RSST, RSBT AND WINTON). Donors are NOT
 // lifted by their management charges (Load=0, Owed=0), matching stackedTrend
 // and wintonBuild: adding back donor fees on a 200%-notional stacked sleeve
 // whose unmodelled equity-futures financing spread and rebalancing frictions
-// sit outside SOFR makes MATE run hot on its own live record (+1.46 to +3.92%
-// vs -0.90% without add-back) and hands MATE/MAET an artificial +2.0..+3.3
-// pt/yr advantage over RSST and Winton in cross-fund comparisons and
-// optimizations. The target ETF's own ongoing fee (less the equity core donor's
-// load) is charged once in manActiveTrendStack.
-func ahlOverlayBuild(f Fetcher, from time.Time) (*marketdata.Series, error) {
-	cfg := mfConfig(0.10, 0)
+// sit outside SOFR makes MATE run hot on its own live record and hands
+// MATE/MAET an artificial +2.0..+3.3 pt/yr advantage over RSST and Winton.
+// The target ETF's own ongoing fee (less the equity core donor's load) is
+// charged once in manActiveTrendStack.
+func ahlOverlayBuild(f Fetcher, from time.Time, targetVol float64) (*marketdata.Series, error) {
+	cfg := mfConfig(ahlpxTargetVol, 0)
 	texture, err := tsmom("Man AHL Trend Core (daily texture)", cfg)(f, from)
 	if err != nil {
 		return nil, err
 	}
-	donors := make([]Donor, len(ahlDonors))
-	for i, id := range ahlDonors {
+	donors := make([]Donor, len(ahlBaseDonors))
+	for i, id := range ahlBaseDonors {
 		donors[i] = Donor{ID: id}
 	}
-	return donorChainMatched(f, cfg.CashID, "AHLPX", donors, from, texture)
+	base, err := donorChainMatched(f, cfg.CashID, "AHLPX", donors, from, texture)
+	if err != nil {
+		return nil, err
+	}
+	cash, cerr := extend(f).Fetch(cfg.CashID, from)
+	if cerr != nil {
+		cash, _ = f.Fetch(cfg.CashID, from)
+	}
+	if scale := targetVol / ahlpxTargetVol; scale != 1 {
+		if scaled, _, ok := rescaleExcess(base, cash, scale); ok {
+			base = scaled
+		}
+	}
+	// Graft live Man AHL Trend ETF (AHLT, 2023-08->) on top at its published
+	// target-volatility ratio (targetVol / 15%) when available.
+	if ahlt, aerr := f.Fetch("AHLT", from); aerr == nil && ahlt != nil && len(ahlt.Points) >= 30 {
+		if scaled, _, ok := rescaleExcess(ahlt, cash, targetVol/ahltTargetVol); ok {
+			base = Splice(scaled, base)
+		}
+	}
+	return base, nil
 }
 
 // manActiveTrendStack stacks 100% core equity plus 100% Man AHL Trend Core
-// excess over overnight USD financing (SOFR 2018->, FedFunds 1954->, T-bill
-// before), charging the target ETF's TER less the core donor's own load once.
-func manActiveTrendStack(name string, core *marketdata.Series, coreLoad, targetTER float64, f Fetcher, from time.Time) (*marketdata.Series, error) {
-	trend, err := ahlOverlayBuild(f, from)
+// excess (at trendTargetVol) over overnight USD financing (SOFR 2018->,
+// FedFunds 1954->, T-bill before), charging the target ETF's TER less the core
+// donor's own load once.
+func manActiveTrendStack(name string, core *marketdata.Series, coreLoad, targetTER, trendTargetVol float64, f Fetcher, from time.Time) (*marketdata.Series, error) {
+	trend, err := ahlOverlayBuild(f, from, trendTargetVol)
 	if err != nil {
 		return nil, err
 	}
@@ -3695,12 +3823,12 @@ func manActiveTrendStack(name string, core *marketdata.Series, coreLoad, targetT
 
 // mateRecipe backcasts the US-listed Man Active Trend Enhanced ETF (MATE,
 // US56164V3033, Nasdaq, launched 2025-12-16, 0.97%/yr TER): ~100% US large-cap
-// equity (S&P 500) plus ~100% Man AHL Trend Core overlay.
+// equity (S&P 500) plus ~100% Man AHL Trend Core overlay (12% target vol).
 func mateRecipe() Recipe {
 	return Recipe{
 		ID:   "MATE",
 		Name: "Man Active Trend Enhanced ETF (US): S&P 500 + Man AHL Trend Core overlay",
-		Method: "1.00x VFINX (S&P 500, 0.14%/yr donor load) + 1.00x (Man AHL Trend Core overlay: AHLPX 2014-08-> at 1.00x, TREND-PURE-NET-USD 2000-01..2014-08 at ~0.85x, Man AHL Diversified 1996-03..2000-01 at ~0.65x with weekly NAVs on 10% TSMOM texture, no donor fee add-back matching RSST/Winton, less overnight USD financing SOFR/FedFunds) " +
+		Method: "1.00x VFINX (S&P 500, 0.14%/yr donor load) + 1.00x (Man AHL Trend Core overlay at 12% target vol: AHLT 2023-08-> at 0.80x, AHLPX 2014-08..2023-08 at 1.20x, TREND-PURE-NET-USD 2000-01..2014-08 at ~1.03x, Man AHL Diversified 1996-03..2000-01 at ~0.78x with weekly NAVs on TSMOM texture, no donor fee add-back matching RSST/Winton, less overnight USD financing SOFR/FedFunds) " +
 			"- 0.83%/yr net ETF fee (0.97% TER less 0.14% VFINX); real MATE grafted from 2025-12",
 		Build:           mateBuild,
 		ValidateAgainst: "MATE",
@@ -3713,23 +3841,22 @@ func mateBuild(f Fetcher, from time.Time) (*marketdata.Series, error) {
 	if err != nil {
 		return nil, fmt.Errorf("MATE core VFINX: %w", err)
 	}
-	return manActiveTrendStack("MATE (100% S&P 500 + 100% Man AHL Trend Core)", core, vfinxTER, mateTER, f, from)
+	return manActiveTrendStack("MATE (100% S&P 500 + 100% Man AHL Trend Core)", core, vfinxTER, mateTER, mateTrendVol, f, from)
 }
 
 // maetUSDRecipe backcasts the USD share class of Man Active Trend Enhanced
 // UCITS ETF (IE000GZJ7UA4, MAET, launched 2026-10-22, 0.97%/yr TER): ~100%
-// MSCI World equity plus ~100% Man AHL Trend Core overlay. The equity core uses
-// NY-close URTH (2012->, 0.24% TER) extended back to 1969 by MSCI World Net TR
-// + ^990100-USD-STRD so equity and overlay share the exact 16:00 NY clock
-// (avoiding London-close IWDA.L's US-afternoon desynchronization and dead
-// 2009-2011 LSE prints). Look-through non-USD equity hedges (~27% of MSCI
+// MSCI World equity plus ~100% Man AHL Trend Core overlay (10% target vol).
+// The equity core uses NY-close URTH (2012->, 0.24% TER) extended back to 1969
+// by MSCI World Net TR + clean NY-close daily shape so equity and overlay share
+// the exact 16:00 NY clock. Look-through non-USD equity hedges (~27% of MSCI
 // World) on the I H USD share class are unmodelled in the backcast.
 func maetUSDRecipe() Recipe {
 	return Recipe{
 		ID:   "IE000GZJ7UA4",
 		Name: "Man Active Trend Enhanced UCITS USD (MAET): MSCI World + Man AHL Trend Core overlay",
-		Method: "1.00x MSCI World net TR in USD on NY close (real URTH from 2012-01, MSCIWORLD-USD + ^990100-USD-STRD before, 0.24%/yr donor load) + " +
-			"1.00x (Man AHL Trend Core overlay: AHLPX 2014-08->, TREND-PURE-NET-USD 2000-01..2014-08, Man AHL Diversified 1996-03..2000-01, no donor fee add-back matching RSST/Winton, less overnight USD financing) " +
+		Method: "1.00x MSCI World net TR in USD on NY close (real URTH from 2012-01, MSCIWORLD-USD + repaired NY-close daily shape before, 0.24%/yr donor load) + " +
+			"1.00x (Man AHL Trend Core overlay at 10% target vol: AHLT 2023-08-> at 0.67x, AHLPX 2014-08..2023-08 at 1.00x, TREND-PURE-NET-USD 2000-01..2014-08 at ~0.85x, Man AHL Diversified 1996-03..2000-01 at ~0.65x, no donor fee add-back matching RSST/Winton, less overnight USD financing) " +
 			"- 0.73%/yr net ETF fee (0.97% TER less 0.24% URTH); real IE000GZJ7UA4 grafted from 2026-11",
 		Build: maetUSDBuild,
 		// ValidateAgainst omitted while IE000GZJ7UA4 has under 60 live closes
@@ -3744,20 +3871,20 @@ func maetUSDBuild(f Fetcher, from time.Time) (*marketdata.Series, error) {
 	if err != nil {
 		return nil, fmt.Errorf("IE000GZJ7UA4 core MSCI World: %w", err)
 	}
-	return manActiveTrendStack("MAET USD (100% MSCI World + 100% Man AHL Trend Core)", core, urthTER, maetUSDTER, f, from)
+	return manActiveTrendStack("MAET USD (100% MSCI World + 100% Man AHL Trend Core)", core, urthTER, maetUSDTER, maetTrendVol, f, from)
 }
 
 // maetEURRecipe backcasts the EUR-hedged share class of Man Active Trend
 // Enhanced UCITS ETF (IE000BS31R00, MAET-EUR, launched 2026-10-22, 0.95%/yr
 // KID ongoing charge): identical sub-fund to IE000GZJ7UA4 (0.992 daily
-// correlation over 2026-11..2026-12), hedged from USD into EUR via the FX-hedge
-// identity (- ^IRX + EURCASH-EUR).
+// correlation over 2026-11..2026-12), hedged from USD into EUR via daily
+// overnight interest rates (- SOFR/FedFunds + ESTR/EONIA).
 func maetEURRecipe() Recipe {
 	return Recipe{
 		ID:   "IE000BS31R00",
 		Name: "Man Active Trend Enhanced UCITS EUR-hedged (MAET-EUR): MSCI World + Man AHL Trend Core, hedged to EUR",
-		Method: "the same USD 100% MSCI World (NY-close URTH/MSCIWORLD) + 100% Man AHL Trend Core build as IE000GZJ7UA4 at the EUR class's 0.95%/yr KID ongoing charge (0.71%/yr net of URTH's 0.24%), " +
-			"hedged to EUR via the FX-hedge identity (- USD cash ^IRX + EUR cash EURCASH-EUR); real IE000BS31R00 grafted from 2026-11",
+		Method: "the same USD 100% MSCI World (NY-close URTH/MSCIWORLD) + 100% Man AHL Trend Core (10% target vol) build as IE000GZJ7UA4 at the EUR class's 0.95%/yr KID ongoing charge (0.71%/yr net of URTH's 0.24%), " +
+			"hedged to EUR via the FX-hedge identity (- USD overnight SOFR/FedFunds + EUR overnight ESTR/EONIA, ^IRX/EURCASH-EUR before); real IE000BS31R00 grafted from 2026-11",
 		Build: maetEURBuild,
 		// ValidateAgainst omitted while IE000BS31R00 has under 60 live closes
 		// (33 FT closes at 2026-12); enable once the class reaches 60 sessions.
@@ -3770,19 +3897,11 @@ func maetEURBuild(f Fetcher, from time.Time) (*marketdata.Series, error) {
 	if err != nil {
 		return nil, fmt.Errorf("IE000BS31R00 core MSCI World: %w", err)
 	}
-	usd, err := manActiveTrendStack("MAET EUR (USD leg)", core, urthTER, maetEURTER, f, from)
+	usd, err := manActiveTrendStack("MAET EUR (USD leg)", core, urthTER, maetEURTER, maetTrendVol, f, from)
 	if err != nil {
 		return nil, err
 	}
-	irxLvl, err := extend(f).Fetch("^IRX", from)
-	if err != nil {
-		return nil, err
-	}
-	eurIdx, err := f.Fetch("EURCASH-EUR", from)
-	if err != nil {
-		return nil, err
-	}
-	return hedgeUSDOnCalendar("MAET EUR-hedged (100% MSCI World + 100% Man AHL Trend Core)", usd, irxLvl, eurIdx)
+	return hedgeUSDToEUR(f, "MAET EUR-hedged (100% MSCI World + 100% Man AHL Trend Core)", usd, from)
 }
 
 // kmlmRecipe reconstructs KMLM from the same TSMOM engine at a higher vol
@@ -3899,7 +4018,7 @@ func aqrmfHedgedRecipe() Recipe {
 	return Recipe{
 		ID:              "LU1662501532",
 		Name:            "AQR Managed Futures UCITS (EUR-hedged): real B EUR sister class over a hedged TSMOM backcast",
-		Method:          "real B EUR sister class (LU1103258197, same fund, daily correlation 1.000 on the 2021 overlap and 0.999 on the 2023-2026 one) from 2015-03 to its 2021-12 NAV gap, lifted by a constant 0.45 %/yr, the low end of the measured 0.45-1.91 pts/yr the donor's 10% performance fee over EUR STR costs it against the flat-fee class; before that the same USD donor chain as the unhedged class (AQMIX 2010, Guggenheim 2007-02, Man AHL Diversified 1996-03, where the file starts) hedged to EUR via the FX-hedge identity (− USD cash ^IRX + EUR cash EURCASH-EUR); real LU1662501532 grafted from its 2021-04 inception",
+		Method:          "real B EUR sister class (LU1103258197, same fund, daily correlation 1.000 on the 2021 overlap and 0.999 on the 2023-2026 one) from 2015-03 to its 2021-12 NAV gap, lifted by a constant 0.45 %/yr, the low end of the measured 0.45-1.91 pts/yr the donor's 10% performance fee over EUR STR costs it against the flat-fee class; before that the same USD donor chain as the unhedged class (AQMIX 2010, Guggenheim 2007-02, Man AHL Diversified 1996-03, where the file starts) hedged to EUR via the FX-hedge identity (- USD overnight SOFR/FedFunds + EUR overnight ESTR/EONIA, ^IRX/EURCASH-EUR before); real LU1662501532 grafted from its 2021-04 inception",
 		Build:           aqrHedgedBuild,
 		Donors:          append([]string{"LU1103258197"}, aqrmfDonors...),
 		ValidateAgainst: "LU1662501532",
@@ -3951,18 +4070,11 @@ func aqrHedgedRecon(f Fetcher, from time.Time, donorAdj float64, donorName strin
 		return nil, err
 	}
 
-	// EUR-minus-USD carry, read off the two cash series themselves rather than
-	// off a frame: the donor chain keeps the donors' own trading calendar, and
-	// a date the frame happens not to hold would otherwise be left unhedged.
-	irxLvl, err := extend(f).Fetch(cfg.CashID, from)
-	if err != nil {
-		return nil, err
-	}
-	eurIdx, err := f.Fetch("EURCASH-EUR", from)
-	if err != nil {
-		return nil, err
-	}
-	hedged, err := hedgeUSDOnCalendar("AQR Managed Futures (EUR-hedged)", usd, irxLvl, eurIdx)
+	// EUR-minus-USD carry, read off the two overnight cash series themselves
+	// rather than off a frame: the donor chain keeps the donors' own trading
+	// calendar, and a date the frame happens not to hold would otherwise be
+	// left unhedged.
+	hedged, err := hedgeUSDToEUR(f, "AQR Managed Futures (EUR-hedged)", usd, from)
 	if err != nil {
 		return nil, err
 	}
@@ -4039,7 +4151,7 @@ func aqrIAETRecipe() Recipe {
 		ID:   "LU1662498721",
 		Name: "AQR Managed Futures UCITS (IAET EUR): the sister class that pays the same fees",
 		Method: "real B EUR sister class (LU1103258197, same 0.60% management and same 10% performance fee over EUR STR, daily correlation 0.9991 on their 672-day overlap) from 2015-03 to its 2021-12 NAV gap, charged 0.05 %/yr for the difference between the two published ongoing charges (0.78 against 0.73); " +
-			"before that the same USD donor chain as the unhedged class (AQMIX 2010, Guggenheim 2007-02, Man AHL Diversified 1996-03, where the file starts) hedged to EUR via the FX-hedge identity (− USD cash ^IRX + EUR cash EURCASH-EUR); real LU1662498721 grafted from its 2022-03 inception",
+			"before that the same USD donor chain as the unhedged class (AQMIX 2010, Guggenheim 2007-02, Man AHL Diversified 1996-03, where the file starts) hedged to EUR via the FX-hedge identity (- USD overnight SOFR/FedFunds + EUR overnight ESTR/EONIA, ^IRX/EURCASH-EUR before); real LU1662498721 grafted from its 2022-03 inception",
 		Build:           aqrIAETBuild,
 		Donors:          append([]string{"LU1103258197"}, aqrmfDonors...),
 		ValidateAgainst: "LU1662498721",
