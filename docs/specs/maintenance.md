@@ -116,6 +116,14 @@ history continuity against the already-bundled, previously SG-verified record
 plus SG's live MTD/YTD XML summary (while keeping `-check` for a full CSV if
 one is supplied). Both SG references and `TREND-ALLSTYLES-DBI-USD` therefore
 stay live in `make refresh`.
+In late 2026 `fred.stlouisfed.org/graph/fredgraph.csv` began answering plain
+clients with an Akamai HTTP 403 block, so the generators and rate client moved
+to the underlying primary sources: the Federal Reserve Board's own Data
+Download Program for `^FEDFUNDS` (H.15 `RIFSPFF_N.D`, 1954->) and the four
+daily FX snapshots (H.10), DBnomics `FED/H15/RIFSGFSM03_N.M` for `TBILL-3M`
+(1934->), EIA's `PET.zip` (`PET.RWTC.M`, 1986-> over the settled 1946-1985
+head) for `WTI-USD`, and the key-less BLS Public Data API v2 (`CUUR0000SA0`)
+for `cpi-us.csv`.
 
 `make cape` appends, after the mirror's last computed PE10, the ordinary CAPE
 column of the Data sheet of the `ie_data.xls` workbook linked from

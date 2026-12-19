@@ -108,13 +108,16 @@ import (
 )
 
 const (
-	defaultSrc = "https://api.eia.gov/bulk/PET.zip"
+	defaultSrc = "https://www.eia.gov/opendata/bulk/PET.zip"
 	outID      = "WTI-ER-USD"
 
 	// front and next are EIA's series ids for the first and second nearby
-	// NYMEX WTI contract settlement prices, daily.
-	front = "PET.RCLC1.D"
-	next  = "PET.RCLC2.D"
+	// NYMEX WTI contract settlement prices, daily. spotMonthly is EIA's
+	// monthly average WTI Cushing spot price (1986->), the same series FRED
+	// republishes as WTISPLC from 1986 onward.
+	front       = "PET.RCLC1.D"
+	next        = "PET.RCLC2.D"
+	spotMonthly = "PET.RWTC.M"
 
 	// rollFirstBD and rollLastBD bracket the roll: the fifth through ninth
 	// business day of the month, a fifth of the position each day. This is
@@ -140,7 +143,7 @@ func main() {
 		log.Fatalf("download: %v", err)
 	}
 	log.Printf("downloaded %d MiB from %s", len(raw)>>20, *src)
-	series, err := extract(raw, front, next)
+	series, err := extract(raw, front, next, spotMonthly)
 	if err != nil {
 		log.Fatalf("extract: %v", err)
 	}
@@ -159,7 +162,7 @@ func main() {
 	if err := checkAgainstGSCI(idx); err != nil {
 		log.Fatalf("published-index cross-check: %v", err)
 	}
-	spot, err := refreshSpot(*fred, *dir)
+	spot, err := refreshSpot(series[spotMonthly], *fred, *dir)
 	if err != nil {
 		log.Fatalf("%s: %v", outSpot, err)
 	}
@@ -203,7 +206,7 @@ func download(url string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")
+	req.Header.Set("User-Agent", "pofo/1 (+https://github.com/bpineau/pofo)")
 	client := &http.Client{Timeout: 10 * time.Minute}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -291,8 +294,9 @@ func extract(archive []byte, ids ...string) (map[string]map[time.Time]float64, e
 }
 
 // observations turns a bulk record's [period, value] pairs into a date-keyed
-// map. Periods are YYYYMMDD strings; a null value means the series did not
-// quote that day and is dropped rather than carried forward.
+// map. Daily periods are YYYYMMDD strings and monthly periods are YYYYMM
+// strings (dated on the first of the month); a null value means the series did
+// not quote that period and is dropped rather than carried forward.
 func observations(rec bulkRecord) (map[time.Time]float64, error) {
 	out := make(map[time.Time]float64, len(rec.Data))
 	for _, pair := range rec.Data {
@@ -300,10 +304,18 @@ func observations(rec bulkRecord) (map[time.Time]float64, error) {
 		if err := json.Unmarshal(pair[0], &period); err != nil {
 			return nil, err
 		}
-		if len(period) != 8 {
-			return nil, fmt.Errorf("%q is not a daily period", period)
+		var (
+			d   time.Time
+			err error
+		)
+		switch len(period) {
+		case 8:
+			d, err = time.Parse("20060102", period)
+		case 6:
+			d, err = time.Parse("200601", period)
+		default:
+			return nil, fmt.Errorf("%q is neither a daily nor monthly period", period)
 		}
-		d, err := time.Parse("20060102", period)
 		if err != nil {
 			return nil, err
 		}

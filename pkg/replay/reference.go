@@ -68,6 +68,19 @@ func buildReference() (Series, error) {
 		return Series{}, err
 	}
 	months := commonMonths(eq, bd)
+	cpi, err := referenceCPI()
+	if err != nil {
+		return Series{}, err
+	}
+	// Never deflate months beyond the last published CPI observation: doing so
+	// would flat-fill inflation at 0 % and could close an incomplete December
+	// before year-end CPI is published.
+	if len(cpi) > 0 {
+		lastCPI := monthKey(cpi[len(cpi)-1].Date)
+		for len(months) > 0 && months[len(months)-1] > lastCPI {
+			months = months[:len(months)-1]
+		}
+	}
 	if len(months) < 24 {
 		return Series{}, fmt.Errorf("reference 60/40: only %d common months", len(months))
 	}
@@ -88,10 +101,6 @@ func buildReference() (Series, error) {
 		nominal = append(nominal, marketdata.Point{Date: monthEnd(months[i]), Close: e + b})
 	}
 
-	cpi, err := referenceCPI()
-	if err != nil {
-		return Series{}, err
-	}
 	real := scenario.Deflate(nominal, cpi) // len(nominal)-1 monthly real returns
 
 	out := Series{
@@ -107,10 +116,9 @@ func buildReference() (Series, error) {
 	return out, nil
 }
 
-// refMonthly reads one bundled reference series and keys its levels by month.
-// The two files carry different date conventions (month-end closes for the
-// index, first-of-month observations for the CMT-derived bond track), so the
-// month key, not the day, is what aligns them.
+// refMonthly reads one bundled reference series and keys its levels by month,
+// dropping a trailing partial month-in-progress (e.g. a mid-month quote from
+// Dec 10 or Dec 18 before the month has closed).
 func refMonthly(id string) (map[int]float64, error) {
 	s, ok, err := marketdata.ReadSimdataFS(datasets.Refdata(), id)
 	if err != nil {
@@ -119,13 +127,34 @@ func refMonthly(id string) (map[int]float64, error) {
 	if !ok {
 		return nil, fmt.Errorf("bundled reference series %s not found", id)
 	}
-	out := make(map[int]float64, len(s.Points))
-	for _, p := range s.Points {
-		if p.Close > 0 {
-			out[monthKey(p.Date)] = p.Close // last observation of the month wins
+	return monthlyCloses(s.Points), nil
+}
+
+// monthlyCloses keys positive points by calendar month (last observation of
+// each month wins) and drops the trailing month when its last observation lies
+// more than four calendar days before month-end (a partial month-in-progress
+// rather than a last trading day).
+func monthlyCloses(pts []marketdata.Point) map[int]float64 {
+	out := make(map[int]float64, len(pts))
+	var last marketdata.Point
+	hasLast := false
+	for _, p := range pts {
+		if p.Close <= 0 {
+			continue
+		}
+		out[monthKey(p.Date)] = p.Close
+		if !hasLast || p.Date.After(last.Date) {
+			last = p
+			hasLast = true
 		}
 	}
-	return out, nil
+	if hasLast {
+		k := monthKey(last.Date)
+		if last.Date.Before(monthEnd(k).AddDate(0, 0, -4)) {
+			delete(out, k)
+		}
+	}
+	return out
 }
 
 // monthKey maps a date to a dense month index (year*12 + month), so consecutive

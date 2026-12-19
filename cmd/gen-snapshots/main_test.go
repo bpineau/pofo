@@ -33,3 +33,40 @@ func TestStale(t *testing.T) {
 		}
 	}
 }
+
+func TestParseBLSCPI(t *testing.T) {
+	raw := `{"status":"REQUEST_SUCCEEDED","Results":{"series":[{"seriesID":"CUUR0000SA0","data":[` +
+		`{"year":"2026","period":"M11","value":"336.040"},` +
+		`{"year":"2025","period":"M13","value":"320.000"},` +
+		`{"year":"2026","period":"M10","value":"337.511"}]}]}}`
+	got, err := parseBLSCPI(raw)
+	if err != nil {
+		t.Fatalf("parseBLSCPI: %v", err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("got %d rows, want 2 (M13 annual average skipped): %+v", len(got), got)
+	}
+	if got[0].label != "2026-10" || got[0].value != "337.511" {
+		t.Errorf("row[0] = %+v, want 2026-10 337.511", got[0])
+	}
+	if got[1].label != "2026-11" || got[1].value != "336.040" {
+		t.Errorf("row[1] = %+v, want 2026-11 336.040", got[1])
+	}
+}
+
+func TestParseFedH10(t *testing.T) {
+	csvData := "\"Series Description\",\"Euro\",\"Yen\"\n" +
+		"\"Time Period\",\"RXI$US_N.B.EU\",\"RXI_N.B.JA\"\n" +
+		"2026-12-10,1.0805,161.4600\n" +
+		"2026-12-11,ND,161.3300\n"
+	cols, err := parseFedH10(csvData)
+	if err != nil {
+		t.Fatalf("parseFedH10: %v", err)
+	}
+	if len(cols["RXI$US_N.B.EU"]) != 1 || cols["RXI$US_N.B.EU"][0].value != "1.0805" {
+		t.Errorf("EU = %+v, want 1 row (ND skipped)", cols["RXI$US_N.B.EU"])
+	}
+	if len(cols["RXI_N.B.JA"]) != 2 || cols["RXI_N.B.JA"][1].value != "161.3300" {
+		t.Errorf("JA = %+v, want 2 rows", cols["RXI_N.B.JA"])
+	}
+}

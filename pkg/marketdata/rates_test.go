@@ -166,7 +166,7 @@ func TestPolicyRateFromNYFed(t *testing.T) {
 	c, srv := newTestClient(t, t.TempDir(), mux)
 	defer srv.Close()
 
-	// FRED leads for ^FEDFUNDS and is stubbed away here, so the fallback runs.
+	// FedBoard and FRED lead for ^FEDFUNDS and are stubbed away here, so the fallback runs.
 	s, err := c.Fetch(context.Background(), "^FEDFUNDS", time.Time{})
 	if err != nil {
 		t.Fatalf("fetch: %v", err)
@@ -186,6 +186,48 @@ func TestPolicyRateFromNYFed(t *testing.T) {
 	}
 	if target.Points[0].Close != 3.75 {
 		t.Errorf("target upper bound = %v, want 3.75", target.Points[0].Close)
+	}
+}
+
+func TestPolicyRateFromFedBoard(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/datadownload/Output.aspx", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("rel") != "H15" {
+			http.NotFound(w, r)
+			return
+		}
+		fmt.Fprint(w, "\"Series Description\",\"Federal funds effective rate\"\n"+
+			"\"Unit:\",\"Percent:_Per_Year\"\n"+
+			"\"Multiplier:\",\"1\"\n"+
+			"\"Currency:\",\"NA\"\n"+
+			"\"Unique Identifier: \",\"H15/H15/RIFSPFF_N.D\"\n"+
+			"\"Time Period\",\"RIFSPFF_N.D\"\n"+
+			"1954-07-01,1.13\n"+
+			"1954-07-02,ND\n"+
+			"2020-04-01,0.00\n"+
+			"2026-12-17,4.14\n")
+	})
+	c, srv := newTestClient(t, t.TempDir(), mux)
+	defer srv.Close()
+
+	s, err := c.Fetch(context.Background(), "^FEDFUNDS", time.Time{})
+	if err != nil {
+		t.Fatalf("fetch: %v", err)
+	}
+	if s.Source != "fedboard" {
+		t.Errorf("source = %q, want fedboard", s.Source)
+	}
+	if len(s.Points) != 3 {
+		t.Fatalf("got %d points, want 3 (ND skipped, 0.00 kept)", len(s.Points))
+	}
+	if s.Points[0].Date.Format("2006-01-02") != "1954-07-01" || s.Points[0].Close != 1.13 {
+		t.Errorf("first point = %+v, want 1954-07-01 @ 1.13", s.Points[0])
+	}
+	if s.Points[1].Close != 0 {
+		t.Errorf("zero rate point = %+v, want 0", s.Points[1])
+	}
+	if s.Points[2].Date.Format("2006-01-02") != "2026-12-17" || s.Points[2].Close != 4.14 {
+		t.Errorf("last point = %+v, want 2026-12-17 @ 4.14", s.Points[2])
 	}
 }
 

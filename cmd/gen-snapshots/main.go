@@ -12,15 +12,14 @@
 // Sourcing, one line per file:
 //
 //   - vix.csv        CBOE's own daily VIX history (date + close), 1990->.
-//   - cpi-us.csv     FRED CPIAUCNS, the BLS all-items CPI-U, not seasonally
-//     adjusted, 1913->.
-//   - gbpusd-long.csv, jpyusd-long.csv, chfusd-long.csv: FRED's daily H.10 noon
-//     rates (DEXUSUK, DEXJPUS, DEXSZUS), 1971->, stored as USD per foreign
-//     unit, so the two quoted the other way round are inverted.
-//   - eurusd-long.csv  FRED DEXUSEU from 1999-01-04. The pre-euro head (ECU
-//     anchors carrying the Frankfurt DM/USD shape) is settled history built
-//     from two sources this command does not touch, so it is carried over from
-//     the existing file unchanged.
+//   - cpi-us.csv     BLS Public Data API v2 (CUUR0000SA0, all-items CPI-U NSA,
+//     1913->): refreshes the latest 10-year window over the carried-over
+//     settled pre-window history.
+//   - eurusd-long.csv, gbpusd-long.csv, jpyusd-long.csv, chfusd-long.csv:
+//     Federal Reserve Board H.10 Data Download Program noon rates
+//     (RXI$US_N.B.EU, RXI$US_N.B.UK, RXI_N.B.JA, RXI_N.B.SZ) in one CSV fetch,
+//     stored as USD per foreign unit (inverting JPY and CHF), spliced over
+//     each file's carried-over settled history.
 //   - hicp-fr.csv    Eurostat prc_hicp_minr (geo=FR, ECOICOP 2 all-items,
 //     unit I15 = 2015=100) from 1996-01, likewise over a carried-over OECD
 //     head chained at the 1996 overlap; the command re-checks that overlap and
@@ -45,6 +44,7 @@
 package main
 
 import (
+	"encoding/csv"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -56,6 +56,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -173,62 +174,70 @@ func buildVIX(old []row) ([]row, error) {
 }
 
 func buildCPIUS(old []row) ([]row, error) {
-	pts, err := fred("CPIAUCNS")
+	now := time.Now().UTC()
+	fresh, err := blsCPIUS(now.Year()-9, now.Year())
 	if err != nil {
 		return nil, err
 	}
-	var out []row
-	for _, p := range pts {
-		out = append(out, row{p.label[:7], p.value}) // FRED dates a month on its 1st
-	}
-	return sorted(out), nil
+	return spliceTail(old, fresh)
 }
 
-// buildEURUSD refetches the euro leg only. Everything before the euro existed
-// is a splice of ECU anchors and Frankfurt DM fixings that no longer moves, so
-// it is carried over from the file rather than rebuilt from two more sources.
-func buildEURUSD(old []row) ([]row, error) {
-	pts, err := fred("DEXUSEU")
+func buildEURUSD(old []row) ([]row, error) { return fedH10Cross(old, "RXI$US_N.B.EU", false, 6) }
+func buildGBPUSD(old []row) ([]row, error) { return fedH10Cross(old, "RXI$US_N.B.UK", false, 0) }
+func buildJPYUSD(old []row) ([]row, error) { return fedH10Cross(old, "RXI_N.B.JA", true, 0) }
+func buildCHFUSD(old []row) ([]row, error) { return fedH10Cross(old, "RXI_N.B.SZ", true, 0) }
+
+// fedH10Cross refreshes one USD-per-foreign-unit daily cross from the Federal
+// Reserve Board's H.10 Data Download Program, splicing the recent ~8-year H.10
+// window over the settled history already in old. When fixedDecimals > 0 the
+// direct quote is formatted to that many decimals (EURUSD uses 6); otherwise a
+// direct quote is copied verbatim and an inverted one formatted to 8
+// significant digits.
+func fedH10Cross(old []row, col string, invert bool, fixedDecimals int) ([]row, error) {
+	cols, err := fetchFedH10()
 	if err != nil {
 		return nil, err
 	}
-	var out []row
-	for _, p := range pts {
-		v, err := strconv.ParseFloat(p.value, 64)
-		if err != nil {
-			continue
-		}
-		out = append(out, row{p.label, strconv.FormatFloat(v, 'f', 6, 64)})
+	pts, ok := cols[col]
+	if !ok || len(pts) == 0 {
+		return nil, fmt.Errorf("fed H.10: column %s missing or empty", col)
 	}
-	return sorted(append(before(old, "1999-01-01"), out...)), nil
+	var fresh []row
+	for _, p := range pts {
+		switch {
+		case invert:
+			v, err := strconv.ParseFloat(p.value, 64)
+			if err != nil || v <= 0 {
+				continue
+			}
+			fresh = append(fresh, row{p.label, strconv.FormatFloat(1/v, 'g', 8, 64)})
+		case fixedDecimals > 0:
+			v, err := strconv.ParseFloat(p.value, 64)
+			if err != nil || v <= 0 {
+				continue
+			}
+			fresh = append(fresh, row{p.label, strconv.FormatFloat(v, 'f', fixedDecimals, 64)})
+		default:
+			fresh = append(fresh, p)
+		}
+	}
+	if len(fresh) == 0 {
+		return nil, fmt.Errorf("fed H.10 %s: no usable rows", col)
+	}
+	return spliceTail(old, sorted(fresh))
 }
 
-func buildGBPUSD(old []row) ([]row, error) { return usdPer("DEXUSUK", false) }
-func buildJPYUSD(old []row) ([]row, error) { return usdPer("DEXJPUS", true) }
-func buildCHFUSD(old []row) ([]row, error) { return usdPer("DEXSZUS", true) }
-
-// usdPer builds a daily USD-per-foreign-unit cross from a FRED H.10 series,
-// inverting the ones FRED quotes as foreign units per dollar. A quoted rate is
-// copied verbatim, an inverted one printed to eight significant digits: enough
-// that re-inverting returns the published rate.
-func usdPer(id string, invert bool) ([]row, error) {
-	pts, err := fred(id)
-	if err != nil {
-		return nil, err
+// spliceTail grafts a sorted recent window fresh onto the settled history in
+// old strictly before fresh[0].label, refusing a gap between the two.
+func spliceTail(old, fresh []row) ([]row, error) {
+	if len(fresh) == 0 {
+		return nil, fmt.Errorf("empty fresh tail")
 	}
-	var out []row
-	for _, p := range pts {
-		if !invert {
-			out = append(out, p)
-			continue
-		}
-		v, err := strconv.ParseFloat(p.value, 64)
-		if err != nil || v <= 0 {
-			continue
-		}
-		out = append(out, row{p.label, strconv.FormatFloat(1/v, 'g', 8, 64)})
+	if len(old) > 0 && old[len(old)-1].label < fresh[0].label {
+		return nil, fmt.Errorf("gap between existing last row %s and fresh start %s",
+			old[len(old)-1].label, fresh[0].label)
 	}
-	return sorted(out), nil
+	return sorted(append(before(old, fresh[0].label), fresh...)), nil
 }
 
 // buildHICPFR refetches the Eurostat leg over the carried-over OECD head. The
@@ -257,30 +266,124 @@ func buildHICPFR(old []row) ([]row, error) {
 
 // --- sources ---
 
-// fred reads a series from FRED's key-less graph endpoint, skipping the "."
-// rows it uses for holidays. Its dates are already YYYY-MM-DD and its values
-// already carry the published precision, so both are kept as printed.
-func fred(id string) ([]row, error) {
-	body, err := get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=" + id)
+// blsCPIUS reads monthly all-items US CPI-U NSA (CUUR0000SA0, 1982-84=100) from
+// the key-less BLS Public Data API v2 for [startYear, endYear] (at most 10
+// years per unauthenticated request).
+func blsCPIUS(startYear, endYear int) ([]row, error) {
+	u := fmt.Sprintf("https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SA0?startyear=%d&endyear=%d",
+		startYear, endYear)
+	body, err := get(u)
 	if err != nil {
-		return nil, fmt.Errorf("FRED %s: %w", id, err)
+		return nil, fmt.Errorf("BLS CUUR0000SA0: %w", err)
+	}
+	return parseBLSCPI(body)
+}
+
+func parseBLSCPI(body string) ([]row, error) {
+	var payload struct {
+		Status  string   `json:"status"`
+		Message []string `json:"message"`
+		Results struct {
+			Series []struct {
+				Data []struct {
+					Year   string `json:"year"`
+					Period string `json:"period"`
+					Value  string `json:"value"`
+				} `json:"data"`
+			} `json:"series"`
+		} `json:"Results"`
+	}
+	if err := json.Unmarshal([]byte(body), &payload); err != nil {
+		return nil, fmt.Errorf("BLS CUUR0000SA0: %w", err)
+	}
+	if payload.Status != "REQUEST_SUCCEEDED" {
+		return nil, fmt.Errorf("BLS CUUR0000SA0: status %q (%s)", payload.Status, strings.Join(payload.Message, "; "))
+	}
+	if len(payload.Results.Series) == 0 {
+		return nil, fmt.Errorf("BLS CUUR0000SA0: empty series list")
 	}
 	var out []row
-	for _, line := range strings.Split(body, "\n")[1:] { // observation_date,<id>
-		label, value, ok := strings.Cut(strings.TrimSpace(line), ",")
-		if !ok || value == "." || value == "" {
+	for _, obs := range payload.Results.Series[0].Data {
+		if len(obs.Period) != 3 || obs.Period[0] != 'M' {
 			continue
 		}
-		if _, err := time.Parse("2006-01-02", label); err != nil {
+		m, err := strconv.Atoi(obs.Period[1:])
+		if err != nil || m < 1 || m > 12 {
+			continue // M13 is the annual average
+		}
+		val := strings.TrimSpace(obs.Value)
+		if v, err := strconv.ParseFloat(val, 64); err != nil || v <= 0 {
 			continue
 		}
-		if v, err := strconv.ParseFloat(value, 64); err != nil || v <= 0 {
-			continue
-		}
-		out = append(out, row{label, value})
+		out = append(out, row{fmt.Sprintf("%s-%02d", obs.Year, m), val})
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("FRED %s: no usable observation", id)
+		return nil, fmt.Errorf("BLS CUUR0000SA0: no usable monthly observation")
+	}
+	return sorted(out), nil
+}
+
+const fedH10URL = "https://www.federalreserve.gov/datadownload/Output.aspx?rel=H10&series=60f32914ab61dfab590e0e470153e3ae&lastobs=2000&from=&to=&filetype=csv&label=include&layout=seriescolumn"
+
+var (
+	h10Once sync.Once
+	h10Cols map[string][]row
+	h10Err  error
+)
+
+// fetchFedH10 downloads the Federal Reserve Board's H.10 daily noon FX release
+// once per process (~8 years covering all four snapshot crosses in one CSV).
+func fetchFedH10() (map[string][]row, error) {
+	h10Once.Do(func() {
+		body, err := get(fedH10URL)
+		if err != nil {
+			h10Err = fmt.Errorf("fed H.10: %w", err)
+			return
+		}
+		h10Cols, h10Err = parseFedH10(body)
+	})
+	return h10Cols, h10Err
+}
+
+func parseFedH10(body string) (map[string][]row, error) {
+	recs, err := csv.NewReader(strings.NewReader(body)).ReadAll()
+	if err != nil {
+		return nil, fmt.Errorf("fed H.10: unreadable CSV: %w", err)
+	}
+	headerIdx := -1
+	for i, r := range recs {
+		if len(r) > 1 && strings.TrimSpace(r[0]) == "Time Period" {
+			headerIdx = i
+			break
+		}
+	}
+	if headerIdx < 0 {
+		return nil, fmt.Errorf("fed H.10: missing Time Period header")
+	}
+	cols := recs[headerIdx]
+	out := make(map[string][]row, len(cols)-1)
+	for _, r := range recs[headerIdx+1:] {
+		if len(r) < 2 {
+			continue
+		}
+		day := strings.TrimSpace(r[0])
+		if _, err := time.Parse("2006-01-02", day); err != nil {
+			continue
+		}
+		for ci := 1; ci < len(cols) && ci < len(r); ci++ {
+			val := strings.TrimSpace(r[ci])
+			if val == "" || val == "ND" {
+				continue
+			}
+			if v, err := strconv.ParseFloat(val, 64); err != nil || v <= 0 {
+				continue
+			}
+			key := strings.TrimSpace(cols[ci])
+			out[key] = append(out[key], row{day, val})
+		}
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("fed H.10: no usable observation")
 	}
 	return out, nil
 }

@@ -1,9 +1,12 @@
 package marketdata
 
 import (
+	"bytes"
 	"context"
+	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -29,9 +32,10 @@ import (
 // Fed plus FRED for the American ones. The sources are tried in order, so a
 // throttled provider costs a retry, not a hole.
 //
-// Three depth caveats worth knowing. ^FEDFUNDS reaches 1954 from FRED but only
-// 2000 from the New York Fed, so a series fetched while FRED was unreachable is
-// shorter (delete its cache entry to deepen it later). ^ECB-MRO is the
+// Three depth caveats worth knowing. ^FEDFUNDS reaches 1954 from the Federal
+// Reserve Board's H.15 Data Download Program (and FRED) but only 2000 from the
+// New York Fed, so a series fetched while both primary sources were unreachable
+// is shorter (delete its cache entry to deepen it later). ^ECB-MRO is the
 // FIXED-rate tender level, which the ECB did not publish between June 2000 and
 // October 2008, when the operations ran as variable-rate tenders: that
 // eight-year hole is in the data, not in the fetch. And the euro area has TWO
@@ -41,6 +45,7 @@ import (
 // euro overnight rate across the whole period should take ESTR where it exists
 // and EONIA before, never the reverse.
 const (
+	rateFedBoard = "fedboard"
 	rateFRED     = "fred"
 	rateDBnomics = "dbnomics"
 	rateNYFed    = "nyfed"
@@ -105,7 +110,11 @@ var policyRates = map[string]rateSpec{
 		dayCount: Actual360,
 	},
 	"^FEDFUNDS": {
-		sources:  []rateSource{{rateFRED, "DFF", ""}, {rateNYFed, "unsecured/effr", ""}},
+		sources: []rateSource{
+			{rateFedBoard, "H15:c5025f4bbbed155a6f17c587772ed69e", ""},
+			{rateFRED, "DFF", ""},
+			{rateNYFed, "unsecured/effr", ""},
+		},
 		name:     "Federal funds effective rate",
 		currency: "USD",
 		dayCount: Actual360,
@@ -242,6 +251,8 @@ func (c *Client) fetchPolicyRate(ctx context.Context, symbol string, from time.T
 
 func (c *Client) fetchRateFrom(ctx context.Context, src rateSource, monthly bool) ([]Point, error) {
 	switch src.provider {
+	case rateFedBoard:
+		return c.fetchFedBoard(ctx, src.id)
 	case rateFRED:
 		return c.fetchFREDRate(ctx, src.id)
 	case rateDBnomics:
@@ -250,6 +261,51 @@ func (c *Client) fetchRateFrom(ctx context.Context, src rateSource, monthly bool
 		return c.fetchNYFed(ctx, src.id, src.field)
 	}
 	return nil, fmt.Errorf("unknown rate provider %q", src.provider)
+}
+
+// fetchFedBoard reads one daily rate series from the Federal Reserve Board's
+// Data Download Program ("<rel>:<series>", e.g. H15 effective federal funds
+// rate since 1954-07-01). The CSV opens with five metadata rows and a
+// "Time Period" header, followed by YYYY-MM-DD,value rows where "ND" marks a
+// holiday or missing observation. Zero and negative rates are kept.
+func (c *Client) fetchFedBoard(ctx context.Context, id string) ([]Point, error) {
+	rel, series, ok := strings.Cut(id, ":")
+	if !ok || rel == "" || series == "" {
+		return nil, fmt.Errorf("fedboard: malformed series id %q", id)
+	}
+	u := fmt.Sprintf("%s/datadownload/Output.aspx?rel=%s&series=%s&filetype=csv&label=include&layout=seriescolumn",
+		c.FedBoardBase, rel, series)
+	body, err := c.get(ctx, u)
+	if err != nil {
+		return nil, fmt.Errorf("fedboard %s: %w", id, err)
+	}
+	rows, err := csv.NewReader(bytes.NewReader(body)).ReadAll()
+	if err != nil {
+		return nil, fmt.Errorf("fedboard %s: unreadable CSV: %w", id, err)
+	}
+	pts := make([]Point, 0, len(rows))
+	for _, r := range rows {
+		if len(r) < 2 {
+			continue
+		}
+		d, err := time.ParseInLocation("2006-01-02", strings.TrimSpace(r[0]), time.UTC)
+		if err != nil {
+			continue // metadata or header row
+		}
+		raw := strings.TrimSpace(r[1])
+		if raw == "" || raw == "ND" {
+			continue
+		}
+		v, err := strconv.ParseFloat(raw, 64)
+		if err != nil {
+			continue
+		}
+		pts = append(pts, Point{Date: d, Close: v})
+	}
+	if len(pts) < 2 {
+		return nil, fmt.Errorf("fedboard %s: only %d usable rows", id, len(pts))
+	}
+	return pts, nil
 }
 
 // fetchDBnomics reads one series from the DBnomics API ("provider/dataset/code")

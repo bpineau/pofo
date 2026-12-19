@@ -4,6 +4,8 @@ import (
 	"math"
 	"testing"
 	"time"
+
+	"github.com/bpineau/pofo/pkg/marketdata"
 )
 
 // The bundled 60/40 must land on the historical record, not merely compile.
@@ -125,6 +127,28 @@ func TestMonthEnd(t *testing.T) {
 		if got := monthEnd(monthKey(tc.t)).Format("2006-01-02"); got != tc.want {
 			t.Errorf("monthEnd(%s) = %s, want %s", tc.t.Format("2006-01-02"), got, tc.want)
 		}
+	}
+}
+
+func TestMonthlyClosesDropsPartialTrailingMonth(t *testing.T) {
+	pts := []marketdata.Point{
+		{Date: time.Date(2026, 10, 30, 0, 0, 0, 0, time.UTC), Close: 100},
+		{Date: time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC), Close: 102},
+		{Date: time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC), Close: 105},
+	}
+	got := monthlyCloses(pts)
+	if _, ok := got[monthKey(pts[2].Date)]; ok {
+		t.Errorf("partial trailing month 2026-12-18 should be dropped")
+	}
+	if _, ok := got[monthKey(pts[1].Date)]; !ok {
+		t.Errorf("complete month 2026-11-30 should be kept")
+	}
+	// A last trading day within 4 calendar days of month-end (e.g. Friday Dec 29)
+	// is a completed month and must be kept.
+	pts[2].Date = time.Date(2026, 12, 29, 0, 0, 0, 0, time.UTC)
+	got = monthlyCloses(pts)
+	if _, ok := got[monthKey(pts[2].Date)]; !ok {
+		t.Errorf("month-end trading day 2026-12-29 should be kept")
 	}
 }
 

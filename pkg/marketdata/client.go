@@ -44,6 +44,7 @@ type Client struct {
 	IMGPBase        string // iM Global Partner official share-class NAVs
 	EurostatBase    string // Eurostat API (^HICP-<geo>)
 	FredBase        string // FRED CSV download (^CPI-US, dollar rates)
+	FedBoardBase    string // Federal Reserve Board DDP (H.15 ^FEDFUNDS since 1954)
 	DBnomicsBase    string // DBnomics API (ECB policy and money-market rates)
 	NYFedBase       string // New York Fed markets API (dollar reference rates)
 	ECBBase         string // ECB Data Portal (euro reference FX rates)
@@ -124,6 +125,7 @@ func NewClient(cacheDir string) *Client {
 		IMGPBase:        "https://www.imgp.com",
 		EurostatBase:    "https://ec.europa.eu",
 		FredBase:        "https://fred.stlouisfed.org",
+		FedBoardBase:    "https://www.federalreserve.gov",
 		DBnomicsBase:    "https://api.db.nomics.world",
 		NYFedBase:       "https://markets.newyorkfed.org",
 		ECBBase:         "https://www.ecb.europa.eu",

@@ -222,6 +222,7 @@ func TestBuildSkipsUnpairedDays(t *testing.T) {
 // nulls for days the series does not quote.
 func TestExtract(t *testing.T) {
 	lines := `{"series_id":"PET.RWTC.D","name":"spot","units":"Dollars per Barrel","data":[["20240102",70.1]]}
+{"series_id":"PET.RWTC.M","name":"spot monthly","units":"Dollars per Barrel","data":[["202402",77.25],["202401",74.15]]}
 {"series_id":"PET.RCLC1.D","name":"Contract 1","units":"Dollars per Barrel","data":[["20240103",72.5],["20240102",null],["20240101",71.0]]}
 {"series_id":"PET.RCLC2.D","name":"Contract 2","units":"Dollars per Barrel","data":[["20240103",73.5],["20240101",72.0]]}
 `
@@ -238,12 +239,15 @@ func TestExtract(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := extract(buf.Bytes(), front, next)
+	got, err := extract(buf.Bytes(), front, next, spotMonthly)
 	if err != nil {
 		t.Fatalf("extract: %v", err)
 	}
-	if len(got) != 2 {
-		t.Fatalf("extracted %d series, want 2", len(got))
+	if len(got) != 3 {
+		t.Fatalf("extracted %d series, want 3", len(got))
+	}
+	if v := got[spotMonthly][day(2024, time.February, 1)]; v != 77.25 {
+		t.Errorf("2024-02 monthly spot = %v, want 77.25", v)
 	}
 	if n := len(got[front]); n != 2 {
 		t.Errorf("%s has %d observations, want 2 (the null day is dropped)", front, n)

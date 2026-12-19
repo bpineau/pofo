@@ -228,7 +228,7 @@ func main() {
 	daily5 := fetch(*base, int5D)
 	monthly5 := fetch(*base, int5M)
 	daily10 := fetch(*base, neigh10D)
-	bill := fetchBill(*fred)
+	bill := fetchBill(*base, *fred)
 
 	a, b, resid, n := fitAffine(daily20, spine)
 	log.Printf("30y on 20y: y30 = %+.4f %+.4f*y20  (n=%d days to %s, residual sd %.3f pt)", a, b, n, fitTo, resid)
@@ -416,15 +416,23 @@ type obs struct {
 // date order. Monthly ("YYYY-MM") and daily ("YYYY-MM-DD") periods are both
 // accepted; a monthly period is anchored on the first of the month.
 func fetch(base, path string) []obs {
+	out, err := fetchSeries(base, path)
+	if err != nil {
+		log.Fatal(err)
+	}
+	return out
+}
+
+func fetchSeries(base, path string) ([]obs, error) {
 	url := fmt.Sprintf("%s/series/%s?observations=1", base, path)
 	cl := &http.Client{Timeout: 120 * time.Second}
 	resp, err := cl.Get(url)
 	if err != nil {
-		log.Fatalf("%s: %v", path, err)
+		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		log.Fatalf("%s: HTTP %d", path, resp.StatusCode)
+		return nil, fmt.Errorf("%s: HTTP %d", path, resp.StatusCode)
 	}
 	var body struct {
 		Series struct {
@@ -435,10 +443,10 @@ func fetch(base, path string) []obs {
 		} `json:"series"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
-		log.Fatalf("%s: decode: %v", path, err)
+		return nil, fmt.Errorf("%s: decode: %w", path, err)
 	}
 	if len(body.Series.Docs) == 0 {
-		log.Fatalf("%s: no series returned", path)
+		return nil, fmt.Errorf("%s: no series returned", path)
 	}
 	doc := body.Series.Docs[0]
 	out := make([]obs, 0, len(doc.Period))
@@ -449,15 +457,15 @@ func fetch(base, path string) []obs {
 		}
 		t, err := parsePeriod(per)
 		if err != nil {
-			log.Fatalf("%s: bad period %q: %v", path, per, err)
+			return nil, fmt.Errorf("%s: bad period %q: %w", path, per, err)
 		}
 		out = append(out, obs{date: t, val: v})
 	}
 	if len(out) < 2 {
-		log.Fatalf("%s: only %d usable observations", path, len(out))
+		return nil, fmt.Errorf("%s: only %d usable observations", path, len(out))
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].date.Before(out[j].date) })
-	return out
+	return out, nil
 }
 
 func parsePeriod(p string) (time.Time, error) {
