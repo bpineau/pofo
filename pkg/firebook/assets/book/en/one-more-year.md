@@ -1,5 +1,5 @@
 # The one-more-year syndrome
-<!-- source: une-annee-de-plus @ 1b36732ad757 -->
+<!-- source: une-annee-de-plus @ 5038192191d3 -->
 
 One last obstacle stands between a FIRE candidate and the exit. It is not the market, and it is not the tax code. It is the candidate, who hits the target and stays. "One more year", to round the number up, to be safe, because the market is high, because the market is low, because the bonus lands in March. Then another year after that. The one-more-year syndrome (OMY) is the movement's terminal trap. It is common enough to have its own acronym on every forum, and costly enough that veterans call it, by far, their number one regret ([[voices-from-real-retirees]]: "I should have left sooner").
 
