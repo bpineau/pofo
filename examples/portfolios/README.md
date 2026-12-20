@@ -175,6 +175,13 @@ pocket matched to a real-euro liability. Compare the stages side by side:
   coverage. Carries its own risk-budget reading, regime map, sane ranges,
   blind-spot ledger, scenario map and running rules. The reference file of
   the whole collection.
+- `compass-core`: the no-linkers sibling of `risk-budget-decumulation`
+  (48 equity / 30 trend across DBMFE, FOLOW and IAE1FT / 10 gold / 12 long
+  duration split euro/US): the growth pocket of a plan whose real spending
+  floor is held outside the weights (a direct linker ladder, an indexed
+  annuity). Separates what the evidence supports (48 equity rather than 50
+  for the drawdown) from what is a preference (trend rather than gold), and
+  measures what the missing linkers cost when nothing replaces them.
 - `miller-50-40-10`: the 2017 paper build that justifies a trend sleeve:
   50 stocks / 40 bonds / 10 trend, drawn at 4 %/yr.
 - `ern-75-25-jeske`: the opposite thesis, and the benchmark to beat: plain

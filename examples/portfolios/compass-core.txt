@@ -1,0 +1,270 @@
+# Compass Core -- four regimes, three trend managers, the floor held outside.
+#
+# STATUS: implementable from a French retail setup (a taxable account plus
+#   the equity-only tax shelters), with one gate: the third trend leg
+#   (FOLOW, launched 2026-05) waits for its first annual report (s. 4).
+#   Sibling of risk-budget-decumulation.txt: same wrappers, same core
+#   tickers, no inflation-linked fund inside the weights.
+#
+# PRECONDITION, read it before the weights. This is the GROWTH POCKET of a
+#   plan whose near-term real spending floor is paid by something else: a
+#   direct ladder of inflation-linked bonds, an indexed annuity, or at the
+#   very least a cash bucket longer than usual. Nothing in here replaces
+#   the linkers that were removed (s. 6 measures what their absence costs).
+#
+# Idea: one pocket per macro regime, on 100 points of capital: 48 equity
+#   (growth), 30 managed futures across three managers (trending inflation,
+#   long bears), 10 physical gold (choppy stagflation, monetary distrust),
+#   12 long sovereign duration split euro/US (deflationary crash).
+#
+# LABELS. Each weight is tagged by what justifies it:
+#   MECHANISM  a documented premium; the dose is a judgement call.
+#   HEDGE      no premium counted on; sized for the regime it covers.
+#   CONSTRAINT set by a tax wrapper's rules.
+#
+# WHAT THE EVIDENCE SUPPORTS, in four lines (detail in s. 2 and s. 3):
+#   - 48 equity rather than 50: yes. It buys the whole drawdown gain.
+#   - 30 trend and 10 gold rather than 24 and 14: a draw. It is a
+#     preference for one insurance over another, not a measured win.
+#   - 12 long duration: yes as a hedge, at a known price in rate shocks.
+#   - three trend managers: yes for manager risk. The extra return the
+#     backcast shows for the third one is not evidence.
+#
+# ## 1. Where the weights come from
+#
+#   risk-budget-decumulation.txt is 42/20/12/16/10 (equity / trend / gold /
+#   linkers / duration). Deleting its 16 points of linkers and scaling the
+#   rest by 100/84 gives 50 / 23.8 / 14.3 / 11.9. That PRO RATA book is the
+#   reference here: any other set of weights has to beat it.
+#   This file moves 2 points of equity and 4 of gold into trend. The two
+#   moves do different things and are judged separately below.
+#
+#   North  growth boom                48 equity (32 world + 16 small value)
+#   South  deflationary crash         12 long duration (6 EUR + 6 US)
+#   East   trending inflation,        30 managed futures (10 + 10 + 10)
+#          long equity bear
+#   West   choppy stagflation,        10 physical gold
+#          monetary distrust
+#
+#   Exposure, with the convention of risk-budget-decumulation.txt (bonds in
+#   7-year-duration equivalents, at the late-2026 durations of 18.3 for MTH
+#   and 14.9 for DTLA, everything else at its capital weight): 48 equity +
+#   ~28.4 duration + 30 trend + 10 gold = ~116%, the same total as the
+#   parent. It is a comparison scale, not a financial notional.
+#
+# ## 2. What each move buys (pofo, EUR, 1996-04 to 2026-11, 90d rebalance)
+#
+#   Real figures are deflated by the French HICP; pre-tax; backcasts before
+#   each fund's own quotes. "2m" holds DBMFE + IAE1FT only, "3m" adds FOLOW.
+#     book                    real CAGR   vol  real MaxDD   2002   2008  2022
+#     50/24/14/12  2m             7.40   8.64      -24.8   -8.0  -15.5  -2.5
+#     48/26/14/12  2m             7.34   8.56      -23.3   -7.6  -14.2  -1.7
+#     50/28/10/12  2m             7.40   8.56      -25.3   -7.9  -15.3  -1.6
+#     48/30/10/12  2m             7.34   8.49      -23.7   -7.5  -13.9  -0.9
+#     48/30/10/12  3m, this file  7.45   8.35      -23.6   -5.0  -13.4  -1.1
+#     50/24/14/12  3m             7.49   8.51      -24.7   -6.0  -15.1  -2.7
+#     48/28/12/12  3m             7.44   8.38      -23.4   -5.2  -13.6  -1.6
+#     (calendar years are nominal)
+#   Read it by pairs:
+#   - EQUITY 50 -> 48 (rows 1 and 2) improves the worst drawdown by 1.5
+#     points and 2008 by 1.3, for 0.06 pt/yr. That is the useful move.
+#   - GOLD 14 -> 10 INTO TREND (rows 1 and 3) leaves the return unchanged,
+#     the drawdown slightly worse, and gains ~1 point in 2022.
+#   - THE THIRD MANAGER (rows 4 and 5) adds 0.11 pt/yr and 2.5 points in
+#     2002. All of it before 2026-06 is a reconstruction (s. 4).
+#   Against the 50/24/14/12 pair, a paired block bootstrap (6-month blocks,
+#   4,000 draws, real monthly returns) gives the probability of doing
+#   better, on CAGR / Sharpe / max drawdown:
+#     this file, backcast at face value                 0.60 / 0.79 / 0.91
+#     this file, FOLOW cut by its 2.9 pt/yr of alpha    0.16 / 0.38 / 0.84
+#     two managers only, 15 + 15                        0.39 / 0.67 / 0.88
+#   So: a shallower drawdown is likely, a higher return is not established.
+#   Differences of 0.02 in Sharpe or 0.05 pt/yr in this file are noise.
+#
+#   WHY NOT MORE EQUITY, since the floor lives outside? At 58/20/12/10 the
+#   real drawdown goes to -30.6%, 2008 to -19.6%, and equity takes 83% of
+#   the variance: the defensive lines no longer show.
+#
+#   RISK BUDGET (Euler shares of monthly variance, then of return):
+#     equity    48 of capital   68% of variance   55% of return
+#     trend     30              20%               29%
+#     gold      10               6%                9%
+#     duration  12               6%                7%
+#   Against 71 / 13 / 10 / 6 for 50/24/14/12. It is still an equity book in
+#   risk terms: watch that two-thirds figure when the bands drift.
+#
+#   OLDER CRISIS, on stand-ins (1987-2026: trend as a EUR-hedged CTA index,
+#   small value as a US index): in 1990, oil shock with a falling dollar,
+#   this book loses 14.9% real and the pro rata one 16.8%. Gold is priced
+#   in dollars and failed a euro holder that year; hedged trend paid.
+#
+# ## 3. Trend at 30, gold at 10: what you have to believe
+#
+#   A withdrawal simulation compares 30/10 with the pro rata 24/14 on the
+#   5th percentile of final wealth: 40 years, guardrails, a ladder paying
+#   the floor for 14 years and a pension after that, co-movements resampled
+#   in 12-month blocks, two managers, equity at +2.5%/yr real, duration at
+#   +1.8%. Change in percent, on 1996-2026 then on the 1987-2026 stand-ins:
+#     trend, real     gold -1%/yr     gold 0%      gold +1%
+#       0.0%/yr        -2 /  +3       -3 /  +1     -5 /  -1
+#      +1.0%/yr        +2 /  +6       -1 /  +4     -3 /  +1
+#      +1.8%/yr        +5 /  +8       +2 /  +7     +1 /  +5
+#      +3.0%/yr        +8 / +12       +6 / +10     +3 /  +8
+#   30/10 therefore needs a net trend premium of about +1%/yr real or more.
+#   With none, it is no better than 24/14. The stakes are a few percent of
+#   a bad outcome, either way. 48/28/12/12 lands between the two or a
+#   shade above, and is the natural choice for a holder who already owns
+#   gold and would have to sell some to get down to 10.
+#
+#   WHY NOT ABOVE 30. Backtests keep improving (46/33/9/12: real drawdown
+#   -22.4%, 2008 -12.1%). Three reasons to stop:
+#   (a) the net premium of investable trend is the least certain input of
+#       the whole design;
+#   (b) the sleeve is hard to hold: in real terms it spent 7 years under
+#       water (2015-03 to 2022-03), with a -25% drawdown and a worst decade
+#       at -0.5%/yr. Over 2011-2019 this book trails 50/24/14/12 by 0.3
+#       pt/yr, and by 0.5 at 33 points. A sleeve sold at the bottom of such
+#       a stretch costs more than its missing points ever would;
+#   (c) trend lives in the taxable account (s. 5).
+#
+#   THIRTY PERCENT OF WHAT? The parent caps trend at 20, and at 25 after
+#   lived evidence, on behavioral grounds. Judge that cap on TOTAL wealth,
+#   floor included. Beside a ladder and bucket holding a third of the
+#   wealth, 30 points of this pocket are 20% of the total: the parent's
+#   dose. Beside a cash bucket alone, holding a tenth, they are 27%: above
+#   the parent's ceiling, and a decision to take as such.
+#
+# ## 4. The lines of the defensive half
+#
+#   TREND, three managers:
+#   - DBMFE (LU2951555403, 0.75%): replicates the positions of the large
+#     CTAs. UNHEDGED: its 10 points are also 10 points of dollar, worth
+#     about +18 points to the line in 2008 and in 2022, -8 in the 2025
+#     tariff shock. The EUR-hedged class of the same fund is MFEH
+#     (LU3359622902): a currency choice, not another manager.
+#   - IAE1FT (LU2622190622, 1.26% flat, no performance fee, EUR 100k
+#     minimum, EUR-hedged): AQR's own multi-asset trend. It paid best in the
+#     worst months of the parent book over 2020-2026, and lost the most of
+#     the three over 2015-2021 (-3.9%/yr). The share class is tiny: the
+#     risk is its closure or merger, so check its size yearly. Same
+#     portfolio in IAET
+#     (LU1662498721, 0.78% + 10% above ESTR), cheaper while the excess
+#     return stays under ~4.8%/yr.
+#   - FOLOW (LU3307218399, 0.60% TER, 0.84 to 0.94% all-in per its KID,
+#     plus an undisclosed swap spread): BNP Paribas trend strategy, native
+#     in euros, no passive dollar, no performance fee.
+#   FOLOW IS GATED. It has six months of quotes. Its backcast beats the
+#   EUR-hedged CTA index by 4.5 pt/yr over 30 years: a beta of 1.62
+#   explains part of it, and 2.9 pt/yr of unexplained alpha remains. Buy it
+#   only once the first annual report (mid-2027) shows a named, solid swap
+#   counterparty, an all-in cost under ~1.1%/yr and EUR 50-100m of assets.
+#   UNTIL THEN fill DBMFE and IAE1FT to 10 each and leave the third 10 in a
+#   euro money-market fund. If the gate fails, split them between the two:
+#   the 15 + 15 book above is the control, and it holds up.
+#
+#   GOLD (IGLN, 10): an insurance with no expected real return (Erb &
+#   Harvey 2013), bought at about four times its long real median. It
+#   covers the regime where duration loses and trend is whipsawed. Below 10
+#   that regime has almost no cover left. Already holding more is not a
+#   reason to sell: 12 measures the same.
+#
+#   LONG DURATION (6 MTH + 6 DTLA): held for the deflationary crash, not
+#   for yield. Two issuers because each half has failed alone: the US line
+#   loses on rates and dollar together when the shock is American (1990,
+#   2025), the euro line carries sovereign spread (~29% France, 12% Italy).
+#   Price of the hedge: the pair lost ~34% in 2022. That is bearable only
+#   because trend and gold sit opposite (the book: -1.1%). Cut either of
+#   them and this line has to be reopened. Never sell it after a rate
+#   shock, never average DTLA up.
+#
+# ## 5. Equity and the French wrappers
+#
+#   RULE: shelters first, sized by the 48-point equity budget and never by
+#   tax. Gains pay 18.6% on exit from the PEE, PEA and PEA-PME, against
+#   31.4% at each sale in the taxable account. In practice they hold no
+#   gold, long duration or trend: the other 52 points are taxable by
+#   construction (a securities PER can house the duration pair).
+#   WHAT THE EXTRA TREND COSTS IN WRAPPERS: little. Four of its six points
+#   come from gold, already taxable; only two leave the equity shelters.
+#   SMALL VALUE, design against reality. The 6 AVWS + 10 Europe Small split
+#   is the target for a holder starting from cash:
+#   - the PEA-PME has no world index fund, hence Europe Small there;
+#   - AVWS (~70% US) is not PEA-eligible, so it costs taxable room while
+#     the PEE or PEA could still hold equity.
+#   A holder whose PEA and PEA-PME already carry more Europe Small keeps it
+#   as the whole small-value sleeve, up to 16, and skips AVWS. Measured 0 +
+#   16 instead of 6 + 10: real CAGR 7.64, volatility 8.0, real drawdown
+#   -24.4%. Not worse, but the extra return is one manager's past alpha: do
+#   not plan on it. Option: switch part of it to WPEA INSIDE the PEA (no
+#   tax) and buy AVWS outside. That cuts the 2.08% charge and the
+#   single-manager risk, and moves as much equity out of the shelters.
+#   Check access to the cheaper class I (LU1832175001) first.
+#   REBALANCING: switch inside the PEE and PEA (no tax), spend from what is
+#   overweight, realize losses in December; sell winners last.
+#   Weighted charges: 0.67%/yr, fund costs only.
+#
+# ## 6. Without linkers: what is missing, and what fills it
+#
+#   Over 2005-11 to 2026-11 (the linkers fund's history), this book makes
+#   6.4%/yr real against 5.6 for its parent, with 8.2% of volatility
+#   against 7.3 and a real drawdown of -22.4% against -19.2. Not a better
+#   book: a riskier one, because the safe part moved elsewhere.
+#   If it did NOT move elsewhere, the bad tail pays. Same simulation, trend
+#   +1.8%, gold 0%, equity 6 pt/yr lower for the first ten years, 5th
+#   percentile of final wealth against the linker-bearing parent with the
+#   same 3-year cash bucket (1996-2026 / 1987-2026 stand-ins):
+#     this pocket (15 + 15) + 3-year bucket                -24% / -18%
+#     this pocket (15 + 15) + 5-year bucket                 -8% /  -2%
+#     this pocket (15 + 15) + 3-year bucket + a direct
+#       linker ladder for years 4-9, 14% of wealth           0% /  +2%
+#   The ladder is counted before its own tax. Ruin stays under 1% in every
+#   case, so this is comfort and margin, not survival. But the ladder, or
+#   the longer bucket, is part of the design.
+#
+# ## 7. Ranges, blind spots, running rules
+#
+#   Ranges (from the roles above, not optimized):
+#     equity 48 (44-50)    small value 16 of it (12-18)
+#     trend 30 (24-30)     no manager above 10, or 15 if FOLOW is refused
+#     gold 10 (10-14)      rebalancing band 7-15
+#     duration 12 (10-14)  split evenly, DTLA never the larger half
+#
+#   Blind spots:
+#   - A crash in days. March 2020 cost 19.6% from peak to trough in under
+#     five weeks: trend needs weeks to turn. The cash bucket carries that.
+#   - The dollar: ~28 points of US equity, 10 of DBMFE, 6 of DTLA. A long
+#     euro rally is a real drag that no line offsets.
+#   - Equity is mostly US mega-caps; 16 points of small value dilute it.
+#   - Every figure here is pre-tax, and most of the trend history is
+#     reconstructed.
+#
+#   Running rules:
+#   - Limit orders on every listed line. IAE1FT deals at the daily NAV
+#     (13:00 Luxembourg cut-off, T+3): allow for the lag when two trend
+#     legs are rebalanced together.
+#   - Quarterly check on bands. No trend cut during a drawdown of the
+#     sleeve, no trend increase either outside the yearly review.
+#   - Yearly: FOLOW's report, the IAE1FT class size, whether all three
+#     trend funds still trade energy and metals (a CTA limited to financial
+#     futures misses an oil shock), wrapper charges.
+#
+# Siblings: risk-budget-decumulation.txt (the parent, linkers inside, and
+#   the long form of most arguments), hydra-five-engines-ucits.txt (one
+#   line per engine, no wrapper split), cerberus-three-heads.txt (three
+#   notional thirds with stacked funds).
+#meta rebalance:90
+#meta sim:on
+
+# ---- Taxable account (what the equity shelters cannot hold) -----------
+6	MTH             # euro long duration: Amundi Euro Govt Bond 25+Y Acc (LU1686832194, 0.07%) | HEDGE, deflation, liability currency (s. 4)
+6	DTLA            # US long duration: iShares $ Treasury 20+yr Acc (IE00BFM6TC58, 0.07%) | HEDGE, accumulating, unhedged: rates plus crisis dollar (s. 4)
+10	DBMFE           # trend, replication: iMGP DBi Managed Futures EUR (LU2951555403, 0.75%) | MECHANISM, unhedged: also 10 points of dollar (s. 4)
+10	FOLOW           # trend, native in euros: BNP Paribas Easy Managed Futures (LU3307218399, 0.60% TER, 0.84-0.94% per KID) | MECHANISM, GATED on its first annual report (s. 4)
+10	IAE1FT          # trend, direct: AQR Managed Futures UCITS, EUR-hedged (LU2622190622, 1.26% flat, EUR 100k minimum) | MECHANISM, fallback class IAET LU1662498721 (s. 4)
+10	IGLN            # physical gold: iShares Physical Gold ETC (IE00B4ND3602, 0.12%) | HEDGE, stagflation and monetary distrust; 12 is as good (s. 3)
+6	AVWS            # global small value: Avantis Global SCV (IE0003R87OG3, 0.39%) | MECHANISM; skip it if the shelters already hold 16 of Europe Small (s. 5)
+
+# ---- Tax shelters (equity only) ---------------------------------------
+26	ERESMONDEM      # world equity, PEE fund: ERES Xtrackers Actions Monde M (0.56% + 0.06% transactions) | MECHANISM, sized by the equity budget, never by tax (s. 5)
+6	WPEA            # world equity, PEA: iShares MSCI World Swap PEA (IE0002XZSHO1, 0.20%) | MECHANISM + CONSTRAINT (s. 5)
+10	LU1832174962    # Europe small value, PEA-PME then PEA: Independance AM Europe Small A (2.08% per its 2026-07 KID) | CONSTRAINT + weak MECHANISM (s. 5)
