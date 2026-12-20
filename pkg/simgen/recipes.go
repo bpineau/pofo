@@ -1605,10 +1605,10 @@ const (
 	mateTER        = 0.0097
 	maetUSDTER     = 0.0097
 	maetEURTER     = 0.0095
-	ahltTargetVol  = 0.15 // American Beacon AHL Trend ETF (US02368W3097, NYSE Arca, 2023-08->)
-	ahlpxTargetVol = 0.10 // American Beacon AHL Managed Futures Strategy Fund (2014-08->)
-	mateTrendVol   = 0.12 // US MATE trend sleeve (0.80x AHLT / 1.20x AHLPX, measured on 2025-12..2026-12)
-	maetTrendVol   = 0.10 // UCITS MAET trend sleeve (0.67x AHLT / 1.00x AHLPX)
+	ahltTargetVol  = 0.15  // American Beacon AHL Trend ETF (US02368W3097, NYSE Arca, 2023-08->)
+	ahlpxTargetVol = 0.10  // American Beacon AHL Managed Futures Strategy Fund (2014-08->)
+	mateTrendVol   = 0.125 // US MATE trend sleeve (12.5% target vol per Man Group: 0.833x AHLT / 1.25x AHLPX)
+	maetTrendVol   = 0.10  // UCITS MAET trend sleeve (10% target vol per Man Group: 0.67x AHLT / 1.00x AHLPX)
 )
 
 // manTrendNotional is the Man AHL Trend Core overlay notional per unit of
@@ -3789,20 +3789,21 @@ func (w withSeries) Fetch(id string, from time.Time) (*marketdata.Series, error)
 }
 
 // ahlOverlayBuild builds the funded Man AHL Trend Core donor chain at
-// targetVol (12% for US MATE, 10% for UCITS MAET USD/EUR).
+// targetVol (12.5% for US MATE, 10% for UCITS MAET USD/EUR, per Man Group).
 //
 // DONOR CHAIN. Both MATE and MAET are sub-advised by AHL Partners LLP (Man
-// AHL). From 2023-08 onward the overlay rides Man AHL's own US-listed pure-
-// trend ETF AHLT (US02368W3097, 15% target vol), scaled by targetVol/0.15
-// (0.80x for MATE, 0.67x for MAET): against MATE's isolated trend sleeve
-// (MATE - VFINX) over 2025-12..2026-12, AHLT correlates at 0.93 weekly with
-// a 0.80 volatility ratio (versus 0.79 weekly for AHLPX). Over 2014-08..2023-08
-// it splices Man AHL's 40-Act mutual fund AHLPX (10% target vol, NY 16:00
-// close), scaled by targetVol/0.10 (1.20x for MATE, 1.00x for MAET). AHLPX
-// also serves as the 12-year calibration anchor for pre-2014 donors so SG
-// Trend is never calibrated on AHLT's short 3-year window: TREND-PURE-NET-USD
-// covers 2000-01..2014-08 (~0.85x to AHLPX, avoiding Man AHL Diversified's
-// 2000-2014 single-manager survivorship windfall), and Man AHL Diversified plc
+// AHL) and trade the same 26 liquid macro markets as AHLT (15% target vol).
+// From 2023-08 onward the overlay rides Man AHL's own US-listed pure-trend
+// ETF AHLT (US02368W3097, 15% target vol), scaled by targetVol/0.15 (0.833x
+// for MATE at 12.5%, 0.67x for MAET at 10%): against MATE's isolated trend
+// sleeve (MATE - VFINX) over 2025-12..2026-12, AHLT correlates at 0.93 weekly
+// (versus 0.79 weekly for AHLPX). Over 2014-08..2023-08 it splices Man AHL's
+// 40-Act mutual fund AHLPX (10% target vol, NY 16:00 close), scaled by
+// targetVol/0.10 (1.25x for MATE, 1.00x for MAET). AHLPX also serves as the
+// 12-year calibration anchor for pre-2014 donors so SG Trend is never
+// calibrated on AHLT's short 3-year window: TREND-PURE-NET-USD covers
+// 2000-01..2014-08 (~0.85x to AHLPX, avoiding Man AHL Diversified's 2000-2014
+// single-manager survivorship windfall), and Man AHL Diversified plc
 // (IE0000360275, matched-clock scaled ~0.65x and densified on TSMOM texture)
 // covers 1996-03..2000-01.
 //
@@ -3883,12 +3884,12 @@ func manActiveTrendStack(name string, core *marketdata.Series, coreLoad, targetT
 
 // mateRecipe backcasts the US-listed Man Active Trend Enhanced ETF (MATE,
 // US56164V3033, Nasdaq, launched 2025-12-16, 0.97%/yr TER): ~100% US large-cap
-// equity (S&P 500) plus ~100% Man AHL Trend Core overlay (12% target vol).
+// equity (S&P 500) plus ~100% Man AHL Trend Core overlay (12.5% target vol).
 func mateRecipe() Recipe {
 	return Recipe{
 		ID:   "MATE",
 		Name: "Man Active Trend Enhanced ETF (US): S&P 500 + Man AHL Trend Core overlay",
-		Method: "1.00x VFINX (S&P 500, 0.14%/yr donor load) + 1.00x (Man AHL Trend Core overlay at 12% target vol: AHLT 2023-08-> at 0.80x, AHLPX 2014-08..2023-08 at 1.20x, TREND-PURE-NET-USD 2000-01..2014-08 at ~1.03x, Man AHL Diversified 1996-03..2000-01 at ~0.78x with weekly NAVs on TSMOM texture, no donor fee add-back matching RSST/Winton, less overnight USD financing SOFR/FedFunds) " +
+		Method: "1.00x VFINX (S&P 500, 0.14%/yr donor load) + 1.00x (Man AHL Trend Core overlay at 12.5% target vol: AHLT 2023-08-> at 0.83x, AHLPX 2014-08..2023-08 at 1.25x, TREND-PURE-NET-USD 2000-01..2014-08 at ~1.07x, Man AHL Diversified 1996-03..2000-01 at ~0.81x with weekly NAVs on TSMOM texture, no donor fee add-back matching RSST/Winton, less overnight USD financing SOFR/FedFunds) " +
 			"- 0.83%/yr net ETF fee (0.97% TER less 0.14% VFINX); real MATE grafted from 2025-12",
 		Build:           mateBuild,
 		ValidateAgainst: "MATE",
@@ -3906,11 +3907,11 @@ func mateBuild(f Fetcher, from time.Time) (*marketdata.Series, error) {
 
 // maetUSDRecipe backcasts the USD share class of Man Active Trend Enhanced
 // UCITS ETF (IE000GZJ7UA4, MAET, launched 2026-10-22, 0.97%/yr TER): ~100%
-// MSCI World equity plus ~100% Man AHL Trend Core overlay (10% target vol).
-// The equity core uses NY-close URTH (2012->, 0.24% TER) extended back to 1969
-// by MSCI World Net TR + clean NY-close daily shape so equity and overlay share
-// the exact 16:00 NY clock. Look-through non-USD equity hedges (~27% of MSCI
-// World) on the I H USD share class are unmodelled in the backcast.
+// unhedged MSCI World equity (implemented via MSCI World futures) plus ~100%
+// Man AHL Trend Core overlay (10% target vol across 26 liquid markets, hedged
+// to USD base). The equity core uses NY-close URTH (2012->, 0.24% TER)
+// extended back to 1969 by MSCI World Net TR + clean NY-close daily shape so
+// equity and overlay share the exact 16:00 NY clock.
 func maetUSDRecipe() Recipe {
 	return Recipe{
 		ID:   "IE000GZJ7UA4",

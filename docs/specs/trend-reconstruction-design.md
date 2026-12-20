@@ -2289,11 +2289,20 @@ keep `DonorChain` untouched so published goldens do not shift silently.
 
 - **Structure**: return-stacked 100% equity core + 100% Man AHL Trend Core
   overlay (200% gross notional): S&P 500 for US `MATE` (0.97% TER, launched
-  2025-12-16, 253 live quotes), MSCI World for UCITS `IE000GZJ7UA4` (MAET USD,
-  0.97% TER) and `IE000BS31R00` (MAET-EUR, EUR-hedged, 0.95% KID ongoing
-  charge, both launched 2026-10-22). The two UCITS classes pin FT
-  (`MAET:LSE:USD` / `MAET:GER:EUR`, 33 zero-flat-day closes from 2026-11-04 vs
-  18 on Yahoo from 2026-11-23), and `marketdata.Client.fetchISIN` now preserves
+  2025-12-16, 253 live quotes), unhedged MSCI World (implemented via MSCI
+  World futures) for UCITS `IE000GZJ7UA4` (MAET `I H USD`, 0.97% TER) and
+  `IE000BS31R00` (MAET-EUR `I H EUR`, EUR-hedged, 0.95% KID ongoing charge,
+  both launched 2026-10-22). Per Man Group, the trend sleeve trades 26 liquid
+  macro markets via futures and FX forwards (hedged back to the USD base) at
+  12.5% target volatility on US `MATE` and 10% on UCITS `MAET` (vs 15% on
+  standalone `AHLT`; UCITS sits at 10% to respect UCITS single-issuer
+  concentration and commodity rules without dropping markets, using French
+  T-bills as collateral). On UCITS, the MSCI World equity sleeve stays
+  unhedged in USD (so `IE000GZJ7UA4` carries full MSCI World look-through FX
+  exposure, NOT an equity-to-USD hedge), while non-USD share classes such as
+  `IE000BS31R00` hedge the overall USD NAV into EUR. The two UCITS classes pin
+  FT (`MAET:LSE:USD` / `MAET:GER:EUR`, 33 zero-flat-day closes from 2026-11-04
+  vs 18 on Yahoo from 2026-11-23), and `marketdata.Client.fetchISIN` preserves
   a deeper short pinned series when re-resolution finds only a shallower hit.
 - **Equity core clock alignment (`urthUSD` + `msciWorldShape`)**: both UCITS
   classes (`IE000GZJ7UA4`, `IE000BS31R00`) stack NY-close `URTH` (2012-01->,
@@ -2312,18 +2321,18 @@ keep `DonorChain` untouched so published goldens do not shift silently.
   segment untouched.
 - **Overlay chain (`ahlOverlayBuild`)**: from 2023-08-31 onward the overlay
   rides Man AHL's own US-listed pure-trend ETF `AHLT` (`US02368W3097`, 15%
-  target vol), scaled by `targetVol / 0.15` (`0.80x` for US `MATE` at 12%
+  target vol), scaled by `targetVol / 0.15` (`0.833x` for US `MATE` at 12.5%
   target vol, `0.67x` for UCITS `MAET` at 10% target vol): against `MATE`'s
   isolated trend sleeve (`MATE - VFINX`) over 2025-12..2026-12, `AHLT`
-  correlates at 0.93 weekly with a 0.80 volatility ratio (vs 0.79 weekly for
-  `AHLPX`). Over 2014-08..2023-08 it splices Man AHL's 40-Act mutual fund
-  `AHLPX` (10% target vol, NY 16:00 close, `1.20x` for `MATE`, `1.00x` for
+  correlates at 0.93 weekly with a ~0.80-0.83 volatility ratio (vs 0.79 weekly
+  for `AHLPX`). Over 2014-08..2023-08 it splices Man AHL's 40-Act mutual fund
+  `AHLPX` (10% target vol, NY 16:00 close, `1.25x` for `MATE`, `1.00x` for
   `MAET`), which also serves as the 12-year calibration anchor for pre-2014
   donors so `TREND-PURE-NET-USD` is never calibrated on `AHLT`'s 3-year window:
-  `TREND-PURE-NET-USD` covers 2000-01..2014-08 (`~1.03x` / `~0.85x`, avoiding
+  `TREND-PURE-NET-USD` covers 2000-01..2014-08 (`~1.07x` / `~0.85x`, avoiding
   both `LU0503879685`'s undensified 2010-2011 weekly era and `IE0000360275`'s
   2000-2014 survivorship windfall), and `IE0000360275` covers 1996-03..2000-01
-  (`~0.78x` / `~0.65x`, weekly NAVs projected onto TSMOM daily texture).
+  (`~0.81x` / `~0.65x`, weekly NAVs projected onto TSMOM daily texture).
 - **Overnight EUR-USD hedge (`hedgeUSDToEUR`)**: all EUR-hedged managed-futures
   and stacked chains (`FOLOW`, `MFEH`, `IE00BKYBHJ61`, `IE000BS31R00`, AQR EUR
   classes) hedge via daily overnight OIS proxies (`^ESTR`/`^EONIA` ACT/360 minus
@@ -2341,17 +2350,17 @@ keep `DonorChain` untouched so published goldens do not shift silently.
   artificial +2.0..+3.3 pt/yr edge over `RSST`/`Winton`.
 - **Validation**:
   - `MATE` over its full first year (2025-12-17..2026-12-18, 252 trading days):
-    daily corr 0.909 (was 0.891), weekly 0.978 (was 0.937), monthly 0.995 (was
-    0.978), daily beta 0.90 (was 0.76), daily TE 10.1%/yr (was 10.9%/yr),
-    realized vol 23.6% vs 23.8% real, CAGR +21.20% sim vs +22.72% real.
+    daily corr 0.906, weekly 0.978, daily beta 0.91, daily TE 10.3%/yr,
+    realized vol 24.0% vs 23.8% real, CAGR +21.70% sim vs +22.72% real (-1.03
+    pt/yr gap).
   - `IE000GZJ7UA4` / `IE000BS31R00` over 31 live FT sessions
     (2026-11-04..2026-12-18): the NY-close engine tracks LSE-close FT quotes at
     0.85 daily / 0.96 weekly (-2.5% vs -2.8%); the USD and EUR-hedged classes
     correlate 0.992 daily live and 0.9998 monthly over 1996-2026 (`+0.69 pt/yr`
     USD-EUR overnight carry).
 - **Full-period and 2000-2026 stats (native currency)**:
-  - `MATE` (USD): 1996-2026 CAGR +15.04%, vol 23.0%, MaxDD -48.0% (2000-2026:
-    `+1.27 pt/yr` vs `RSST`, mCorr 0.965).
+  - `MATE` (USD): 1996-2026 CAGR +15.17%, vol 23.4%, MaxDD -47.7% (2000-2026:
+    `+1.38 pt/yr` vs `RSST`, mCorr 0.961).
   - `IE000GZJ7UA4` (USD): 1996-2026 CAGR +11.97%, vol 20.4%, MaxDD -52.0%
     (2000-2026: `+0.58 pt/yr` vs `Winton`, mCorr 0.973).
   - `IE000BS31R00` (EUR-hedged): 1996-2026 CAGR +11.29%, vol 20.4%, MaxDD

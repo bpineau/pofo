@@ -11174,7 +11174,7 @@
     },
     "distribution": "accumulating",
     "leverage": 2,
-    "notes": "Return-stacked UCITS ETF sub-advised by Man AHL: ~100% MSCI World equity plus ~100% Man AHL Trend Core overlay (200% gross notional). Country and sector weights approximate the equity sleeve using its benchmark. Share class I H USD is denominated in and currency-hedged to USD (hedging non-USD developed-market equity exposures into USD); look-through hedge ratios are unquantified in the backcast, which models the equity leg with NY-close USD MSCI World (URTH/MSCIWORLD). Pinned to FT MAET:LSE:USD (quotes from 2026-11-04, 0 flat days; Yahoo MAET.L starts later at 2026-11-23). EUR-hedged sister class: IE000BS31R00 (MAET-EUR); US S&P 500 sibling: MATE.",
+    "notes": "Return-stacked UCITS ETF sub-advised by Man AHL: ~100% unhedged MSCI World equity (implemented via MSCI World futures) plus ~100% Man AHL Trend Core overlay at 10% target vol across 26 liquid macro markets (vs 12.5% on US MATE and 15% on AHLT, calibrated for UCITS issuer-concentration and commodity limits; French T-bills held as collateral). Per Man Group, the trend sleeve is hedged to the USD base while the MSCI World beta sleeve remains UNHEDGED in USD, so the I H USD share class carries full MSCI World look-through FX exposure (matching IWDA/Winton) plus Dynamic trend. Country, sector and equity FX weights approximate the equity sleeve using IWDA's MSCI World holdings. Pinned to FT MAET:LSE:USD (quotes from 2026-11-04, 0 flat days; Yahoo MAET.L starts later at 2026-11-23). EUR-hedged sister class: IE000BS31R00 (MAET-EUR); US S&P 500 sibling: MATE.",
     "confidence": "medium",
     "sources": [
       "https://www.man.com/products/man-active-trend-enhanced-ucits-etf-i-h-usd",
@@ -11185,15 +11185,20 @@
     ],
     "as_of": "2026-12",
     "since": "2026-10-22",
-    "currency_hedged": true,
-    "hedged_to": "USD",
     "exposures": {
       "equity": 1,
       "managed-futures": 1
     },
     "currency_exposure": {
+      "AUD": 2,
+      "CAD": 4,
+      "CHF": 2,
       "Dynamic": 100,
-      "Unknown": 100
+      "EUR": 8,
+      "GBP": 4,
+      "JPY": 6,
+      "SEK": 1,
+      "USD": 73
     }
   },
   {
@@ -11244,7 +11249,7 @@
     },
     "distribution": "accumulating",
     "leverage": 2,
-    "notes": "EUR-hedged share class of Man Active Trend Enhanced UCITS ETF (~100% MSCI World equity plus ~100% Man AHL Trend Core overlay, 200% gross notional). Country and sector weights approximate the equity sleeve using its benchmark. The share class hedges the USD fund NAV into EUR (0.992 daily correlation with IE000GZJ7UA4 over 2026-11..2026-12). Its KID estimates ongoing charges of 0.95%; the I H class TER cap is 0.97%. Look-through equity currency hedges are unquantified. Pinned to FT MAET:GER:EUR (quotes from 2026-11-04, 0 flat days; Yahoo MAET.DE starts later at 2026-11-23).",
+    "notes": "EUR-hedged share class of Man Active Trend Enhanced UCITS ETF (~100% unhedged MSCI World futures equity plus ~100% Man AHL Trend Core overlay at 10% target vol across 26 liquid macro markets; French T-bills collateral). Per Man Group, the base portfolio holds MSCI World unhedged in USD and hedges the trend sleeve to USD, and the I H EUR share class then hedges the overall USD NAV into EUR (0.992 daily correlation with IE000GZJ7UA4 over 2026-11..2026-12): this hedges the ~73% US equity leg into EUR while leaving ~27% non-US equities unhedged vs USD before the class-level USD->EUR overlay (a residual cross-FX exposure vs USD not expressible in positive-only pie buckets, approximated as EUR 100 + Dynamic 100). KID ongoing charges 0.95% (TER cap 0.97%). Pinned to FT MAET:GER:EUR (quotes from 2026-11-04, 0 flat days; Yahoo MAET.DE starts later at 2026-11-23).",
     "confidence": "medium",
     "sources": [
       "https://www.man.com/products/man-active-trend-enhanced-ucits-etf-i-h-eur",
@@ -11263,7 +11268,7 @@
     },
     "currency_exposure": {
       "Dynamic": 100,
-      "Unknown": 100
+      "EUR": 100
     }
   },
   {
@@ -11303,7 +11308,7 @@
     },
     "distribution": "distributing",
     "leverage": 2,
-    "notes": "Country and sector weights approximate the equity sleeve using its benchmark. The trend sleeve takes long and short positions across markets.",
+    "notes": "Return-stacked US ETF (~100% S&P 500 equity plus ~100% Man AHL Trend Core overlay at 12.5% target vol across 26 liquid macro markets, vs 10% on UCITS MAET and 15% on AHLT). Country and sector weights approximate the equity sleeve using its benchmark.",
     "confidence": "medium",
     "sources": [
       "https://www.man.com/documents/download/149eb-62f60-5567f-a0682/Man_Active_Trend_Enhanced_ETF_Factsheet_English_%28United_States%29_27-02-2026.pdf",

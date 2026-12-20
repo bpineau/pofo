@@ -121,7 +121,7 @@ func TestAHLOverlayBuildSplicesAHLTAndScalesTargets(t *testing.T) {
 	// Synthetic 6-year daily calendar: AHLPX runs 2019..2025, AHLT starts 2023-09.
 	// With zero cash rate, AHLT has +0.3%/day returns (distinct from AHLPX's +0.1%/day)
 	// so we can verify both the splice date and the exact target-vol scaling ratios
-	// (0.80x AHLT / 1.20x AHLPX for MATE 12%; 0.67x AHLT / 1.00x AHLPX for MAET 10%).
+	// (0.833x AHLT / 1.25x AHLPX for MATE 12.5%; 0.67x AHLT / 1.00x AHLPX for MAET 10%).
 	start := time.Date(2019, 1, 2, 0, 0, 0, 0, time.UTC)
 	ahltStart := time.Date(2023, 9, 1, 0, 0, 0, 0, time.UTC)
 	end := time.Date(2025, 1, 31, 0, 0, 0, 0, time.UTC)
@@ -201,8 +201,8 @@ func TestAHLOverlayBuildSplicesAHLTAndScalesTargets(t *testing.T) {
 	}
 	r22 := rawRet(ahlpxPts, d2022)
 	r24 := rawRet(ahltPts, d2024)
-	checkDay(mateOverlay, "MATE pre-AHLT (1.20x AHLPX)", d2022, 1.20*r22)
+	checkDay(mateOverlay, "MATE pre-AHLT (1.25x AHLPX)", d2022, 1.25*r22)
 	checkDay(maetOverlay, "MAET pre-AHLT (1.00x AHLPX)", d2022, 1.00*r22)
-	checkDay(mateOverlay, "MATE AHLT era (0.80x AHLT)", d2024, 0.80*r24)
+	checkDay(mateOverlay, "MATE AHLT era (0.833x AHLT)", d2024, (0.125/0.15)*r24)
 	checkDay(maetOverlay, "MAET AHLT era (0.67x AHLT)", d2024, (0.10/0.15)*r24)
 }

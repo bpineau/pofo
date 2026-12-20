@@ -145,14 +145,16 @@ Read the relevant subsection before modifying its feature. General contribution 
   Man AHL Diversified 1996-03..2000-01 via matched-clock calibration
   `donorChainMatched`, fee-aligned to 0.60%/yr and hedged to EUR; pinned to
   Xetra `EEAU.DE` over stale Paris `FOLOW.PA`) and the Man Active Trend
-  Enhanced family (`MATE` US S&P 500 + 100% Man AHL Trend Core; `IE000GZJ7UA4`
-  `MAET` UCITS USD and `IE000BS31R00` `MAET-EUR` UCITS EUR-hedged on NY-close
-  MSCI World `URTH`/`MSCIWORLD` + 100% Man AHL Trend Core): their overlay pairs
-  Man AHL's live `AHLPX` (2014-08->) with `TREND-PURE-NET-USD` (2000-01..2014-08)
-  and `IE0000360275` (1996-03..2000-01) with no overlay donor fee add-back
+  Enhanced family (`MATE` US S&P 500 + 100% Man AHL Trend Core at 12.5% target
+  vol; `IE000GZJ7UA4` `MAET` UCITS USD and `IE000BS31R00` `MAET-EUR` UCITS
+  EUR-hedged on unhedged NY-close MSCI World `URTH`/`MSCIWORLD` + 100% Man AHL
+  Trend Core at 10% target vol): their overlay pairs Man AHL's live `AHLT` ETF
+  (2023-08->, scaled from its 15% target vol) and `AHLPX` (2014-08..2023-08,
+  10% target vol) with `TREND-PURE-NET-USD` (2000-01..2014-08) and
+  `IE0000360275` (1996-03..2000-01) with no overlay donor fee add-back
   (homogeneous with `RSST`/`RSBT`/`Winton`), financed at `usdOvernight` and
-  validating over `MATE`'s full live year (`Level: ok`, -0.89 pt/yr gap, 0.89
-  daily / 0.94 weekly / 0.98 monthly correlation).
+  validating over `MATE`'s full live year (-1.03 pt/yr gap, 0.91 daily / 0.98
+  weekly correlation, 0.91 beta).
 - Long / zero-coupon Treasury work (`ZROZ`, STRIPS, `EDV`-shaped funds): read
   `docs/specs/long-treasury-zero-coupon-design.md` first. TWO DATA TRAPS live there
   besides the engine: H.15's 20-year point changed DEFINITION on 1973-01-04
