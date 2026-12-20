@@ -8,4 +8,4 @@ package datasets
 // read and page-fault the entire embedded dataset into RSS. Regenerate with
 // "go generate ./pkg/datasets" (or "make dataset-revision") after editing any
 // embedded dataset file.
-func Revision() string { return "6c5a78a47ffa56bc" }
+func Revision() string { return "f7cb4f4f1b69ee81" }

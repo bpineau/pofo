@@ -201,13 +201,13 @@ var auditCaveats = map[string]string{
 		"0.91 weekly, 7.7% tracking error), while the annualized level gap (-18.7 pt/yr, 1.6 standard errors) is " +
 		"dominated by one strong launch month (July 2026, +4.1% vs -1.1% for the composite) annualized over 0.42 " +
 		"years. Real EEAU.DE quotes are grafted from 2026-06-29, leaving no gap before live history.",
-	"IE000GZJ7UA4": "Launched 2026-11-04 (33 live FT closes at last refresh, under the 60-day audit threshold), " +
+	"IE000GZJ7UA4": "Launched 2026-10-22 (33 live FT closes from 2026-11-04 at last refresh, under the 60-day audit threshold), " +
 		"so the audit temporarily compares this MSCI World + Man AHL UCITS class against its USD S&P 500 US twin " +
 		"MATE; the equity benchmark difference explains the wider tracking error against MATE. On its own 31-day " +
 		"live FT LSE-close overlap (2026-11-04..2026-12-18), the NY-close engine (URTH + 0.67x AHLT) tracks " +
 		"IE000GZJ7UA4 at 0.85 daily / 0.96 weekly correlation (-2.5% vs -2.8%), and real FT closes are spliced " +
 		"from 2026-11-04.",
-	"IE000BS31R00": "EUR-hedged UCITS share class launched 2026-11-04 (33 live FT closes at last refresh, under " +
+	"IE000BS31R00": "EUR-hedged UCITS share class launched 2026-10-22 (33 live FT closes from 2026-11-04 at last refresh, under " +
 		"the 60-day audit threshold). Deliberately not graded against USD MATE because of the USD-EUR carry and " +
 		"S&P 500 vs MSCI World differences; once 60 EUR closes accumulate, it will grade against itself. The raw " +
 		"NY-close engine shares the exact USD build hedged to EUR (0.999 monthly correlation with IE000GZJ7UA4), " +

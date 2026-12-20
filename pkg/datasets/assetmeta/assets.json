@@ -11174,11 +11174,12 @@
     },
     "distribution": "accumulating",
     "leverage": 2,
-    "notes": "Return-stacked UCITS ETF sub-advised by Man AHL: ~100% unhedged MSCI World equity (implemented via MSCI World futures) plus ~100% Man AHL Trend Core overlay at 10% target vol across 26 liquid macro markets (vs 12.5% on US MATE and 15% on AHLT, calibrated for UCITS issuer-concentration and commodity limits; French T-bills held as collateral). Per Man Group, the trend sleeve is hedged to the USD base while the MSCI World beta sleeve remains UNHEDGED in USD, so the I H USD share class carries full MSCI World look-through FX exposure (matching IWDA/Winton) plus Dynamic trend. Country, sector and equity FX weights approximate the equity sleeve using IWDA's MSCI World holdings. Pinned to FT MAET:LSE:USD (quotes from 2026-11-04, 0 flat days; Yahoo MAET.L starts later at 2026-11-23). EUR-hedged sister class: IE000BS31R00 (MAET-EUR); US S&P 500 sibling: MATE.",
+    "notes": "Return-stacked UCITS ETF sub-advised by Man AHL: ~100% unhedged MSCI World equity (implemented via MSCI World futures) plus ~100% Man AHL Trend Core overlay at 10% target vol across 26 liquid macro markets (vs 12.5% on US MATE and 15% on AHLT, calibrated for UCITS issuer-concentration and commodity limits; French T-bills held as collateral, assumed hedged back to USD in the backcast). Per Man Group (2026-12 Q&A), the trend sleeve is hedged to the USD base while the MSCI World beta sleeve remains UNHEDGED in USD, so the I H USD share class carries full MSCI World look-through FX exposure (matching IWDA/Winton) plus Dynamic trend. Country, sector and equity FX weights approximate the equity sleeve using IWDA's MSCI World holdings. Pinned to FT MAET:LSE:USD (quotes from 2026-11-04, 0 flat days; Yahoo MAET.L starts later at 2026-11-23). EUR-hedged sister class: IE000BS31R00 (MAET-EUR); US S&P 500 sibling: MATE.",
     "confidence": "medium",
     "sources": [
       "https://www.man.com/products/man-active-trend-enhanced-ucits-etf-i-h-usd",
       "https://www.man.com/documents/download/1d637-56fd1-87cae-44b39/Man_Active_Trend_Enhanced_UCITS_ETF_I_H_USD_Key_Information_Document_Fran%C3%A7ais_%28France%29_20-10-2026.pdf",
+      "https://www.reddit.com/r/TooBigToFailPodcast/comments/1yp9ofy/maet_ucits_le_risposte_di_man_su_volatilit%C3%A0/",
       "https://markets.ft.com/data/etfs/tearsheet/summary?s=MAET:LSE:USD",
       "https://www.justetf.com/en/etf-profile.html?isin=IE000GZJ7UA4",
       "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
@@ -11249,11 +11250,12 @@
     },
     "distribution": "accumulating",
     "leverage": 2,
-    "notes": "EUR-hedged share class of Man Active Trend Enhanced UCITS ETF (~100% unhedged MSCI World futures equity plus ~100% Man AHL Trend Core overlay at 10% target vol across 26 liquid macro markets; French T-bills collateral). Per Man Group, the base portfolio holds MSCI World unhedged in USD and hedges the trend sleeve to USD, and the I H EUR share class then hedges the overall USD NAV into EUR (0.992 daily correlation with IE000GZJ7UA4 over 2026-11..2026-12): this hedges the ~73% US equity leg into EUR while leaving ~27% non-US equities unhedged vs USD before the class-level USD->EUR overlay (a residual cross-FX exposure vs USD not expressible in positive-only pie buckets, approximated as EUR 100 + Dynamic 100). KID ongoing charges 0.95% (TER cap 0.97%). Pinned to FT MAET:GER:EUR (quotes from 2026-11-04, 0 flat days; Yahoo MAET.DE starts later at 2026-11-23).",
+    "notes": "EUR-hedged share class of Man Active Trend Enhanced UCITS ETF (~100% unhedged MSCI World futures equity plus ~100% Man AHL Trend Core overlay at 10% target vol across 26 liquid macro markets; French T-bills collateral, assumed hedged back to the USD base). Per Man Group (2026-12 Q&A), the base portfolio holds MSCI World unhedged in USD and hedges the trend sleeve to USD, and the I H EUR share class then hedges the overall USD NAV into EUR (0.992 daily correlation with IE000GZJ7UA4 over 2026-11..2026-12): on the equity sleeve this yields net ~EUR +108%, USD -27%, and other developed currencies +19% (JPY, GBP, CAD, CHF, AUD, SEK), a signed cross-FX exposure not expressible in positive-only pie buckets and approximated as EUR 100 + Dynamic 100. KID ongoing charges 0.95% (TER cap 0.97%). Pinned to FT MAET:GER:EUR (quotes from 2026-11-04, 0 flat days; Yahoo MAET.DE starts later at 2026-11-23).",
     "confidence": "medium",
     "sources": [
       "https://www.man.com/products/man-active-trend-enhanced-ucits-etf-i-h-eur",
       "https://www.man.com/documents/download/f581b-c5a1a-0113a-b5add/Man_Active_Trend_Enhanced_UCITS_ETF_I_H_EUR_Key_Information_Document_Fran%C3%A7ais_%28France%29_20-10-2026.pdf",
+      "https://www.reddit.com/r/TooBigToFailPodcast/comments/1yp9ofy/maet_ucits_le_risposte_di_man_su_volatilit%C3%A0/",
       "https://markets.ft.com/data/etfs/tearsheet/summary?s=MAET:GER:EUR",
       "https://www.justetf.com/en/etf-profile.html?isin=IE000BS31R00",
       "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund"
@@ -11308,15 +11310,16 @@
     },
     "distribution": "distributing",
     "leverage": 2,
-    "notes": "Return-stacked US ETF (~100% S&P 500 equity plus ~100% Man AHL Trend Core overlay at 12.5% target vol across 26 liquid macro markets, vs 10% on UCITS MAET and 15% on AHLT). Country and sector weights approximate the equity sleeve using its benchmark.",
+    "notes": "Return-stacked US ETF (~100% S&P 500 equity plus ~100% Man AHL Trend Core overlay at 12.5% target vol across 26 liquid macro markets per Man Group 2026-12 Q&A, vs 10% on UCITS MAET and 15% on AHLT). Country and sector weights approximate the equity sleeve using its benchmark.",
     "confidence": "medium",
     "sources": [
       "https://www.man.com/documents/download/149eb-62f60-5567f-a0682/Man_Active_Trend_Enhanced_ETF_Factsheet_English_%28United_States%29_27-02-2026.pdf",
       "https://www.sec.gov/Archives/edgar/data/2065379/000119312525317204/d93472d497k.htm",
+      "https://www.reddit.com/r/TooBigToFailPodcast/comments/1yp9ofy/maet_ucits_le_risposte_di_man_su_volatilit%C3%A0/",
       "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy",
       "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087"
     ],
-    "as_of": "2026-10",
+    "as_of": "2026-12",
     "since": "2025-12-16",
     "exposures": {
       "equity": 1,

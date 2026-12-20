@@ -166,7 +166,7 @@ func TestAHLOverlayBuildSplicesAHLTAndScalesTargets(t *testing.T) {
 
 	mateOverlay, err := ahlOverlayBuild(f, start, mateTrendVol)
 	if err != nil {
-		t.Fatalf("ahlOverlayBuild(MATE 12%%): %v", err)
+		t.Fatalf("ahlOverlayBuild(MATE 12.5%%): %v", err)
 	}
 	maetOverlay, err := ahlOverlayBuild(f, start, maetTrendVol)
 	if err != nil {

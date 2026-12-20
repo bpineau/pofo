@@ -1,9 +1,11 @@
 package golden
 
 import (
+	"maps"
 	"math"
 	"testing"
 
+	"github.com/bpineau/pofo/pkg/datasets"
 	"github.com/bpineau/pofo/pkg/marketdata"
 )
 
@@ -220,6 +222,82 @@ func TestGoldenManActiveTrendEmbeddedInvariants(t *testing.T) {
 	if volDiff > 3.0 {
 		t.Errorf("MATE vs IE000GZJ7UA4 annualized vol diff = %.2f pts, want <= 3.0", volDiff)
 	}
+
+	// Isolated trend-sleeve volatility ratio over the simulated era: US MATE
+	// targets 12.5% trend vol vs 10% for UCITS MAET (ratio 1.25x, per Man
+	// Group). Monthly returns remove the NY-close (URTH) vs London-close
+	// (MSCIWORLD/IWDA) clock offset when subtracting each equity benchmark.
+	mateTrend := isolatedMonthlyExcessReturns(t, between(t, mate, "2000-01-03", "2025-12-16"), between(t, sp500, "2000-01-03", "2025-12-16"))
+	maetTrend := isolatedMonthlyExcessReturns(t, between(t, maetUSD, "2000-01-03", "2025-12-16"), between(t, msciWorld, "2000-01-03", "2025-12-16"))
+	volMateTrend := annualized(mateTrend, 12)
+	volMaetTrend := annualized(maetTrend, 12)
+	trendRatio := volMateTrend / volMaetTrend
+	t.Logf("Isolated monthly trend sleeve vol 2000-2025: MATE %.2f%%, MAET %.2f%%, ratio %.3fx (target 1.250x)",
+		100*volMateTrend, 100*volMaetTrend, trendRatio)
+	if trendRatio < 1.20 || trendRatio > 1.30 {
+		t.Errorf("isolated monthly trend vol ratio MATE/MAET = %.3fx, want 1.20..1.30 (12.5%%/10%%)", trendRatio)
+	}
+
+	// Catalog FX metadata invariants (per Man Group): IE000GZJ7UA4 holds
+	// unhedged MSCI World equity in USD (matching Winton IE000O1VI174's
+	// look-through FX map), while IE000BS31R00 hedges the overall USD NAV
+	// into EUR.
+	byID := map[string]datasets.Asset{}
+	for _, a := range datasets.Catalog() {
+		byID[a.ID] = a
+	}
+	catUSD, ok := byID["IE000GZJ7UA4"]
+	if !ok {
+		t.Fatal("IE000GZJ7UA4 missing from catalog")
+	}
+	catEUR, ok := byID["IE000BS31R00"]
+	if !ok {
+		t.Fatal("IE000BS31R00 missing from catalog")
+	}
+	catWinton, ok := byID["IE000O1VI174"]
+	if !ok {
+		t.Fatal("IE000O1VI174 missing from catalog")
+	}
+	if catUSD.CurrencyHedged || catUSD.HedgedTo != "" {
+		t.Errorf("IE000GZJ7UA4 currency_hedged=%v hedged_to=%q, want unhedged equity beta in USD", catUSD.CurrencyHedged, catUSD.HedgedTo)
+	}
+	if !maps.Equal(catUSD.CurrencyExposure, catWinton.CurrencyExposure) {
+		t.Errorf("IE000GZJ7UA4 currency_exposure = %v, want match with Winton %v", catUSD.CurrencyExposure, catWinton.CurrencyExposure)
+	}
+	if !catEUR.CurrencyHedged || catEUR.HedgedTo != "EUR" {
+		t.Errorf("IE000BS31R00 currency_hedged=%v hedged_to=%q, want true / EUR", catEUR.CurrencyHedged, catEUR.HedgedTo)
+	}
+}
+
+func isolatedMonthlyExcessReturns(t *testing.T, stacked, core []marketdata.Point) []float64 {
+	t.Helper()
+	monthEnds := func(pts []marketdata.Point) map[string]float64 {
+		m := map[string]float64{}
+		for _, p := range pts {
+			m[p.Date.Format("2006-01")] = p.Close
+		}
+		return m
+	}
+	sm, cm := monthEnds(stacked), monthEnds(core)
+	var months []string
+	seen := map[string]bool{}
+	for _, p := range stacked {
+		k := p.Date.Format("2006-01")
+		if _, ok := cm[k]; ok && !seen[k] {
+			seen[k] = true
+			months = append(months, k)
+		}
+	}
+	if len(months) < 120 {
+		t.Fatalf("isolatedMonthlyExcessReturns: only %d shared months", len(months))
+	}
+	out := make([]float64, 0, len(months)-1)
+	for i := 1; i < len(months); i++ {
+		rs := sm[months[i]]/sm[months[i-1]] - 1
+		rc := cm[months[i]]/cm[months[i-1]] - 1
+		out = append(out, rs-rc)
+	}
+	return out
 }
 
 func dayReturnOn(t *testing.T, s *marketdata.Series, dateStr string) float64 {

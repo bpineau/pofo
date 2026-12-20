@@ -2267,7 +2267,8 @@ keep `DonorChain` untouched so published goldens do not shift silently.
   in native/hedged terms than when converted at EURUSD spot (`TREND-PURE-NET-USD`
   0.862 vs 0.822, `TREND-ALLSTYLES-NET-USD` 0.847 vs 0.806, `DBMF` 0.838 vs
   0.764, `LU0503879685` 0.842 vs 0.820). The USD donor chain is therefore
-  hedged to EUR (`hedgeUSDOnCalendar`, `- ^IRX + EURCASH-EUR`).
+  hedged to EUR (`hedgeUSDToEUR`, overnight `^ESTR`/`^EONIA` minus
+  `^SOFR`/`^FEDFUNDS`, falling back to `EURCASH-EUR` / `^IRX` pre-1999).
 - **Donor selection**: `TREND-PURE-NET-USD` leads every public candidate on
   weekly correlation (0.862; all-styles 0.847, AHLPX 0.845, Man Trend 0.842,
   DBMF 0.838, RAEF 0.814; BNPP's older THEAM Quant Multi Asset Diversified
@@ -2280,10 +2281,10 @@ keep `DonorChain` untouched so published goldens do not shift silently.
   `k = 0.86` (+1.76%/yr uplift) onto the 12.5% TSMOM texture. Real `EEAU.DE`
   quotes graft from 2026-06-29, five months before the bundled pure-trend
   reference's 2026-11-30 close (live BarclayHedge + SG XML refresh).
-- **Full-period stats (1996-03-26..2026-12-17, EUR)**: CAGR +9.37%, vol 13.5%,
-  MaxDD -22.5%, Sharpe 0.71, 1996-1999 daily/weekly cadence ratio 0.992;
-  crisis years 1998 +38.8%, 2002 +30.2%, 2008 +26.7%, 2020 +6.9%, 2022 +26.9%
-  (compare `MFEH`: +9.53% CAGR, 12.5% vol, -21.4% MaxDD).
+- **Full-period stats (1996-03-26..2026-12-17, EUR)**: CAGR +9.03%, vol 13.4%,
+  MaxDD -22.7%, 1996-1999 daily/weekly cadence ratio 0.992; crisis years
+  1998 +38.7%, 2002 +30.1%, 2008 +25.0%, 2020 +6.8%, 2022 +27.0% (compare
+  `MFEH`: +9.07% CAGR, 12.3% vol, -21.7% MaxDD).
 
 ### Man Active Trend Enhanced (`MATE`, `IE000GZJ7UA4` MAET, `IE000BS31R00` MAET-EUR)
 
@@ -2297,7 +2298,8 @@ keep `DonorChain` untouched so published goldens do not shift silently.
   12.5% target volatility on US `MATE` and 10% on UCITS `MAET` (vs 15% on
   standalone `AHLT`; UCITS sits at 10% to respect UCITS single-issuer
   concentration and commodity rules without dropping markets, using French
-  T-bills as collateral). On UCITS, the MSCI World equity sleeve stays
+  T-bills as collateral, assumed hedged back to the USD base in the backcast
+  (not directly testable on 33 live sessions)). On UCITS, the MSCI World equity sleeve stays
   unhedged in USD (so `IE000GZJ7UA4` carries full MSCI World look-through FX
   exposure, NOT an equity-to-USD hedge), while non-USD share classes such as
   `IE000BS31R00` hedge the overall USD NAV into EUR. The two UCITS classes pin
@@ -2345,9 +2347,14 @@ keep `DonorChain` untouched so published goldens do not shift silently.
   overlay donors carry no fee add-back (`Load: 0, Owed: 0`), while the target
   ETF's ongoing fee less the equity core donor's load (`VFINX` 0.14% for `MATE`,
   `URTH` 0.24% for `MAET`/`MAET-EUR`) is charged once in `manActiveTrendStack`,
-  financed at `usdOvernight`. Adding back donor fees was tested and rejected:
-  it pushed `MATE` hot on its own live record and gave `MATE`/`MAET` an
-  artificial +2.0..+3.3 pt/yr edge over `RSST`/`Winton`.
+  financed at `usdOvernight` (excess scaling inside `rescaleExcess` uses
+  `^IRX`, leaving the small bill-to-overnight spread unmodelled). Adding back
+  donor fees was rejected to avoid handing `MATE`/`MAET` an artificial
+  +2.0..+3.3 pt/yr fee-methodology edge over `RSST`/`Winton`; this makes the
+  backcast intentionally conservative on the 2014-2023 `AHLPX` window (where
+  `1.25x`/`1.00x` of `AHLPX`'s 1.91% TER sits alongside the net ETF fee) and
+  leaves `MATE` slightly cool (-1.03 pt/yr, well inside 10.3% TE noise) over
+  its first live year.
 - **Validation**:
   - `MATE` over its full first year (2025-12-17..2026-12-18, 252 trading days):
     daily corr 0.906, weekly 0.978, daily beta 0.91, daily TE 10.3%/yr,

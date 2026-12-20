@@ -3809,12 +3809,15 @@ func (w withSeries) Fetch(id string, from time.Time) (*marketdata.Series, error)
 //
 // FEE CONVENTION (HOMOGENEOUS WITH RSST, RSBT AND WINTON). Donors are NOT
 // lifted by their management charges (Load=0, Owed=0), matching stackedTrend
-// and wintonBuild: adding back donor fees on a 200%-notional stacked sleeve
-// whose unmodelled equity-futures financing spread and rebalancing frictions
-// sit outside SOFR makes MATE run hot on its own live record and hands
-// MATE/MAET an artificial +2.0..+3.3 pt/yr advantage over RSST and Winton.
-// The target ETF's own ongoing fee (less the equity core donor's load) is
-// charged once in manActiveTrendStack.
+// and wintonBuild so Man Active Trend Enhanced does not get a +2.0..+3.3 pt/yr
+// fee-methodology edge over RSST and Winton. The target ETF's own ongoing fee
+// (less the equity core donor's load) is charged once in manActiveTrendStack.
+// This is conservative on the 2014-2023 AHLPX era (where AHLPX's 1.91%/yr TER
+// scaled by 1.25x/1.00x sits alongside the net ETF fee) and sits slightly
+// cool (-1.03 pt/yr, well inside 10.3% TE noise) on MATE's first live year.
+// Excess scaling inside rescaleExcess uses ^IRX while manActiveTrendStack
+// finances the overlay at usdOvernight (SOFR/FedFunds), leaving the small
+// bill-to-overnight spread as an unmodelled financing friction.
 func ahlOverlayBuild(f Fetcher, from time.Time, targetVol float64) (*marketdata.Series, error) {
 	cfg := mfConfig(ahlpxTargetVol, 0)
 	texture, err := tsmom("Man AHL Trend Core (daily texture)", cfg)(f, from)
@@ -3840,10 +3843,13 @@ func ahlOverlayBuild(f Fetcher, from time.Time, targetVol float64) (*marketdata.
 	}
 	// Graft live Man AHL Trend ETF (AHLT, 2023-08->) on top at its published
 	// target-volatility ratio (targetVol / 15%) when available.
-	if ahlt, aerr := f.Fetch("AHLT", from); aerr == nil && ahlt != nil && len(ahlt.Points) >= 30 {
-		if scaled, _, ok := rescaleExcess(ahlt, cash, targetVol/ahltTargetVol); ok {
-			base = Splice(scaled, base)
-		}
+	ahlt, aerr := f.Fetch("AHLT", from)
+	if aerr != nil || ahlt == nil || len(ahlt.Points) < 30 {
+		fmt.Fprintf(os.Stderr, "ahlOverlayBuild: AHLT unavailable (%v), AHLPX stands to the end\n", aerr)
+		return base, nil
+	}
+	if scaled, _, ok := rescaleExcess(ahlt, cash, targetVol/ahltTargetVol); ok {
+		base = Splice(scaled, base)
 	}
 	return base, nil
 }
@@ -3909,9 +3915,10 @@ func mateBuild(f Fetcher, from time.Time) (*marketdata.Series, error) {
 // UCITS ETF (IE000GZJ7UA4, MAET, launched 2026-10-22, 0.97%/yr TER): ~100%
 // unhedged MSCI World equity (implemented via MSCI World futures) plus ~100%
 // Man AHL Trend Core overlay (10% target vol across 26 liquid markets, hedged
-// to USD base). The equity core uses NY-close URTH (2012->, 0.24% TER)
-// extended back to 1969 by MSCI World Net TR + clean NY-close daily shape so
-// equity and overlay share the exact 16:00 NY clock.
+// to USD base; EUR French T-bill collateral assumed hedged back to USD). The
+// equity core uses NY-close URTH (2012->, 0.24% TER) extended back to 1969 by
+// MSCI World Net TR + clean NY-close daily shape so equity and overlay share
+// the exact 16:00 NY clock.
 func maetUSDRecipe() Recipe {
 	return Recipe{
 		ID:   "IE000GZJ7UA4",
