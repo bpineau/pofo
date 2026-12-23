@@ -505,6 +505,30 @@ func TestFetchYahooPenultimateNullClose(t *testing.T) {
 			wantRange1dHit: 0,
 		},
 		{
+			name:   "penultimate and last both null at open with regularMarketTime on penultimate day",
+			symbol: "SAP.DE",
+			historyBody: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","regularMarketPrice":187.48,"regularMarketTime":%d},`+
+				`"timestamp":[%d,%d,%d],"indicators":{"quote":[{"close":[190.16,null,null]}],"adjclose":[{"adjclose":[190.16,null,null]}]}}],"error":null}}`,
+				rmDec22, tsDec21, tsDec22, tsDec23),
+			range1dBody:    `{}`,
+			wantDates:      []time.Time{d(2026, 12, 21), d(2026, 12, 22)},
+			wantClose:      []float64{190.16, 187.48},
+			wantCcy:        "EUR",
+			wantRange1dHit: 0,
+		},
+		{
+			name:   "GBp penultimate and last both null at open normalized to GBP",
+			symbol: "ULVR.L",
+			historyBody: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"GBp","exchangeTimezoneName":"Europe/London","regularMarketPrice":5067,"regularMarketTime":%d},`+
+				`"timestamp":[%d,%d,%d],"indicators":{"quote":[{"close":[5015,null,null]}],"adjclose":[{"adjclose":[5015,null,null]}]}}],"error":null}}`,
+				rmDec22, tsDec21, tsDec22, tsDec23),
+			range1dBody:    `{}`,
+			wantDates:      []time.Time{d(2026, 12, 21), d(2026, 12, 22)},
+			wantClose:      []float64{50.15, 50.67},
+			wantCcy:        "GBP",
+			wantRange1dHit: 0,
+		},
+		{
 			name:   "populated penultimate bar makes zero extra requests",
 			symbol: "SAP.DE",
 			historyBody: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","regularMarketPrice":188.9,"regularMarketTime":%d},`+

@@ -204,13 +204,16 @@ func (c *Client) fetchYahoo(ctx context.Context, symbol string, from time.Time, 
 		}
 		s.Points = append(s.Points, Point{Date: day, Close: closeVal})
 	}
-	// Right after a venue opens, Yahoo appends today's bar and advances
-	// regularMarketTime to today while leaving the prior session's penultimate
-	// bar entirely null. Recover that session from range=1d chartPreviousClose
-	// unless a split (or, in adjusted view, an ex-dividend) occurred on the
-	// current session, which would leave chartPreviousClose unadjusted. On a
-	// holiday or zero-trade day whose bar is null, this carries forward the
-	// prior close, which is acceptable.
+	// Right after a venue opens, Yahoo appends today's bar while leaving the
+	// prior session's penultimate bar entirely null. Two states occur:
+	//   - before the first print arrives, both trailing bars are null and
+	//     meta.regularMarketTime is still on penDay (regularMarketPrice holds
+	//     penDay's close, zero extra requests);
+	//   - once trading prints arrive, regularMarketTime advances to lastDay
+	//     and range=1d meta.chartPreviousClose holds penDay's close.
+	// Both paths skip backfill when a split (or, in adjusted view, an
+	// ex-dividend) occurred on lastDay. On a holiday or zero-trade day whose
+	// bar is null, this carries forward the prior close, which is acceptable.
 	if !isCross && len(r.Timestamp) >= 2 && r.Meta.RegularMarketTime != nil {
 		pen := len(r.Timestamp) - 2
 		last := len(r.Timestamp) - 1
@@ -239,9 +242,16 @@ func (c *Client) fetchYahoo(ctx context.Context, symbol string, from time.Time, 
 					}
 				}
 			}
-			if !hasPen && !eventOnLast && penDay.Before(lastDay) && sessionDay(*r.Meta.RegularMarketTime, tz).Equal(lastDay) {
-				if prevClose, ok := c.fetchYahooPreviousClose(ctx, symbol, lastDay, tz); ok {
-					s.Points = append(s.Points, Point{Date: penDay, Close: prevClose})
+			if !hasPen && !eventOnLast && penDay.Before(lastDay) {
+				rmDay := sessionDay(*r.Meta.RegularMarketTime, tz)
+				lastDropped := closes[last] == nil || *closes[last] <= 0
+				switch {
+				case lastDropped && rmDay.Equal(penDay) && r.Meta.RegularMarketPrice != nil && *r.Meta.RegularMarketPrice > 0:
+					s.Points = append(s.Points, Point{Date: penDay, Close: *r.Meta.RegularMarketPrice})
+				case rmDay.Equal(lastDay):
+					if prevClose, ok := c.fetchYahooPreviousClose(ctx, symbol, lastDay, tz); ok {
+						s.Points = append(s.Points, Point{Date: penDay, Close: prevClose})
+					}
 				}
 			}
 		}
