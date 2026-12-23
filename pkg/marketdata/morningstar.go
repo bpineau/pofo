@@ -3,6 +3,7 @@ package marketdata
 import (
 	"context"
 	"encoding/json"
+	"encoding/xml"
 	"fmt"
 	"net/url"
 	"strings"
@@ -55,6 +56,14 @@ func (c *Client) fetchMorningstar(ctx context.Context, id string, res resolution
 	// COMPACTJSON: [[epoch_ms, value], …]. Errors come back as XML.
 	var rows [][]float64
 	if err := json.Unmarshal(body, &rows); err != nil {
+		var ex struct {
+			StatusCode    string `xml:"StatusCode"`
+			StatusMessage string `xml:"StatusMessage"`
+		}
+		if xml.Unmarshal(body, &ex) == nil && (ex.StatusCode != "" || ex.StatusMessage != "") {
+			return nil, fmt.Errorf("morningstar %s: status %s: %s",
+				res.Symbol, strings.TrimSpace(ex.StatusCode), strings.TrimSpace(ex.StatusMessage))
+		}
 		return nil, fmt.Errorf("unreadable morningstar response for %s", res.Symbol)
 	}
 	if len(rows) == 0 {

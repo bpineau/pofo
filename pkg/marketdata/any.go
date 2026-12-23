@@ -68,16 +68,16 @@ type QuoteOptions struct {
 // the point). When every id fails, the errors are joined so no cause is
 // masked.
 //
-// Liveness outranks id order, authority settles the rest. An ISIN can never
-// be a Yahoo symbol, so it answers through the daily-close path: taking the
-// first answer would hand back yesterday's close while the caller's own
-// ticker had a live market price one call away - the whole point of asking
-// for the latest. So a live answer wins immediately, and only if no id is
-// live does the most authoritative close win. That order matters both ways:
-// a ticker may resolve to a twin listing of the real instrument (an
-// EU-domiciled clone of a US fund, same currency, different price), and
-// preferring the first close keeps the authoritative id in charge whenever
-// freshness is not at stake.
+// Liveness outranks id order, authority settles the rest. An identifier whose
+// resolved source carries no live market field (a fund NAV, or a Yahoo line
+// without regularMarketPrice) answers through the daily-close path: taking the
+// first answer would hand back yesterday's close while a later listing had a
+// live market price one call away - the whole point of asking for the latest.
+// So the first live answer wins immediately, and only if no id is live does
+// the most authoritative close win. That order matters both ways: a ticker may
+// resolve to a twin listing of the real instrument (an EU-domiciled clone of a
+// US fund, same currency, different price), and preferring the first close
+// keeps the authoritative id in charge whenever freshness is not at stake.
 func (c *Client) LatestAny(ctx context.Context, ids []string, opt QuoteOptions) (*Quote, error) {
 	if len(ids) == 0 {
 		return nil, errors.New("LatestAny: no identifier")

@@ -3,6 +3,7 @@ package marketdata
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -61,6 +62,23 @@ func (c *Client) Latest(ctx context.Context, id string) (*Quote, error) {
 	return c.latest(ctx, id, false)
 }
 
+// yahooSpot fetches a live Yahoo quote for symbol, trying the extended-hours
+// endpoint first when extended is true and falling back to regular market spot.
+func (c *Client) yahooSpot(ctx context.Context, symbol string, extended bool) (*Quote, bool) {
+	if extended {
+		if q, ok := c.fetchYahooSpotExtended(ctx, symbol); ok {
+			return q, true
+		}
+		// The extended leg needs Yahoo's cookie+crumb pair and can fail
+		// where the plain chart call succeeds: fall through to it rather
+		// than lose the quote over the off-hours bonus.
+	}
+	if q, err := c.fetchYahooSpot(ctx, symbol); err == nil {
+		return q, true
+	}
+	return nil, false
+}
+
 // latest is Latest with the extended-hours switch QuoteOptions.ExtendedHours
 // and LatestBatchExtended flip. Only the live Yahoo leg reads it: a fund NAV,
 // a daily close and a nowcast have no session to report.
@@ -74,16 +92,10 @@ func (c *Client) latest(ctx context.Context, id string, extended bool) (*Quote, 
 			return &Quote{Price: last.Close, Time: last.Time, Currency: s.Currency, Symbol: s.Symbol, Source: "nowcast", Live: true}, nil
 		}
 	}
+	triedSymbol := ""
 	if symbol, ok := c.yahooSymbol(ctx, base); ok {
-		if extended {
-			if q, ok := c.fetchYahooSpotExtended(ctx, symbol); ok {
-				return q, nil
-			}
-			// The extended leg needs Yahoo's cookie+crumb pair and can fail
-			// where the plain chart call succeeds: fall through to it rather
-			// than lose the quote over the off-hours bonus.
-		}
-		if q, err := c.fetchYahooSpot(ctx, symbol); err == nil {
+		triedSymbol = symbol
+		if q, ok := c.yahooSpot(ctx, symbol, extended); ok {
 			return q, nil
 		}
 		// Spot unavailable (not covered, throttled, or missing field): fall
@@ -92,6 +104,15 @@ func (c *Client) latest(ctx context.Context, id string, extended bool) (*Quote, 
 	s, err := c.Fetch(ctx, base, latestFrom())
 	if err != nil {
 		return nil, err
+	}
+	// An unseen ISIN (or an uncatalogued ticker that needed a search, or any
+	// ISIN when CacheDir is empty) was not known to yahooSymbol before Fetch
+	// resolved it. Once Fetch settled on a Yahoo line, take its live spot so
+	// the first call matches every subsequent one.
+	if s.Source == "yahoo" && s.Symbol != "" && !strings.EqualFold(s.Symbol, triedSymbol) && !c.Offline && !cacheOnly(ctx) {
+		if q, ok := c.yahooSpot(ctx, s.Symbol, extended); ok {
+			return q, nil
+		}
 	}
 	last := s.Last()
 	if last.Date.IsZero() {

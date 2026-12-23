@@ -508,6 +508,45 @@ func TestMorningstarCurrency(t *testing.T) {
 	}
 }
 
+func TestFetchMorningstarXMLException(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+		want string
+	}{
+		{
+			name: "web service exception surfaces status code and message",
+			body: `<WebServiceException><StatusCode>102</StatusCode><StatusMessage>Authorization failed. Please contact webservice administrator.</StatusMessage></WebServiceException>`,
+			want: "status 102: Authorization failed",
+		},
+		{
+			name: "non-XML garbage keeps generic unreadable error",
+			body: `<html>502 Bad Gateway</html>`,
+			want: "unreadable morningstar response",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			mux := http.NewServeMux()
+			mux.HandleFunc("/api/rest.svc/timeseries_price/"+morningstarToken, func(w http.ResponseWriter, r *http.Request) {
+				fmt.Fprint(w, tc.body)
+			})
+			c, srv := newTestClient(t, t.TempDir(), mux)
+			defer srv.Close()
+
+			_, err := c.fetchMorningstar(context.Background(), "IE0000360275",
+				resolution{Source: "morningstar", Symbol: "F0GBR05B68", Currency: "EUR"},
+				time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("error = %v, want substring %q", err, tc.want)
+			}
+			if absent(err) {
+				t.Errorf("auth/parse failure must not be marked absent: %v", err)
+			}
+		})
+	}
+}
+
 func TestFetchTickerFallsBackToSearch(t *testing.T) {
 	// NTSG does not exist as such on Yahoo (404): the search-based resolution
 	// must find the European listing of the same ticker (NTSG.MI), preferring

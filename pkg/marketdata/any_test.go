@@ -161,9 +161,10 @@ func liveVsCloseMux(t *testing.T, resolved string, spot float64, at time.Time) *
 	return mux
 }
 
-// A live quote outranks id order: the ISIN comes first and answers, but only
-// with yesterday's close, while the ticker has a real market price. Taking
-// the first answer is what left a -20% session invisible for hours.
+// A live quote outranks id order: the ISIN comes first and answers, but its
+// resolved line carries no live regularMarketPrice, while the ticker has a real
+// market price. Taking the first answer is what left a -20% session invisible
+// for hours.
 func TestLatestAnyPrefersLiveOverEarlierClose(t *testing.T) {
 	at := time.Date(2024, 3, 1, 18, 0, 0, 0, time.UTC)
 	c, srv := newTestClient(t, t.TempDir(), liveVsCloseMux(t, "TWIN.US", 501.25, at))
@@ -175,6 +176,37 @@ func TestLatestAnyPrefersLiveOverEarlierClose(t *testing.T) {
 	}
 	if !q.Live || q.Price != 501.25 || q.Symbol != "LIVE" {
 		t.Fatalf("want the live ticker quote, got %+v", q)
+	}
+}
+
+// When both the ISIN and a later ticker carry a live spot (even with no disk
+// cache to persist resolutions), the first live id wins: authority order
+// decides between live quotes.
+func TestLatestAnyUnseenISINLiveWinsNoCache(t *testing.T) {
+	at := time.Date(2026, 12, 22, 16, 36, 54, 0, time.UTC)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/v1/finance/search", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `{"quotes":[{"symbol":"AUTH.DE","longname":"Authoritative","quoteType":"EQUITY"}]}`)
+	})
+	mux.HandleFunc("/v8/finance/chart/AUTH.DE", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("range") == "1d" {
+			fmt.Fprint(w, spotJSON("EUR", "Europe/Berlin", 187.48, at))
+			return
+		}
+		fmt.Fprint(w, chartJSONCcy("AUTH.DE", "EUR", testDays(200), linear(200, 50)))
+	})
+	mux.HandleFunc("/v8/finance/chart/ALT.PA", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, spotJSON("EUR", "Europe/Paris", 188.00, at))
+	})
+	c, srv := newTestClient(t, "", mux)
+	defer srv.Close()
+
+	q, err := c.LatestAny(t.Context(), []string{"DE0007164600", "ALT.PA"}, QuoteOptions{Currency: "EUR"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !q.Live || q.Symbol != "AUTH.DE" || q.Price != 187.48 {
+		t.Fatalf("want authoritative live ISIN quote on AUTH.DE, got %+v", q)
 	}
 }
 

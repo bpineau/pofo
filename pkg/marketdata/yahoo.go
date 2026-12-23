@@ -37,6 +37,23 @@ func (c *Client) yahooGet(ctx context.Context, base, path string) ([]byte, error
 	return body, err
 }
 
+// trailingYahooClose supplies the close of the final daily bar when Yahoo
+// leaves its close (or adjclose) array entry null while still publishing the
+// session's price elsewhere in the same response. For an adjusted view (!raw),
+// a non-null unadjusted close on the final bar is identical to the adjusted
+// one (no later corporate action exists to rescale it); failing that,
+// meta.regularMarketPrice applies when meta.regularMarketTime falls on the
+// exact same venue session day as the trailing bar.
+func trailingYahooClose(raw bool, quoteClose, regularPrice *float64, regularTime *int64, day time.Time, tz string) (float64, bool) {
+	if !raw && quoteClose != nil && *quoteClose > 0 {
+		return *quoteClose, true
+	}
+	if regularPrice != nil && *regularPrice > 0 && regularTime != nil && sessionDay(*regularTime, tz).Equal(day) {
+		return *regularPrice, true
+	}
+	return 0, false
+}
+
 // fetchYahoo downloads daily history from the Yahoo Finance chart API,
 // dividend events included. With raw it serves the unadjusted close column
 // (split-adjusted but not dividend-adjusted) instead of the default
@@ -52,11 +69,13 @@ func (c *Client) fetchYahoo(ctx context.Context, symbol string, from time.Time, 
 		Chart struct {
 			Result []struct {
 				Meta struct {
-					Currency             string `json:"currency"`
-					Symbol               string `json:"symbol"`
-					LongName             string `json:"longName"`
-					ShortName            string `json:"shortName"`
-					ExchangeTimezoneName string `json:"exchangeTimezoneName"`
+					Currency             string   `json:"currency"`
+					Symbol               string   `json:"symbol"`
+					LongName             string   `json:"longName"`
+					ShortName            string   `json:"shortName"`
+					ExchangeTimezoneName string   `json:"exchangeTimezoneName"`
+					RegularMarketPrice   *float64 `json:"regularMarketPrice"`
+					RegularMarketTime    *int64   `json:"regularMarketTime"`
 				} `json:"meta"`
 				Timestamp []int64 `json:"timestamp"`
 				Events    struct {
@@ -91,12 +110,16 @@ func (c *Client) fetchYahoo(ctx context.Context, symbol string, from time.Time, 
 	}
 	r := resp.Chart.Result[0]
 
+	var rawCloses []*float64
+	if len(r.Indicators.Quote) > 0 && len(r.Indicators.Quote[0].Close) == len(r.Timestamp) {
+		rawCloses = r.Indicators.Quote[0].Close
+	}
 	var closes []*float64
 	switch {
 	case !raw && len(r.Indicators.Adjclose) > 0 && len(r.Indicators.Adjclose[0].Adjclose) == len(r.Timestamp):
 		closes = r.Indicators.Adjclose[0].Adjclose
-	case len(r.Indicators.Quote) > 0 && len(r.Indicators.Quote[0].Close) == len(r.Timestamp):
-		closes = r.Indicators.Quote[0].Close
+	case rawCloses != nil:
+		closes = rawCloses
 	default:
 		return nil, fmt.Errorf("yahoo: no close series for %s", symbol)
 	}
@@ -112,20 +135,32 @@ func (c *Client) fetchYahoo(ctx context.Context, symbol string, from time.Time, 
 	tz := venueTimezone(symbol, r.Meta.ExchangeTimezoneName)
 	_, _, isCross := fxCross(symbol)
 	for i, ts := range r.Timestamp {
-		cl := closes[i]
-		if cl == nil || *cl <= 0 {
-			continue
-		}
 		day := sessionDay(ts, tz)
 		if isCross {
 			day = crossSessionDay(ts, r.Meta.ExchangeTimezoneName)
 		}
-		// Yahoo sometimes repeats the current day; keep the latest value.
-		if n := len(s.Points); n > 0 && s.Points[n-1].Date.Equal(day) {
-			s.Points[n-1].Close = *cl
+		var closeVal float64
+		if cl := closes[i]; cl != nil && *cl > 0 {
+			closeVal = *cl
+		} else if !isCross && i == len(r.Timestamp)-1 {
+			var qc *float64
+			if i < len(rawCloses) {
+				qc = rawCloses[i]
+			}
+			v, ok := trailingYahooClose(raw, qc, r.Meta.RegularMarketPrice, r.Meta.RegularMarketTime, day, tz)
+			if !ok {
+				continue
+			}
+			closeVal = v
+		} else {
 			continue
 		}
-		s.Points = append(s.Points, Point{Date: day, Close: *cl})
+		// Yahoo sometimes repeats the current day; keep the latest value.
+		if n := len(s.Points); n > 0 && s.Points[n-1].Date.Equal(day) {
+			s.Points[n-1].Close = closeVal
+			continue
+		}
+		s.Points = append(s.Points, Point{Date: day, Close: closeVal})
 	}
 	sort.Slice(s.Points, func(i, j int) bool { return s.Points[i].Date.Before(s.Points[j].Date) })
 	for _, ev := range r.Events.Dividends {
@@ -161,9 +196,11 @@ func (c *Client) fetchYahooOpenFactors(ctx context.Context, symbol string, from 
 		Chart struct {
 			Result []struct {
 				Meta struct {
-					Currency             string `json:"currency"`
-					Symbol               string `json:"symbol"`
-					ExchangeTimezoneName string `json:"exchangeTimezoneName"`
+					Currency             string   `json:"currency"`
+					Symbol               string   `json:"symbol"`
+					ExchangeTimezoneName string   `json:"exchangeTimezoneName"`
+					RegularMarketPrice   *float64 `json:"regularMarketPrice"`
+					RegularMarketTime    *int64   `json:"regularMarketTime"`
 				} `json:"meta"`
 				Timestamp  []int64 `json:"timestamp"`
 				Indicators struct {
@@ -198,12 +235,25 @@ func (c *Client) fetchYahooOpenFactors(ctx context.Context, symbol string, from 
 	// a hundredth on its way in (units.go), which would destroy a factor.
 	s := &Series{Symbol: symbol, Name: symbol + " open-to-close factor", Source: "yahoo"}
 	tz := venueTimezone(symbol, r.Meta.ExchangeTimezoneName)
+	_, _, isCross := fxCross(symbol)
 	for i, ts := range r.Timestamp {
-		if opens[i] == nil || closes[i] == nil || *opens[i] <= 0 || *closes[i] <= 0 {
+		if opens[i] == nil || *opens[i] <= 0 {
 			continue
 		}
 		day := sessionDay(ts, tz)
-		factor := *opens[i] / *closes[i]
+		var closeVal float64
+		if closes[i] != nil && *closes[i] > 0 {
+			closeVal = *closes[i]
+		} else if !isCross && i == len(r.Timestamp)-1 {
+			v, ok := trailingYahooClose(true, nil, r.Meta.RegularMarketPrice, r.Meta.RegularMarketTime, day, tz)
+			if !ok {
+				continue
+			}
+			closeVal = v
+		} else {
+			continue
+		}
+		factor := *opens[i] / closeVal
 		// Yahoo sometimes repeats the current day; keep the latest value.
 		if n := len(s.Points); n > 0 && s.Points[n-1].Date.Equal(day) {
 			s.Points[n-1].Close = factor

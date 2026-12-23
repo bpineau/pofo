@@ -231,3 +231,152 @@ func TestSearchPayloadEdges(t *testing.T) {
 		t.Errorf("candidates = %+v", got)
 	}
 }
+
+func TestFetchYahooTrailingNullClose(t *testing.T) {
+	// 2026-12-21 09:00 CET and 2026-12-22 09:00 CET; regularMarketTime 2026-12-22 17:36:54 CET.
+	const (
+		tsDec21 = 1797840000
+		tsDec22 = 1797926400
+		rmDec22 = 1797957414
+		rmDec23 = 1798015000
+	)
+	cases := []struct {
+		name      string
+		symbol    string
+		raw       bool
+		body      string
+		wantDates []time.Time
+		wantClose []float64
+		wantCcy   string
+	}{
+		{
+			name:   "trailing null close and adjclose filled from regularMarketPrice on same session day",
+			symbol: "SAP.DE",
+			body: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","regularMarketPrice":187.48,"regularMarketTime":%d},`+
+				`"timestamp":[%d,%d],"indicators":{"quote":[{"close":[190.16,null]}],"adjclose":[{"adjclose":[190.16,null]}]}}],"error":null}}`,
+				rmDec22, tsDec21, tsDec22),
+			wantDates: []time.Time{d(2026, 12, 21), d(2026, 12, 22)},
+			wantClose: []float64{190.16, 187.48},
+			wantCcy:   "EUR",
+		},
+		{
+			name:   "GBp trailing null filled from regularMarketPrice and normalized to GBP",
+			symbol: "ULVR.L",
+			body: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"GBp","exchangeTimezoneName":"Europe/London","regularMarketPrice":4550,"regularMarketTime":%d},`+
+				`"timestamp":[%d,%d],"indicators":{"quote":[{"close":[4500,null]}],"adjclose":[{"adjclose":[4500,null]}]}}],"error":null}}`,
+				rmDec22, tsDec21, tsDec22),
+			wantDates: []time.Time{d(2026, 12, 21), d(2026, 12, 22)},
+			wantClose: []float64{45.0, 45.5},
+			wantCcy:   "GBP",
+		},
+		{
+			name:   "trailing null adjclose falls back to non-null quote close",
+			symbol: "SPY",
+			body: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"USD","exchangeTimezoneName":"America/New_York"},`+
+				`"timestamp":[%d,%d],"indicators":{"quote":[{"close":[731.48,728.70]}],"adjclose":[{"adjclose":[731.48,null]}]}}],"error":null}}`,
+				tsDec21, tsDec22),
+			wantDates: []time.Time{d(2026, 12, 21), d(2026, 12, 22)},
+			wantClose: []float64{731.48, 728.70},
+			wantCcy:   "USD",
+		},
+		{
+			name:   "mismatched regularMarketTime day does not backfill trailing null",
+			symbol: "SAP.DE",
+			body: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","regularMarketPrice":187.48,"regularMarketTime":%d},`+
+				`"timestamp":[%d,%d],"indicators":{"quote":[{"close":[190.16,null]}],"adjclose":[{"adjclose":[190.16,null]}]}}],"error":null}}`,
+				rmDec23, tsDec21, tsDec22),
+			wantDates: []time.Time{d(2026, 12, 21)},
+			wantClose: []float64{190.16},
+			wantCcy:   "EUR",
+		},
+		{
+			name:   "interior null is not filled from regularMarketPrice",
+			symbol: "SAP.DE",
+			body: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","regularMarketPrice":187.48,"regularMarketTime":%d},`+
+				`"timestamp":[%d,%d,%d],"indicators":{"quote":[{"close":[190.16,null,188.0]}],"adjclose":[{"adjclose":[190.16,null,188.0]}]}}],"error":null}}`,
+				rmDec22, tsDec21, tsDec22, rmDec23),
+			wantDates: []time.Time{d(2026, 12, 21), d(2026, 12, 23)},
+			wantClose: []float64{190.16, 188.0},
+			wantCcy:   "EUR",
+		},
+		{
+			name:   "repeated same-session bars keep populated trailing bar (CBA.AX shape)",
+			symbol: "CBA.AX",
+			// 2026-12-22 23:00 UTC and 2026-12-23 05:15 UTC both fall on Sydney 2026-12-23.
+			body: `{"chart":{"result":[{"meta":{"currency":"AUD","exchangeTimezoneName":"Australia/Sydney","regularMarketPrice":152.5,"regularMarketTime":1798002900},` +
+				`"timestamp":[1797894000,1797980400,1798002900],"indicators":{"quote":[{"close":[150.0,null,152.5]}],"adjclose":[{"adjclose":[150.0,null,152.5]}]}}],"error":null}}`,
+			wantDates: []time.Time{d(2026, 12, 22), d(2026, 12, 23)},
+			wantClose: []float64{150.0, 152.5},
+			wantCcy:   "AUD",
+		},
+		{
+			name:   "currency cross trailing null is not filled from regularMarketPrice",
+			symbol: "EURUSD=X",
+			body: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"USD","exchangeTimezoneName":"Europe/London","regularMarketPrice":1.07,"regularMarketTime":%d},`+
+				`"timestamp":[%d,%d],"indicators":{"quote":[{"close":[1.068,null]}],"adjclose":[{"adjclose":[1.068,null]}]}}],"error":null}}`,
+				rmDec22, tsDec21, tsDec22),
+			wantDates: []time.Time{d(2026, 12, 21)},
+			wantClose: []float64{1.068},
+			wantCcy:   "USD",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := serveBody(t, tc.body)
+			s, err := c.fetchYahoo(context.Background(), tc.symbol, d(2026, 12, 1), tc.raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if s.Currency != tc.wantCcy {
+				t.Errorf("currency = %q, want %q", s.Currency, tc.wantCcy)
+			}
+			if len(s.Points) != len(tc.wantDates) {
+				t.Fatalf("points = %+v, want %d points", s.Points, len(tc.wantDates))
+			}
+			for i := range tc.wantDates {
+				if !s.Points[i].Date.Equal(tc.wantDates[i]) || s.Points[i].Close != tc.wantClose[i] {
+					t.Errorf("point[%d] = {%s, %v}, want {%s, %v}",
+						i, s.Points[i].Date.Format("2006-01-02"), s.Points[i].Close,
+						tc.wantDates[i].Format("2006-01-02"), tc.wantClose[i])
+				}
+			}
+		})
+	}
+}
+
+func TestFetchYahooOpenFactorsTrailingNullClose(t *testing.T) {
+	const (
+		tsDec21 = 1797840000
+		tsDec22 = 1797926400
+		rmDec22 = 1797957414
+		rmDec23 = 1798015000
+	)
+	// Same session day: open=189.22 and trailing null close filled by regularMarketPrice=187.48.
+	body := fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","regularMarketPrice":187.48,"regularMarketTime":%d},`+
+		`"timestamp":[%d,%d],"indicators":{"quote":[{"open":[187.38,189.22],"close":[190.16,null]}]}}],"error":null}}`,
+		rmDec22, tsDec21, tsDec22)
+	c := serveBody(t, body)
+	s, err := c.fetchYahooOpenFactors(context.Background(), "SAP.DE", d(2026, 12, 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Points) != 2 || !s.Points[1].Date.Equal(d(2026, 12, 22)) {
+		t.Fatalf("points = %+v, want 2 sessions through 2026-12-22", s.Points)
+	}
+	if want := 189.22 / 187.48; s.Points[1].Close != want {
+		t.Errorf("factor = %v, want %v", s.Points[1].Close, want)
+	}
+
+	// Mismatched regularMarketTime day must not fabricate a factor.
+	mismatch := fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","regularMarketPrice":187.48,"regularMarketTime":%d},`+
+		`"timestamp":[%d,%d],"indicators":{"quote":[{"open":[187.38,189.22],"close":[190.16,null]}]}}],"error":null}}`,
+		rmDec23, tsDec21, tsDec22)
+	c2 := serveBody(t, mismatch)
+	s2, err := c2.fetchYahooOpenFactors(context.Background(), "SAP.DE", d(2026, 12, 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s2.Points) != 1 || !s2.Points[0].Date.Equal(d(2026, 12, 21)) {
+		t.Fatalf("mismatched points = %+v, want only 2026-12-21", s2.Points)
+	}
+}
