@@ -64,6 +64,14 @@ func TestFundISINEmbeddedList(t *testing.T) {
 	if res, _ := catalogResolution("SPEA"); res.Source != "ft" || res.Xid != "990931048" {
 		t.Errorf("SPEA resolution: %+v", res)
 	}
+	// CSH is FR0010510800 (Amundi EUR Overnight Return); C3M is the separate
+	// Amundi 0-6M govt bond ETF FR0010754200 and must never alias FR0010510800.
+	if a, ok := Lookup("CSH"); !ok || a.ID != "FR0010510800" {
+		t.Errorf("Lookup(CSH) = %q, %v; want FR0010510800", a.ID, ok)
+	}
+	if a, ok := Lookup("C3M"); ok && a.ID == "FR0010510800" {
+		t.Errorf("Lookup(C3M) must not alias FR0010510800")
+	}
 }
 
 // TestFundTickersCSVIntegrity guarantees that every line of the embedded

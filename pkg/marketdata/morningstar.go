@@ -10,10 +10,12 @@ import (
 	"time"
 )
 
-// morningstarToken is the view id embedded in Morningstar's public chart
-// pages; it has been stable for years. It serves both the timeseries and the
-// screener. The screener once had its own view id (klr5zyak8x), which answers
-// 401 since the retirement of the national sites that embedded it.
+// morningstarToken is the view id previously embedded in Morningstar's public
+// chart pages, serving both the timeseries and the screener (after the old
+// screener view id klr5zyak8x stopped answering). In December 2026 Morningstar
+// revoked ok91jeenoo as well (HTTP 401 on screener, XML StatusCode 102 on
+// timeseries); NewClient leaves MorningstarBase empty to unplug the source
+// while keeping the client code and tests ready for a future public view id.
 const morningstarToken = "ok91jeenoo"
 
 // morningstarUniverses are the two screener universes worth searching: open
@@ -42,6 +44,9 @@ const morningstarIDSuffix = "]2]1]"
 // is requested explicitly from the resolution. The chart's default display currency
 // can differ from the listing currency.
 func (c *Client) fetchMorningstar(ctx context.Context, id string, res resolution, from time.Time) (*Series, error) {
+	if c.MorningstarBase == "" {
+		return nil, fmt.Errorf("morningstar: disabled")
+	}
 	u := fmt.Sprintf("%s/api/rest.svc/timeseries_price/%s?id=%s&idtype=Morningstar&frequency=daily&startDate=%s&outputType=COMPACTJSON",
 		c.MorningstarBase, morningstarToken,
 		url.QueryEscape(res.Symbol+morningstarIDSuffix), from.Format("2006-01-02"))
@@ -107,6 +112,9 @@ type morningstarRow struct {
 // A row whose ISIN is the query itself wins over a mere full-text hit, so an
 // ISIN lookup never adopts a same-family class quoted in another currency.
 func (c *Client) morningstarSearch(ctx context.Context, query string) (resolution, error) {
+	if c.MorningstarBase == "" {
+		return resolution{}, fmt.Errorf("morningstar: disabled")
+	}
 	u := fmt.Sprintf("%s/api/rest.svc/%s/security/screener?page=1&pageSize=10&outputType=json&universeIds=%s&securityDataPoints=%s&term=%s",
 		c.MorningstarBase, morningstarToken,
 		url.QueryEscape(morningstarUniverses),

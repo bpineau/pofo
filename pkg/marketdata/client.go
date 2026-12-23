@@ -39,8 +39,8 @@ type Client struct {
 	StooqBase       string // Stooq CSV download
 	FTBase          string // Financial Times markets data (fund NAVs)
 	JustETFBase     string // justETF profiles (TERs)
-	BoursoramaBase  string // Boursorama search (Morningstar id fallback)
-	MorningstarBase string // Morningstar screener and NAV histories
+	BoursoramaBase  string // Boursorama search (Morningstar id fallback; unused while MorningstarBase is empty)
+	MorningstarBase string // Morningstar screener and NAV histories ("" disables Morningstar; disabled by default)
 	IMGPBase        string // iM Global Partner official share-class NAVs
 	EurostatBase    string // Eurostat API (^HICP-<geo>)
 	FredBase        string // FRED CSV download (^CPI-US, dollar rates)
@@ -121,7 +121,7 @@ func NewClient(cacheDir string) *Client {
 		FTBase:          "https://markets.ft.com",
 		JustETFBase:     "https://www.justetf.com",
 		BoursoramaBase:  "https://www.boursorama.com",
-		MorningstarBase: "https://lt.morningstar.com",
+		MorningstarBase: "", // disabled: public view id ok91jeenoo revoked (401 / XML 102); restore "https://lt.morningstar.com" once a new public view id is found
 		IMGPBase:        "https://www.imgp.com",
 		EurostatBase:    "https://ec.europa.eu",
 		FredBase:        "https://fred.stlouisfed.org",
@@ -217,7 +217,7 @@ func (spec fetchSpec) currencyOK(currency string) bool {
 // with Stooq as fallback, then through the same search-based resolution as
 // ISINs when no direct quote exists (typically European listings needing an
 // exchange suffix). An ISIN is resolved via the Yahoo search API, then the
-// Financial Times, then Morningstar.
+// Financial Times (and Morningstar when MorningstarBase is set).
 //
 // Memoized reads return a shallow Series copy sharing capacity-clipped
 // read-only slices (Points, Dividends, Junctions, Warnings) with the client's
@@ -622,8 +622,9 @@ func (v *searchVerdict) note(err error) { v.absentOnly = v.absentOnly && absent(
 // resolveBest tries every known source for an identifier (ISIN or unknown
 // ticker) and returns the series with the deepest usable history: each Yahoo
 // search candidate (same-ticker listings and fund entries first), then the
-// Financial Times when years remain uncovered, then a Morningstar fund id
-// obtained from Boursorama as a last resort. When the identifier is a
+// Financial Times when years remain uncovered, then (when MorningstarBase is
+// non-empty) a Morningstar fund id from its screener or Boursorama as a last
+// resort. When the identifier is a
 // catalogued asset, candidates quoted in the record's own currency beat
 // deeper cross-currency listings (fetchSpec.preferCurrency). All three fallbacks are
 // full-text searches: a name-like query that does not match a candidate's
@@ -794,7 +795,7 @@ func (c *Client) resolveBest(ctx context.Context, query string, from time.Time, 
 	// full-text search with a fund identifier of its own, which can never be
 	// a listing of the queried ticker: under exact-only resolution there is
 	// nothing it could legitimately contribute to a ticker query.
-	if s, _ := preferred(); !goodFor(s, from) && !(spec.exactOnly && preferBase != "") {
+	if s, _ := preferred(); c.MorningstarBase != "" && !goodFor(s, from) && !(spec.exactOnly && preferBase != "") {
 		res, msFailures, msAbsent := c.morningstarResolution(ctx, query, preferBase)
 		failures = append(failures, msFailures...)
 		verdict.absentOnly = verdict.absentOnly && msAbsent
@@ -1147,9 +1148,13 @@ func (c *Client) staleFallback(ctx context.Context, cacheID, embedID string, fro
 // historyFT returns the daily history of an FT-resolved instrument, cached
 // under the FT source and the original identifier.
 func (c *Client) historyFT(ctx context.Context, id string, res resolution, from time.Time, raw bool) (*Series, error) {
-	return c.cachedHistory(ctx, "ft", id, from, raw, func() (*Series, error) {
+	s, err := c.cachedHistory(ctx, "ft", id, from, raw, func() (*Series, error) {
 		return c.fetchFT(ctx, id, res, from)
 	})
+	if err == nil && s != nil {
+		trimMWRDPredecessor(s)
+	}
+	return s, err
 }
 
 // historyMS returns the daily history of a Morningstar-resolved fund, cached

@@ -128,7 +128,7 @@ pofo reads two kinds of data.
 | Kind | What it is | Network |
 |---|---|---|
 | Bundled | long reference series (the S&P 500 since 1871, Treasury yields and total returns, gold, MSCI indices, trend and cash references) and a reconstructed past for young funds | never |
-| Quotes | real daily prices from public sources (Yahoo Finance, Financial Times, Morningstar, Stooq, the ECB), by ticker, ISIN or alias | once, then cached |
+| Quotes | real daily prices from public sources (Yahoo Finance, Financial Times, Stooq, the ECB), by ticker, ISIN or alias | once, then cached |
 
 `./pofo -dump list` names every bundled series. Add `-offline` to any command
 to forbid downloads: the cache and the bundle then answer, and anything else

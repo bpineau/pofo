@@ -97,6 +97,24 @@ func repairNasdaqETFUnits(s *Series) {
 	}
 }
 
+// mwrdInception is the launch date of IE000BI8OT95 (Amundi Core MSCI World
+// UCITS ETF Acc). FT's MWRD:PAR listing carries the merged Luxembourg
+// predecessor (LU1781541179) back to 2016-11-17 under the reused MWRD ticker;
+// trimming before mwrdInception keeps the series strictly to IE000BI8OT95's
+// own history (and avoids a 2017 predecessor gap).
+var mwrdInception = time.Date(2024, 1, 17, 0, 0, 0, 0, time.UTC)
+
+func trimMWRDPredecessor(s *Series) {
+	if s.Source != "ft" || s.Symbol != "IE000BI8OT95" || len(s.Points) == 0 || !s.Points[0].Date.Before(mwrdInception) {
+		return
+	}
+	i := 0
+	for i < len(s.Points) && s.Points[i].Date.Before(mwrdInception) {
+		i++
+	}
+	s.Points = s.Points[i:]
+}
+
 // scaleBreakFactor is the minimum adjacent jump (>= this, or <= its reciprocal)
 // treated as a denomination break rather than a real move. 8x in a single day of
 // a split-adjusted close is not a market move or a residual split (Yahoo already

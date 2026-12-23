@@ -547,6 +547,151 @@ func TestFetchMorningstarXMLException(t *testing.T) {
 	}
 }
 
+func TestMorningstarDisabledByDefault(t *testing.T) {
+	if got := NewClient("").MorningstarBase; got != "" {
+		t.Fatalf("NewClient().MorningstarBase = %q, want empty (disabled by default)", got)
+	}
+
+	t.Run("unknown ISIN skips morningstar and boursorama and returns ErrUnknownIdentifier", func(t *testing.T) {
+		mux := http.NewServeMux()
+		mux.HandleFunc("/v1/finance/search", func(w http.ResponseWriter, r *http.Request) {
+			fmt.Fprint(w, `{"quotes":[]}`)
+		})
+		mux.HandleFunc("/data/searchapi/searchsecurities", func(w http.ResponseWriter, r *http.Request) {
+			fmt.Fprint(w, `{"data":{"security":[]}}`)
+		})
+		mux.HandleFunc("/recherche/ajax", func(w http.ResponseWriter, r *http.Request) {
+			t.Error("boursorama must not be called when MorningstarBase is empty")
+		})
+		mux.HandleFunc("/api/rest.svc/", func(w http.ResponseWriter, r *http.Request) {
+			t.Error("morningstar must not be called when MorningstarBase is empty")
+		})
+		c, srv := newTestClient(t, t.TempDir(), mux)
+		defer srv.Close()
+		c.MorningstarBase = ""
+
+		_, err := c.Fetch(context.Background(), "US0378331005", from2020())
+		if !errors.Is(err, ErrUnknownIdentifier) {
+			t.Fatalf("err = %v, want ErrUnknownIdentifier", err)
+		}
+	})
+
+	t.Run("legacy cached morningstar resolution keeps stale cached prices with warning", func(t *testing.T) {
+		dir := t.TempDir()
+		days := testDays(70)
+		mux := http.NewServeMux()
+		mux.HandleFunc("/v1/finance/search", func(w http.ResponseWriter, r *http.Request) {
+			fmt.Fprint(w, `{"quotes":[]}`)
+		})
+		mux.HandleFunc("/data/searchapi/searchsecurities", func(w http.ResponseWriter, r *http.Request) {
+			fmt.Fprint(w, `{"data":{"security":[]}}`)
+		})
+		c, srv := newTestClient(t, dir, mux)
+		defer srv.Close()
+		c.MorningstarBase = ""
+		c.MaxAge = time.Hour
+
+		const isin = "US0378331005"
+		c.saveResolution(isin, resolution{Source: "morningstar", Symbol: "F00000TEST", Name: "Legacy Fund", Currency: "EUR"})
+		seed := &Series{Symbol: isin, Name: "Legacy Fund", Currency: "EUR", Source: "morningstar"}
+		for i, d := range days {
+			seed.Points = append(seed.Points, Point{Date: d, Close: 100 + float64(i)})
+		}
+		c.saveCacheAs(sourceCacheID("morningstar", isin, false), seed, days[0])
+		// Backdate fetched_at so the cache is expired and triggers a refresh attempt.
+		path := c.cachePath(sourceCacheID("morningstar", isin, false))
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var cf cacheFile
+		if err := json.Unmarshal(raw, &cf); err != nil {
+			t.Fatal(err)
+		}
+		cf.FetchedAt = time.Now().Add(-48 * time.Hour)
+		updated, _ := json.Marshal(cf)
+		if err := os.WriteFile(path, updated, 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		s, err := c.Fetch(context.Background(), isin, days[0])
+		if err != nil {
+			t.Fatalf("stale morningstar cache should survive while disabled: %v", err)
+		}
+		if s.Source != "morningstar" || len(s.Points) != len(days) {
+			t.Fatalf("got %+v (%d pts), want cached morningstar series", s, len(s.Points))
+		}
+		joined := strings.Join(s.Warnings, "\n")
+		if !strings.Contains(joined, "keeping cached data") {
+			t.Errorf("expected stale-cache warning, got %v", s.Warnings)
+		}
+	})
+
+	t.Run("legacy cached morningstar resolution without price cache re-resolves via FT", func(t *testing.T) {
+		dir := t.TempDir()
+		days := testDays(70)
+		mux := http.NewServeMux()
+		mux.HandleFunc("/v1/finance/search", func(w http.ResponseWriter, r *http.Request) {
+			fmt.Fprint(w, `{"quotes":[]}`)
+		})
+		mux.HandleFunc("/data/searchapi/searchsecurities", func(w http.ResponseWriter, r *http.Request) {
+			fmt.Fprint(w, `{"data":{"security":[{"name":"Recovered Fund","symbol":"US0378331005:EUR","xid":"9999"}]}}`)
+		})
+		mux.HandleFunc("/data/chartapi/series", func(w http.ResponseWriter, r *http.Request) {
+			fmt.Fprint(w, ftSeriesJSON(days, 50))
+		})
+		c, srv := newTestClient(t, dir, mux)
+		defer srv.Close()
+		c.MorningstarBase = ""
+
+		const isin = "US0378331005"
+		c.saveResolution(isin, resolution{Source: "morningstar", Symbol: "F00000TEST", Name: "Legacy Fund", Currency: "EUR"})
+
+		s, err := c.Fetch(context.Background(), isin, days[0])
+		if err != nil {
+			t.Fatalf("re-resolution via FT failed: %v", err)
+		}
+		if s.Source != "ft" || len(s.Points) != len(days) {
+			t.Fatalf("got source=%q (%d pts), want ft", s.Source, len(s.Points))
+		}
+	})
+}
+
+func TestTrimMWRDPredecessor(t *testing.T) {
+	days := []time.Time{
+		time.Date(2016, 11, 17, 0, 0, 0, 0, time.UTC),
+		time.Date(2024, 1, 16, 0, 0, 0, 0, time.UTC),
+		time.Date(2024, 1, 17, 0, 0, 0, 0, time.UTC),
+		time.Date(2024, 1, 18, 0, 0, 0, 0, time.UTC),
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/data/chartapi/series", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, ftSeriesJSON(days, 100))
+	})
+	c, srv := newTestClient(t, t.TempDir(), mux)
+	defer srv.Close()
+
+	s, err := c.historyFT(context.Background(), "IE000BI8OT95",
+		resolution{Source: "ft", Symbol: "MWRD", Xid: "101937627", Currency: "EUR"},
+		time.Date(2016, 1, 1, 0, 0, 0, 0, time.UTC), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Points) != 2 || !s.Points[0].Date.Equal(mwrdInception) {
+		t.Fatalf("IE000BI8OT95 points = %+v, want trimmed to 2024-01-17..", s.Points)
+	}
+	// Other FT assets must not be trimmed.
+	other, err := c.historyFT(context.Background(), "FR0012336683",
+		resolution{Source: "ft", Symbol: "FR0012336683", Xid: "535647031", Currency: "EUR"},
+		time.Date(2016, 1, 1, 0, 0, 0, 0, time.UTC), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(other.Points) != 4 {
+		t.Fatalf("other FT asset trimmed unexpectedly: %+v", other.Points)
+	}
+}
+
 func TestFetchTickerFallsBackToSearch(t *testing.T) {
 	// NTSG does not exist as such on Yahoo (404): the search-based resolution
 	// must find the European listing of the same ticker (NTSG.MI), preferring

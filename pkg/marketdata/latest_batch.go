@@ -15,7 +15,7 @@ const yahooQuoteBatchMax = 50
 
 // LatestBatch returns the freshest available price of each id: one batched
 // Yahoo quote call for the Yahoo-quoted ids, then the per-id Latest fallback
-// (FT/Morningstar NAV, Stooq, cache…) for the rest and for anything the
+// (FT NAV, Stooq, cache…) for the rest and for anything the
 // batch did not return. Ids no source can serve are absent from the result;
 // the call never fails as a whole. Like Latest, a closed market still yields
 // a Live quote: the regular session's last price, timed at the close.

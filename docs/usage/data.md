@@ -9,7 +9,7 @@ past, and how to check any of it.
 | | Quotes | Bundled data |
 |---|---|---|
 | What | real daily prices of funds, stocks, indices, currencies | long reference series and reconstructed histories |
-| From | Yahoo Finance, Financial Times, Morningstar, Stooq, the ECB, Eurostat, FRED | embedded in the binary and the Go module at build time |
+| From | Yahoo Finance, Financial Times, Stooq, the ECB, Eurostat, FRED | embedded in the binary and the Go module at build time |
 | Network | downloaded once, then cached | never |
 | Listed by | `pofo -verify-data`, the catalog | `pofo -dump list` |
 

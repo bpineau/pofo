@@ -38,9 +38,9 @@ func latestFrom() time.Time { return time.Now().AddDate(-1, 0, 0) }
 
 // Latest returns the freshest available price for an identifier: the live
 // Yahoo market price when the instrument is Yahoo-quoted, otherwise the last
-// daily close, which for an FT or Morningstar fund is its latest NAV. A "SIM"
-// suffix is ignored (see SplitSim): simulated history never changes the
-// current price.
+// daily close, which for an FT (or Morningstar, when enabled) fund is its
+// latest NAV. A "SIM" suffix is ignored (see SplitSim): simulated history never
+// changes the current price.
 //
 // Latest degrades gracefully rather than failing. A spot request Yahoo cannot
 // serve (outage, throttling past the built-in retries and the query1/query2
@@ -48,7 +48,7 @@ func latestFrom() time.Time { return time.Now().AddDate(-1, 0, 0) }
 // inherits the whole Fetch resilience: the Stooq fallback for US tickers,
 // major indices and major currency crosses, the ECB reference rates for a
 // currency cross, CBOE for ^VIX, re-resolution through the Financial Times
-// and Morningstar,
+// (and Morningstar when enabled),
 // and the on-disk cache, whose stale data still answers when every source is
 // unreachable. Quote.Live, Quote.Time and Quote.Source report what the caller
 // actually got.

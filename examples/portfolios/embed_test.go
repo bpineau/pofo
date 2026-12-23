@@ -52,19 +52,6 @@ func TestList(t *testing.T) {
 			t.Error("coffeehouse-schultheis.Blurb empty, want the part after the -- separator")
 		}
 	}
-
-	// predictis.txt used to open on a raw holdings line; it now carries a
-	// prose title line above the holdings, which must be surfaced.
-	if predictis, ok := byName["predictis"]; !ok {
-		t.Fatal("predictis missing")
-	} else {
-		if predictis.Title != "Predictis" {
-			t.Errorf("predictis.Title = %q, want %q", predictis.Title, "Predictis")
-		}
-		if predictis.Blurb == "" {
-			t.Error("predictis.Blurb empty, want the part after the -- separator")
-		}
-	}
 }
 
 // TestTitleFromLine covers the pure first-line parser directly, including the

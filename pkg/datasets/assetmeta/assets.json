@@ -288,8 +288,9 @@
     "name": "Xetra-Gold",
     "ucits": false,
     "eu_retail": true,
-    "source": "morningstar",
-    "symbol": "0P0000H1LS",
+    "source": "ft",
+    "symbol": "4GLD",
+    "xid": "9895705",
     "currency": "EUR",
     "fees": 0,
     "asset_class": "gold",
@@ -300,12 +301,12 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1,
-    "notes": "German-law physical gold ETC (Xetra-Gold, 4GLD); EUR trading currency with unhedged USD gold exposure; largest European gold ETC. justETF lists a 0.00% TER (2026-09); launch 2007-11-27 per justETF",
+    "notes": "German-law physical gold ETC (Xetra-Gold, 4GLD); EUR trading currency with unhedged USD gold exposure; largest European gold ETC. justETF lists a 0.00% TER (2026-09); launch 2007-11-27 per justETF. Quoted via FT Frankfurt (4GLD:FRA:EUR, from 2008-01-03) for depth over Xetra (from 2017-06); across 2,411 shared sessions the two FT lines differ by 0.14% median (0.63% p95, 2.37% max).",
     "confidence": "high",
     "sources": [
       "https://www.xetra-gold.com/en/",
       "https://www.justetf.com/en/etf-profile.html?isin=DE000A0S9GB0",
-      "https://lt.morningstar.com/api/rest.svc/timeseries_price/ok91jeenoo?id=0P0000H1LS%5D2%5D1%5D&idtype=Morningstar&frequency=daily&startDate=2007-11-27&outputType=COMPACTJSON&currencyId=EUR"
+      "https://markets.ft.com/data/etfs/tearsheet/summary?s=4GLD:FRA:EUR"
     ],
     "as_of": "2026-09",
     "since": "2007-11-27"
@@ -508,13 +509,14 @@
     "id": "FR0010510800",
     "isin": "FR0010510800",
     "aliases": [
-      "C3M"
+      "CSH"
     ],
     "name": "Amundi EUR Overnight Return UCITS ETF Acc",
     "ucits": true,
     "eu_retail": true,
-    "source": "morningstar",
-    "symbol": "0P00016SE1",
+    "source": "ft",
+    "symbol": "CSH",
+    "xid": "8723113",
     "currency": "EUR",
     "fees": 0.1,
     "asset_class": "money-market",
@@ -525,12 +527,12 @@
     "sectors": null,
     "distribution": "accumulating",
     "leverage": 1.0,
-    "notes": "EUR cash-equivalent. Amundi dates the share class and its first NAV to 2007-09-13. The EUR price series begins at the first NAV. The October 2026 factsheet reports the overnight benchmark and omits effective duration.",
+    "notes": "EUR cash-equivalent (ticker CSH on Euronext Paris; C3M is the separate Amundi 0-6M govt bond ETF FR0010754200). Amundi dates the share class and its first NAV to 2007-09-13. Quoted via FT Paris (CSH:PAR:EUR, from 2007-09-27); exchange prints carry ~0.94%/yr annualized volatility (including +/-1.3% prints in Feb/Apr 2014) versus ~0.14%/yr for clean NAVs. The October 2026 factsheet reports the overnight benchmark and omits effective duration.",
     "confidence": "high",
     "sources": [
       "https://www.amundietf.fr/pdfDocuments/monthly-factsheet/FR0010510800/FRA/FRA/INSTITUTIONNEL/ETF",
       "https://www.justetf.com/en/etf-profile.html?isin=FR0010510800",
-      "https://lt.morningstar.com/api/rest.svc/timeseries_price/ok91jeenoo?id=0P00016SE1%5D2%5D1%5D&idtype=Morningstar&frequency=daily&startDate=2007-09-13&outputType=COMPACTJSON&currencyId=EUR"
+      "https://markets.ft.com/data/etfs/tearsheet/summary?s=CSH:PAR:EUR"
     ],
     "since": "2007-09-13",
     "as_of": "2026-10"
@@ -779,8 +781,9 @@
     "name": "Amundi Actions Or PC",
     "ucits": true,
     "eu_retail": true,
-    "source": "morningstar",
-    "symbol": "F00000VUSH",
+    "source": "ft",
+    "symbol": "FR0012336683",
+    "xid": "535647031",
     "currency": "EUR",
     "fees": 1.7,
     "asset_class": "equity",
@@ -803,8 +806,7 @@
     "sources": [
       "https://funds360.fefundinfo.com/opcvm/fiche/amundi-actions-or-part-p-c",
       "https://markets.ft.com/data/funds/tearsheet/summary?s=FR0012336683:EUR",
-      "https://markets.ft.com/data/funds/tearsheet/holdings?s=FR0012336683:EUR",
-      "https://lt.morningstar.com/api/rest.svc/timeseries_price/ok91jeenoo?id=F00000VUSH%5D2%5D1%5D&idtype=Morningstar&frequency=daily&startDate=2015-04-27&outputType=COMPACTJSON&currencyId=EUR"
+      "https://markets.ft.com/data/funds/tearsheet/holdings?s=FR0012336683:EUR"
     ],
     "as_of": "2026-10",
     "since": "2015-04-27"
@@ -7780,8 +7782,9 @@
     "name": "Amundi Core MSCI World UCITS ETF Acc",
     "ucits": true,
     "eu_retail": true,
-    "source": "morningstar",
-    "symbol": "0P0001SADA",
+    "source": "ft",
+    "symbol": "MWRD",
+    "xid": "101937627",
     "currency": "EUR",
     "fees": 0.12,
     "asset_class": "equity",
@@ -7817,14 +7820,14 @@
     },
     "distribution": "accumulating",
     "leverage": 1,
-    "notes": "Low-cost (0.12%) full-physical MSCI World; Amundi; Irish domicile; launched Jan 2024. Country and sector weights use iShares MSCI World ETF holdings as a proxy for the index.",
+    "notes": "Low-cost (0.12%) full-physical MSCI World; Amundi; Irish domicile; launched Jan 2024. Quoted via FT Paris (MWRD:PAR:EUR) and trimmed at 2024-01-17 to drop the merged Luxembourg predecessor (LU1781541179) FT serves under the reused MWRD ticker. Country and sector weights use iShares MSCI World ETF holdings as a proxy for the index.",
     "confidence": "high",
     "sources": [
       "https://www.justetf.com/en/etf-profile.html?isin=IE000BI8OT95",
       "https://www.ishares.com/us/products/239696/ishares-msci-world-etf",
       "https://www.ishares.com/ch/professionals/en/products/251882/ishares-msci-world-ucits-etf-acc-fund",
       "https://www.ishares.com/ch/professionals/en/products/239696/ishares-msci-world-etf",
-      "https://lt.morningstar.com/api/rest.svc/timeseries_price/ok91jeenoo?id=0P0001SADA%5D2%5D1%5D&idtype=Morningstar&frequency=daily&startDate=2024-01-17&outputType=COMPACTJSON&currencyId=EUR"
+      "https://markets.ft.com/data/etfs/tearsheet/summary?s=MWRD:PAR:EUR"
     ],
     "as_of": "2026-12",
     "since": "2024-01-17"
@@ -11061,8 +11064,9 @@
     "name": "Solidum Cat Bond Fund EUR R acc hedged",
     "ucits": true,
     "eu_retail": true,
-    "source": "morningstar",
-    "symbol": "F000002YG9",
+    "source": "ft",
+    "symbol": "LI0049587301",
+    "xid": "535694099",
     "currency": "EUR",
     "fees": 1.09,
     "asset_class": "insurance-linked",
@@ -11078,7 +11082,6 @@
     "sources": [
       "https://markets.ft.com/data/funds/tearsheet/summary?s=LI0049587301:EUR",
       "https://www.solidum-partners.ch/",
-      "https://lt.morningstar.com/api/rest.svc/timeseries_price/ok91jeenoo?id=F000002YG9%5D2%5D1%5D&idtype=Morningstar&frequency=daily&startDate=2009-09-30&outputType=COMPACTJSON&currencyId=EUR",
       "https://www.ifm.li/files/funddocuments/20261204/MR_en_LI-DE-AT-CH_LI0049587301_2026-11-27.pdf"
     ],
     "since": "2009-09-30",
@@ -11098,8 +11101,9 @@
     "name": "GAM Swiss Re Cat Bond Ordinary EUR Acc Hedged",
     "ucits": true,
     "eu_retail": true,
-    "source": "morningstar",
-    "symbol": "F00000NMKO",
+    "source": "ft",
+    "symbol": "IE00B3Q8M574",
+    "xid": "39618157",
     "currency": "EUR",
     "fees": 1.45,
     "asset_class": "insurance-linked",
@@ -11114,7 +11118,6 @@
     "confidence": "medium",
     "sources": [
       "https://markets.ft.com/data/funds/tearsheet/summary?s=IE00B3Q8M574:EUR",
-      "https://lt.morningstar.com/api/rest.svc/timeseries_price/ok91jeenoo?id=F00000NMKO%5D2%5D1%5D&idtype=Morningstar&frequency=daily&startDate=2011-10-31&outputType=COMPACTJSON&currencyId=EUR",
       "https://dl.avl-investmentfonds.de/fds/IE00B3Q8M574-KID-EN-20261113.pdf",
       "https://www.swissfunddata.ch/sfdpub/docs/fsm-3241_78_02-20251031-en.pdf"
     ],

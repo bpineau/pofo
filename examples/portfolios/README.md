@@ -192,10 +192,7 @@ pocket matched to a real-euro liability. Compare the stages side by side:
 - `global-dividend-income`: a diversified income core for a gentle drawdown.
 - `yield-shield-decumulation`: income-tilted, drawn at 4 %/yr (`#meta withdraw`).
 
-## Optimizer and foil
+## Optimizer
 
 - `optimized-constrained`: the worked example of bounds, limits and a
   held-out `train:` window (see "Using the optimizers" above).
-- `predictis`: the odd one out, a real French assurance-vie unit-linked
-  allocation, kept as a foil for the builds above (a bond core plus thematic
-  satellites, fitted to the previous few years' winners).

@@ -152,10 +152,10 @@
 //     datasets.Catalog), which makes common assets deterministic and
 //     independent of search engines;
 //  4. otherwise, a multi-source resolution: every candidate from the Yahoo
-//     search ("fund" entries first), then the Financial Times, then a
-//     Morningstar identifier, looked up in Morningstar's own fund screener
-//     and, failing that, in Boursorama's search; the series with the
-//     deepest history wins, and the resolution is cached.
+//     search ("fund" entries first), then the Financial Times (and, when
+//     Client.MorningstarBase is explicitly configured, a Morningstar
+//     identifier looked up in Morningstar's screener or Boursorama's search);
+//     the series with the deepest history wins, and the resolution is cached.
 //
 // An index symbol ("^GSPC", "^BCOM") never reaches step 4 as a name: its
 // fallback keeps only listings of the symbol itself (as
@@ -196,7 +196,8 @@
 // serves a null bar now and then, which would otherwise forward-fill the
 // day before's rate onto every asset of that currency), CBOE
 // (fallback for ^VIX, full official history since 1990), Financial
-// Times and Morningstar (NAVs of European funds), iM Global Partner (issuer
+// Times (NAVs of European funds; Morningstar is kept in the client but
+// disabled by default until a public view id is available), iM Global Partner (issuer
 // NAVs), and the airfund.io delivery API (the official daily NAV behind a French employee-savings fund's page,
 // catalog source "airfund": such a fund has no ISIN and no listing, and its
 // bundled refdata NAV snapshot answers offline). Downloads are cached on
@@ -355,12 +356,12 @@
 // Client.Latest returns the most recent price of an instrument as a Quote: the
 // live Yahoo regular-market price (Quote.Live true) when the instrument is
 // Yahoo-quoted, otherwise the last daily close (Quote.Live false), which for an
-// FT or Morningstar fund is its latest NAV; a fund with a nowcast_proxy quotes
+// FT (or Morningstar, when enabled) fund is its latest NAV; a fund with a nowcast_proxy quotes
 // the last tick of its estimated intraday path (Quote.Live true, Source
 // "nowcast"), or its last published NAV when the proxy is unreachable. Like Intraday the live path is
 // stateless, so a caller valuing a portfolio repeatedly keeps its own
 // short-TTL cache; the fallback inherits the whole Fetch resilience (Stooq,
-// FT/Morningstar re-resolution, stale on-disk cache), so Latest still answers
+// FT re-resolution, stale on-disk cache), so Latest still answers
 // through a Yahoo outage or offline. Pair it with Client.FXRate to express
 // the price in a display currency.
 //
