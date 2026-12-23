@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -41,7 +43,7 @@ func TestFetchDividendsAndRawCloses(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/v8/finance/chart/DVY", func(w http.ResponseWriter, r *http.Request) {
 		requests++
-		if r.URL.Query().Get("events") != "div" {
+		if !slices.Contains(strings.Split(r.URL.Query().Get("events"), ","), "div") {
 			t.Error("chart request should ask for dividend events")
 		}
 		fmt.Fprint(w, chartJSONDiv("DVY", days, raw, adj, divs))

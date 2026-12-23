@@ -54,12 +54,51 @@ func trailingYahooClose(raw bool, quoteClose, regularPrice *float64, regularTime
 	return 0, false
 }
 
+// fetchYahooPreviousClose reads meta.chartPreviousClose from Yahoo's 1-day
+// chart endpoint, which carries the closing price of the immediately preceding
+// trading session when the main history chart temporarily leaves that
+// penultimate bar null right after a market opens. ok is false unless
+// meta.regularMarketTime still maps to wantDay (avoiding a race across a
+// session boundary) and chartPreviousClose is positive.
+func (c *Client) fetchYahooPreviousClose(ctx context.Context, symbol string, wantDay time.Time, tz string) (float64, bool) {
+	path := fmt.Sprintf("/v8/finance/chart/%s?interval=1d&range=1d", url.PathEscape(symbol))
+	body, err := c.yahooGet(ctx, c.ChartBase, path)
+	if err != nil {
+		return 0, false
+	}
+	var resp struct {
+		Chart struct {
+			Result []struct {
+				Meta struct {
+					ExchangeTimezoneName string   `json:"exchangeTimezoneName"`
+					ChartPreviousClose   *float64 `json:"chartPreviousClose"`
+					RegularMarketTime    *int64   `json:"regularMarketTime"`
+				} `json:"meta"`
+			} `json:"result"`
+		} `json:"chart"`
+	}
+	if err := json.Unmarshal(body, &resp); err != nil || len(resp.Chart.Result) == 0 {
+		return 0, false
+	}
+	m := resp.Chart.Result[0].Meta
+	if m.ChartPreviousClose == nil || *m.ChartPreviousClose <= 0 || m.RegularMarketTime == nil {
+		return 0, false
+	}
+	if tz == "" {
+		tz = venueTimezone(symbol, m.ExchangeTimezoneName)
+	}
+	if !sessionDay(*m.RegularMarketTime, tz).Equal(wantDay) {
+		return 0, false
+	}
+	return *m.ChartPreviousClose, true
+}
+
 // fetchYahoo downloads daily history from the Yahoo Finance chart API,
 // dividend events included. With raw it serves the unadjusted close column
 // (split-adjusted but not dividend-adjusted) instead of the default
 // adjusted one.
 func (c *Client) fetchYahoo(ctx context.Context, symbol string, from time.Time, raw bool) (*Series, error) {
-	path := fmt.Sprintf("/v8/finance/chart/%s?period1=%d&period2=%d&interval=1d&includeAdjustedClose=true&events=div",
+	path := fmt.Sprintf("/v8/finance/chart/%s?period1=%d&period2=%d&interval=1d&includeAdjustedClose=true&events=div,split",
 		url.PathEscape(symbol), from.Unix(), time.Now().Add(24*time.Hour).Unix())
 	body, err := c.yahooGet(ctx, c.ChartBase, path)
 	if err != nil {
@@ -83,6 +122,9 @@ func (c *Client) fetchYahoo(ctx context.Context, symbol string, from time.Time, 
 						Amount float64 `json:"amount"`
 						Date   int64   `json:"date"`
 					} `json:"dividends"`
+					Splits map[string]struct {
+						Date int64 `json:"date"`
+					} `json:"splits"`
 				} `json:"events"`
 				Indicators struct {
 					Quote []struct {
@@ -162,6 +204,48 @@ func (c *Client) fetchYahoo(ctx context.Context, symbol string, from time.Time, 
 		}
 		s.Points = append(s.Points, Point{Date: day, Close: closeVal})
 	}
+	// Right after a venue opens, Yahoo appends today's bar and advances
+	// regularMarketTime to today while leaving the prior session's penultimate
+	// bar entirely null. Recover that session from range=1d chartPreviousClose
+	// unless a split (or, in adjusted view, an ex-dividend) occurred on the
+	// current session, which would leave chartPreviousClose unadjusted. On a
+	// holiday or zero-trade day whose bar is null, this carries forward the
+	// prior close, which is acceptable.
+	if !isCross && len(r.Timestamp) >= 2 && r.Meta.RegularMarketTime != nil {
+		pen := len(r.Timestamp) - 2
+		last := len(r.Timestamp) - 1
+		if closes[pen] == nil || *closes[pen] <= 0 {
+			penDay := sessionDay(r.Timestamp[pen], tz)
+			lastDay := sessionDay(r.Timestamp[last], tz)
+			hasPen := false
+			for _, p := range s.Points {
+				if p.Date.Equal(penDay) {
+					hasPen = true
+					break
+				}
+			}
+			eventOnLast := false
+			for _, sp := range r.Events.Splits {
+				if sessionDay(sp.Date, tz).Equal(lastDay) {
+					eventOnLast = true
+					break
+				}
+			}
+			if !raw && !eventOnLast {
+				for _, ev := range r.Events.Dividends {
+					if ev.Amount > 0 && sessionDay(ev.Date, tz).Equal(lastDay) {
+						eventOnLast = true
+						break
+					}
+				}
+			}
+			if !hasPen && !eventOnLast && penDay.Before(lastDay) && sessionDay(*r.Meta.RegularMarketTime, tz).Equal(lastDay) {
+				if prevClose, ok := c.fetchYahooPreviousClose(ctx, symbol, lastDay, tz); ok {
+					s.Points = append(s.Points, Point{Date: penDay, Close: prevClose})
+				}
+			}
+		}
+	}
 	sort.Slice(s.Points, func(i, j int) bool { return s.Points[i].Date.Before(s.Points[j].Date) })
 	for _, ev := range r.Events.Dividends {
 		if ev.Amount <= 0 {
@@ -185,6 +269,11 @@ func (c *Client) fetchYahoo(ctx context.Context, symbol string, from time.Time, 
 // needs (Client.openAnchorFactor), so opening prices travel no further than
 // this function: Point keeps carrying closes only, and the cache format is
 // unchanged since the factors are stored as an ordinary series of their own.
+//
+// Right after a venue opens, Yahoo can temporarily leave the penultimate
+// session's open and close both null; without an opening print no factor can
+// be computed for that session, so an open-anchored nowcast falls back to
+// close anchoring until Yahoo restores the bar.
 func (c *Client) fetchYahooOpenFactors(ctx context.Context, symbol string, from time.Time) (*Series, error) {
 	path := fmt.Sprintf("/v8/finance/chart/%s?period1=%d&period2=%d&interval=1d",
 		url.PathEscape(symbol), from.Unix(), time.Now().Add(24*time.Hour).Unix())

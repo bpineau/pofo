@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -334,7 +336,7 @@ func TestFetchYahooTrailingNullClose(t *testing.T) {
 				t.Fatalf("points = %+v, want %d points", s.Points, len(tc.wantDates))
 			}
 			for i := range tc.wantDates {
-				if !s.Points[i].Date.Equal(tc.wantDates[i]) || s.Points[i].Close != tc.wantClose[i] {
+				if !s.Points[i].Date.Equal(tc.wantDates[i]) || math.Abs(s.Points[i].Close-tc.wantClose[i]) > 1e-9 {
 					t.Errorf("point[%d] = {%s, %v}, want {%s, %v}",
 						i, s.Points[i].Date.Format("2006-01-02"), s.Points[i].Close,
 						tc.wantDates[i].Format("2006-01-02"), tc.wantClose[i])
@@ -378,5 +380,178 @@ func TestFetchYahooOpenFactorsTrailingNullClose(t *testing.T) {
 	}
 	if len(s2.Points) != 1 || !s2.Points[0].Date.Equal(d(2026, 12, 21)) {
 		t.Fatalf("mismatched points = %+v, want only 2026-12-21", s2.Points)
+	}
+}
+
+func TestFetchYahooPenultimateNullClose(t *testing.T) {
+	// 2026-12-21, 2026-12-22, 2026-12-23 09:00 CET; regularMarketTime 2026-12-23 09:09 CET.
+	const (
+		tsDec21 = 1797840000
+		tsDec22 = 1797926400
+		tsDec23 = 1798012800
+		rmDec23 = 1798013363
+		rmDec22 = 1797957414
+	)
+	cases := []struct {
+		name           string
+		symbol         string
+		raw            bool
+		historyBody    string
+		range1dBody    string
+		wantDates      []time.Time
+		wantClose      []float64
+		wantCcy        string
+		wantRange1dHit int32
+	}{
+		{
+			name:   "penultimate null filled from range=1d chartPreviousClose",
+			symbol: "SAP.DE",
+			historyBody: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","regularMarketPrice":188.9,"regularMarketTime":%d},`+
+				`"timestamp":[%d,%d,%d],"indicators":{"quote":[{"close":[190.16,null,188.9]}],"adjclose":[{"adjclose":[190.16,null,188.9]}]}}],"error":null}}`,
+				rmDec23, tsDec21, tsDec22, tsDec23),
+			range1dBody:    fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","chartPreviousClose":187.48,"regularMarketTime":%d}}],"error":null}}`, rmDec23),
+			wantDates:      []time.Time{d(2026, 12, 21), d(2026, 12, 22), d(2026, 12, 23)},
+			wantClose:      []float64{190.16, 187.48, 188.9},
+			wantCcy:        "EUR",
+			wantRange1dHit: 1,
+		},
+		{
+			name:   "GBp penultimate null filled and normalized to GBP",
+			symbol: "ULVR.L",
+			historyBody: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"GBp","exchangeTimezoneName":"Europe/London","regularMarketPrice":5080,"regularMarketTime":%d},`+
+				`"timestamp":[%d,%d,%d],"indicators":{"quote":[{"close":[5015,null,5080]}],"adjclose":[{"adjclose":[5015,null,5080]}]}}],"error":null}}`,
+				rmDec23, tsDec21, tsDec22, tsDec23),
+			range1dBody:    fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"GBp","exchangeTimezoneName":"Europe/London","chartPreviousClose":5067,"regularMarketTime":%d}}],"error":null}}`, rmDec23),
+			wantDates:      []time.Time{d(2026, 12, 21), d(2026, 12, 22), d(2026, 12, 23)},
+			wantClose:      []float64{50.15, 50.67, 50.80},
+			wantCcy:        "GBP",
+			wantRange1dHit: 1,
+		},
+		{
+			name:   "adjusted view refuses backfill when last session is an ex-dividend day",
+			symbol: "SAP.DE",
+			raw:    false,
+			historyBody: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","regularMarketPrice":186.0,"regularMarketTime":%d},`+
+				`"timestamp":[%d,%d,%d],"events":{"dividends":{"1":{"amount":2.5,"date":%d}}},`+
+				`"indicators":{"quote":[{"close":[190.16,null,186.0]}],"adjclose":[{"adjclose":[187.66,null,186.0]}]}}],"error":null}}`,
+				rmDec23, tsDec21, tsDec22, tsDec23, tsDec23),
+			range1dBody:    fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","chartPreviousClose":187.48,"regularMarketTime":%d}}],"error":null}}`, rmDec23),
+			wantDates:      []time.Time{d(2026, 12, 21), d(2026, 12, 23)},
+			wantClose:      []float64{187.66, 186.0},
+			wantCcy:        "EUR",
+			wantRange1dHit: 0,
+		},
+		{
+			name:   "raw view still backfills on an ex-dividend day",
+			symbol: "SAP.DE",
+			raw:    true,
+			historyBody: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","regularMarketPrice":186.0,"regularMarketTime":%d},`+
+				`"timestamp":[%d,%d,%d],"events":{"dividends":{"1":{"amount":2.5,"date":%d}}},`+
+				`"indicators":{"quote":[{"close":[190.16,null,186.0]}],"adjclose":[{"adjclose":[187.66,null,186.0]}]}}],"error":null}}`,
+				rmDec23, tsDec21, tsDec22, tsDec23, tsDec23),
+			range1dBody:    fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","chartPreviousClose":187.48,"regularMarketTime":%d}}],"error":null}}`, rmDec23),
+			wantDates:      []time.Time{d(2026, 12, 21), d(2026, 12, 22), d(2026, 12, 23)},
+			wantClose:      []float64{190.16, 187.48, 186.0},
+			wantCcy:        "EUR",
+			wantRange1dHit: 1,
+		},
+		{
+			name:   "split on last session refuses backfill even in raw view",
+			symbol: "SAP.DE",
+			raw:    true,
+			historyBody: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","regularMarketPrice":94.0,"regularMarketTime":%d},`+
+				`"timestamp":[%d,%d,%d],"events":{"splits":{"1":{"date":%d}}},`+
+				`"indicators":{"quote":[{"close":[95.08,null,94.0]}],"adjclose":[{"adjclose":[95.08,null,94.0]}]}}],"error":null}}`,
+				rmDec23, tsDec21, tsDec22, tsDec23, tsDec23),
+			range1dBody:    fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","chartPreviousClose":187.48,"regularMarketTime":%d}}],"error":null}}`, rmDec23),
+			wantDates:      []time.Time{d(2026, 12, 21), d(2026, 12, 23)},
+			wantClose:      []float64{95.08, 94.0},
+			wantCcy:        "EUR",
+			wantRange1dHit: 0,
+		},
+		{
+			name:   "repeated same-session bars (CBA.AX shape) do not trigger range=1d",
+			symbol: "CBA.AX",
+			historyBody: `{"chart":{"result":[{"meta":{"currency":"AUD","exchangeTimezoneName":"Australia/Sydney","regularMarketPrice":152.5,"regularMarketTime":1798002900},` +
+				`"timestamp":[1797894000,1797980400,1798002900],"indicators":{"quote":[{"close":[150.0,null,152.5]}],"adjclose":[{"adjclose":[150.0,null,152.5]}]}}],"error":null}}`,
+			range1dBody:    `{"chart":{"result":[{"meta":{"currency":"AUD","exchangeTimezoneName":"Australia/Sydney","chartPreviousClose":150.0,"regularMarketTime":1798002900}}],"error":null}}`,
+			wantDates:      []time.Time{d(2026, 12, 22), d(2026, 12, 23)},
+			wantClose:      []float64{150.0, 152.5},
+			wantCcy:        "AUD",
+			wantRange1dHit: 0,
+		},
+		{
+			name:   "range=1d regularMarketTime day mismatch refuses backfill",
+			symbol: "SAP.DE",
+			historyBody: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","regularMarketPrice":188.9,"regularMarketTime":%d},`+
+				`"timestamp":[%d,%d,%d],"indicators":{"quote":[{"close":[190.16,null,188.9]}],"adjclose":[{"adjclose":[190.16,null,188.9]}]}}],"error":null}}`,
+				rmDec23, tsDec21, tsDec22, tsDec23),
+			range1dBody:    fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","chartPreviousClose":187.48,"regularMarketTime":%d}}],"error":null}}`, rmDec22),
+			wantDates:      []time.Time{d(2026, 12, 21), d(2026, 12, 23)},
+			wantClose:      []float64{190.16, 188.9},
+			wantCcy:        "EUR",
+			wantRange1dHit: 1,
+		},
+		{
+			name:   "currency cross penultimate null does not trigger range=1d",
+			symbol: "EURUSD=X",
+			historyBody: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"USD","exchangeTimezoneName":"Europe/London","regularMarketPrice":1.07,"regularMarketTime":%d},`+
+				`"timestamp":[%d,%d,%d],"indicators":{"quote":[{"close":[1.068,null,1.07]}],"adjclose":[{"adjclose":[1.068,null,1.07]}]}}],"error":null}}`,
+				rmDec23, tsDec21, tsDec22, tsDec23),
+			range1dBody:    fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"USD","exchangeTimezoneName":"Europe/London","chartPreviousClose":1.069,"regularMarketTime":%d}}],"error":null}}`, rmDec23),
+			wantDates:      []time.Time{d(2026, 12, 21), d(2026, 12, 23)},
+			wantClose:      []float64{1.068, 1.07},
+			wantCcy:        "USD",
+			wantRange1dHit: 0,
+		},
+		{
+			name:   "populated penultimate bar makes zero extra requests",
+			symbol: "SAP.DE",
+			historyBody: fmt.Sprintf(`{"chart":{"result":[{"meta":{"currency":"EUR","exchangeTimezoneName":"Europe/Berlin","regularMarketPrice":188.9,"regularMarketTime":%d},`+
+				`"timestamp":[%d,%d,%d],"indicators":{"quote":[{"close":[190.16,187.48,188.9]}],"adjclose":[{"adjclose":[190.16,187.48,188.9]}]}}],"error":null}}`,
+				rmDec23, tsDec21, tsDec22, tsDec23),
+			range1dBody:    `{}`,
+			wantDates:      []time.Time{d(2026, 12, 21), d(2026, 12, 22), d(2026, 12, 23)},
+			wantClose:      []float64{190.16, 187.48, 188.9},
+			wantCcy:        "EUR",
+			wantRange1dHit: 0,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var range1dHits atomic.Int32
+			mux := http.NewServeMux()
+			mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Query().Get("range") == "1d" {
+					range1dHits.Add(1)
+					fmt.Fprint(w, tc.range1dBody)
+					return
+				}
+				fmt.Fprint(w, tc.historyBody)
+			})
+			c, srv := newTestClient(t, "", mux)
+			defer srv.Close()
+
+			s, err := c.fetchYahoo(context.Background(), tc.symbol, d(2026, 12, 1), tc.raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := range1dHits.Load(); got != tc.wantRange1dHit {
+				t.Errorf("range=1d calls = %d, want %d", got, tc.wantRange1dHit)
+			}
+			if s.Currency != tc.wantCcy {
+				t.Errorf("currency = %q, want %q", s.Currency, tc.wantCcy)
+			}
+			if len(s.Points) != len(tc.wantDates) {
+				t.Fatalf("points = %+v, want %d points", s.Points, len(tc.wantDates))
+			}
+			for i := range tc.wantDates {
+				if !s.Points[i].Date.Equal(tc.wantDates[i]) || math.Abs(s.Points[i].Close-tc.wantClose[i]) > 1e-9 {
+					t.Errorf("point[%d] = {%s, %v}, want {%s, %v}",
+						i, s.Points[i].Date.Format("2006-01-02"), s.Points[i].Close,
+						tc.wantDates[i].Format("2006-01-02"), tc.wantClose[i])
+				}
+			}
+		})
 	}
 }
